@@ -10,10 +10,10 @@ class RoleAccessTest extends PostgresFeatureTestCase
     public function test_role_matrix_restricts_each_dashboard_and_operator_admin_routes(): void
     {
         $routes = [
-            'operator' => ['operator.dashboard' => true, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false, 'operator.admins.index' => true],
-            'admin' => ['operator.dashboard' => false, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false, 'operator.admins.index' => false],
-            'magang' => ['operator.dashboard' => false, 'admin.dashboard' => false, 'magang.dashboard' => true, 'karyawan.dashboard' => false, 'operator.admins.index' => false],
-            'karyawan' => ['operator.dashboard' => false, 'admin.dashboard' => false, 'magang.dashboard' => false, 'karyawan.dashboard' => true, 'operator.admins.index' => false],
+            'operator' => ['operator.dashboard' => true, 'operator.users.index' => true, 'operator.audit.index' => true, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false, 'operator.admins.index' => true],
+            'admin' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false, 'operator.admins.index' => false],
+            'magang' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false, 'magang.dashboard' => true, 'karyawan.dashboard' => false, 'operator.admins.index' => false],
+            'karyawan' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false, 'magang.dashboard' => false, 'karyawan.dashboard' => true, 'operator.admins.index' => false],
         ];
 
         foreach ($routes as $role => $expectedAccess) {
@@ -41,11 +41,22 @@ class RoleAccessTest extends PostgresFeatureTestCase
         $response = $this->actingAs($operator)->get(route('operator.dashboard'));
 
         $response->assertOk()
-            ->assertSee('Operator dashboard')
+            ->assertSee('Overview')
             ->assertSee('Logout')
+            ->assertSee('Kelola Akun User')
+            ->assertSee('Audit Trail')
+            ->assertSee(route('beranda'))
+            ->assertSee('action="'.route('logout').'"', false)
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    public function test_guest_requests_to_operator_pages_redirect_to_login(): void
+    {
+        $this->get(route('operator.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('operator.users.index'))->assertRedirect(route('login'));
+        $this->get(route('operator.audit.index'))->assertRedirect(route('login'));
     }
 
     public function test_operator_can_create_update_and_delete_admins(): void

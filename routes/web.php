@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ApplicantManagementController;
 use App\Http\Controllers\Admin\CalonNasabahController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\JobOpeningController as AdminJobOpeningController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Applicant\JobOpeningController;
@@ -11,6 +12,10 @@ use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Operator\AdminController;
+use App\Http\Controllers\Operator\AuditTrailController;
+use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
+use App\Http\Controllers\Operator\UserController;
+use App\Models\Application;
 use App\Models\JobOpening;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +55,16 @@ Route::controller(AuthController::class)->group(function () {
 
 // Proses Login (POST)
 Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+
+Route::prefix('operator')->name('operator.')->middleware(['auth', 'role:operator'])->group(function (): void {
+    Route::get('/dashboard', [OperatorDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/audit', [AuditTrailController::class, 'index'])->name('audit.index');
+
+    Route::resource('admins', AdminController::class)
+        ->except(['show'])
+        ->parameters(['admins' => 'user']);
+});
 
 // Rute Terautentikasi
 Route::middleware('auth')->group(function (): void {
@@ -96,19 +111,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/dokumen-lamaran/{document}', [ApplicationController::class, 'download'])
         ->name('application-documents.download');
 
-    // Operator Dashboard
-    Route::get('/operator/dashboard', fn () => view('dashboards.operator'))
-        ->middleware('role:operator')
-        ->name('operator.dashboard');
-
     Route::get('/admin/dashboard', function () {
-        $pendingReviewCount = \App\Models\Application::query()
+        $pendingReviewCount = Application::query()
             ->where('status', 'submitted')
             ->count();
-        $interviewCount = \App\Models\Application::query()
+        $interviewCount = Application::query()
             ->where('status', 'interview')
             ->count();
-        $acceptedThisMonthCount = \App\Models\Application::query()
+        $acceptedThisMonthCount = Application::query()
             ->where('status', 'accepted')
             ->whereBetween('reviewed_at', [now()->startOfMonth(), now()->endOfMonth()])
             ->count();
@@ -125,6 +135,13 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,operator')->prefix('admin')->name('admin.')->group(function (): void {
         // 1. Beranda Eksekutif (EIS)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        // Lowongan
+        Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])
+            ->name('jobs.toggle');
+        Route::resource('jobs', AdminJobOpeningController::class)
+            ->except(['show'])
+            ->parameters(['jobs' => 'jobOpening']);
 
         // 2. Calon Nasabah
         Route::get('/calon-nasabah', [CalonNasabahController::class, 'index'])->name('calon-nasabah.index');
@@ -155,11 +172,4 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/karyawan/dashboard', fn () => view('dashboards.karyawan'))
         ->middleware('role:karyawan')
         ->name('karyawan.dashboard');
-
-    // Operator Admin Management CRUD
-    Route::prefix('operator')->name('operator.')->middleware('role:operator')->group(function (): void {
-        Route::resource('admins', AdminController::class)
-            ->except(['show'])
-            ->parameters(['admins' => 'user']);
-    });
 });

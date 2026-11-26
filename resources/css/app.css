@@ -6,4 +6,14 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-ewf-orange: #fa520f;
+    --color-ewf-orange-hover: #e04505;
+    --color-ewf-amber: #ff8b00;
+    --color-ewf-dark: #111827;
+    --color-ewf-slate: #4b5563;
+    --color-ewf-gray: #6b7280;
+    --color-surface: #f8f9fa;
+    --color-canvas: #ffffff;
+    --font-ewf: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-ewf-mono: 'JetBrains Mono', ui-monospace, monospace;
 }

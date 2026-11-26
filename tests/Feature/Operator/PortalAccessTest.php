@@ -1,0 +1,48 @@
+<?php
+
+namespace Tests\Feature\Operator;
+
+use App\Models\User;
+use Tests\TestCase;
+
+class PortalAccessTest extends TestCase
+{
+    public function test_operator_can_open_each_portal_page(): void
+    {
+        $this->actingAs($this->userWithRole('operator'));
+
+        $this->get(route('operator.dashboard'))->assertOk();
+        $this->get(route('operator.users.index'))->assertOk();
+        $this->get(route('operator.audit.index'))->assertOk();
+    }
+
+    public function test_non_operator_roles_are_forbidden_from_portal_pages(): void
+    {
+        foreach (['admin', 'magang', 'karyawan'] as $role) {
+            $this->actingAs($this->userWithRole($role));
+
+            $this->get(route('operator.dashboard'))->assertForbidden();
+            $this->get(route('operator.users.index'))->assertForbidden();
+            $this->get(route('operator.audit.index'))->assertForbidden();
+        }
+    }
+
+    public function test_guest_is_redirected_to_login_from_portal_pages(): void
+    {
+        $this->get(route('operator.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('operator.users.index'))->assertRedirect(route('login'));
+        $this->get(route('operator.audit.index'))->assertRedirect(route('login'));
+    }
+
+    private function userWithRole(string $role): User
+    {
+        $user = new User;
+        $user->forceFill([
+            'name' => 'Portal Test User',
+            'role' => $role,
+            'status' => 'active',
+        ]);
+
+        return $user;
+    }
+}
