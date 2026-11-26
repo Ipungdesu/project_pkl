@@ -65,6 +65,7 @@ Route::prefix('operator')->name('operator.')->middleware(['auth', 'role:operator
     Route::patch('/users/{user}/activate', [UserController::class, 'activate'])->name('users.activate');
     Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])
         ->name('users.reset-password');
+    Route::get('/audit/export', [AuditTrailController::class, 'export'])->name('audit.export');
     Route::get('/audit', [AuditTrailController::class, 'index'])->name('audit.index');
 });
 

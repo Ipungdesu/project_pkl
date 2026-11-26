@@ -38,6 +38,25 @@ class UserManagementTest extends OperatorPortalTestCase
         $this->assertStringNotContainsString($temporaryPassword, json_encode($log->metadata));
     }
 
+    public function test_duplicate_admin_email_reopens_the_creation_modal_with_validation_errors(): void
+    {
+        $operator = $this->createUser('operator');
+        $admin = $this->createUser('admin');
+
+        $this->actingAs($operator)->from(route('operator.users.index'))->post(route('operator.users.admins.store'), [
+            '_form' => 'create-admin',
+            'name' => 'Duplicate Admin',
+            'email' => $admin->email,
+        ])->assertRedirect(route('operator.users.index'));
+
+        $this->get(route('operator.users.index'))
+            ->assertOk()
+            ->assertSee("document.getElementById('create-admin-dialog').showModal();", false)
+            ->assertSee($admin->email);
+
+        $this->assertSame(1, User::query()->where('role', 'admin')->count());
+    }
+
     public function test_user_directory_filters_and_paginates_without_losing_query_parameters(): void
     {
         $operator = $this->createUser('operator');
