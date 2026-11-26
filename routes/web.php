@@ -11,7 +11,6 @@ use App\Http\Controllers\Applicant\JobOpeningController;
 use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\Operator\AdminController;
 use App\Http\Controllers\Operator\AuditTrailController;
 use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
 use App\Http\Controllers\Operator\UserController;
@@ -59,11 +58,14 @@ Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('l
 Route::prefix('operator')->name('operator.')->middleware(['auth', 'role:operator'])->group(function (): void {
     Route::get('/dashboard', [OperatorDashboardController::class, 'index'])->name('dashboard');
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::post('/users/admins', [UserController::class, 'storeAdmin'])->name('users.admins.store');
+    Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::patch('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
+    Route::patch('/users/{user}/activate', [UserController::class, 'activate'])->name('users.activate');
+    Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])
+        ->name('users.reset-password');
     Route::get('/audit', [AuditTrailController::class, 'index'])->name('audit.index');
-
-    Route::resource('admins', AdminController::class)
-        ->except(['show'])
-        ->parameters(['admins' => 'user']);
 });
 
 // Rute Terautentikasi

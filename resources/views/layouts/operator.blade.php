@@ -89,5 +89,6 @@
             © {{ date('Y') }} PT Equityworld Futures
         </div>
     </footer>
+    @stack('scripts')
 </body>
 </html>

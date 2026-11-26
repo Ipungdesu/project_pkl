@@ -3,9 +3,8 @@
 namespace Tests\Feature\Operator;
 
 use App\Models\User;
-use Tests\TestCase;
 
-class PortalAccessTest extends TestCase
+class PortalAccessTest extends OperatorPortalTestCase
 {
     public function test_operator_can_open_each_portal_page(): void
     {

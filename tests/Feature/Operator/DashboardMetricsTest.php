@@ -6,68 +6,11 @@ use App\Models\ActivityLog;
 use App\Models\EtlRun;
 use App\Models\JobOpening;
 use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use Tests\TestCase;
 
-class DashboardMetricsTest extends TestCase
+class DashboardMetricsTest extends OperatorPortalTestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Schema::create('users', function (Blueprint $table): void {
-            $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
-            $table->string('password');
-            $table->string('role');
-            $table->string('status');
-            $table->timestamp('locked_until')->nullable();
-            $table->timestamps();
-        });
-
-        Schema::create('activity_logs', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('user_id')->nullable();
-            $table->string('category');
-            $table->string('action');
-            $table->string('entity_type')->nullable();
-            $table->unsignedBigInteger('entity_id')->nullable();
-            $table->string('ip_address', 45)->nullable();
-            $table->json('metadata')->nullable();
-            $table->timestamp('created_at')->useCurrent();
-        });
-
-        Schema::create('applications', function (Blueprint $table): void {
-            $table->id();
-            $table->string('status');
-        });
-
-        Schema::create('job_openings', function (Blueprint $table): void {
-            $table->id();
-            $table->string('title');
-            $table->string('type');
-            $table->text('description');
-            $table->text('requirements')->nullable();
-            $table->date('deadline')->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
-
-        Schema::create('etl_runs', function (Blueprint $table): void {
-            $table->id();
-            $table->timestamp('started_at');
-            $table->timestamp('finished_at')->nullable();
-            $table->unsignedInteger('rows_loaded')->default(0);
-            $table->string('status');
-            $table->text('error_message')->nullable();
-            $table->timestamps();
-        });
-    }
-
     public function test_overview_kpis_match_database_records_and_jakarta_day_bounds(): void
     {
         $this->travelTo('2026-11-26 12:00:00');
