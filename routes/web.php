@@ -1,20 +1,20 @@
 <?php
 
-use App\Http\Controllers\Admin\EmployeeController;
-use App\Http\Controllers\Admin\InternController;
-use App\Http\Controllers\Applicant\ApplicationController;
-use App\Http\Controllers\Applicant\JobOpeningController;
-use App\Http\Controllers\Applicant\ProfileController;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\ApplicantManagementController;
 use App\Http\Controllers\Admin\CalonNasabahController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Applicant\ApplicationController;
+use App\Http\Controllers\Applicant\JobOpeningController;
+use App\Http\Controllers\Applicant\ProfileController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Operator\AdminController;
 use App\Models\JobOpening;
 use Illuminate\Support\Facades\Route;
 
+// Rute untuk Halaman Utama (Beranda / Landing Page)
 Route::get('/', function () {
     try {
         $jobOpenings = JobOpening::open()
@@ -28,9 +28,15 @@ Route::get('/', function () {
     return view('welcome', compact('jobOpenings'));
 })->name('beranda');
 
+// Rute untuk Halaman Tentang Kami
 Route::get('/tentang', function () {
     return view('about');
 })->name('tentang');
+
+// Rute untuk Halaman Peluang Karir
+Route::get('/peluang-karir', function () {
+    return view('karir');
+})->name('karir');
 
 // Rute Fitur Otentikasi & Akun Demo
 Route::controller(AuthController::class)->group(function () {
@@ -42,21 +48,38 @@ Route::controller(AuthController::class)->group(function () {
     Route::get('/reset-password', 'resetPassword')->name('reset-password');
 });
 
-Route::get('/peluang-karir', function () {
-    return view('karir');
-})->name('karir');
+// Proses Login (POST)
+Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
 
-Route::middleware('guest')->group(function (): void {
-    Route::get('/verifikasi', [AuthController::class, 'verify'])->name('verifikasi');
-    Route::get('/pendaftaran-berhasil', [AuthController::class, 'done'])->name('pendaftaran.berhasil');
-});
-
-// Rute Landingpage Ke Halaman Login
-Route::get('/login', function () {
-    return view('auth.login');
-})->name('login');
-
+// Rute Terautentikasi
 Route::middleware('auth')->group(function (): void {
+    // Logout
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    // Pengarah Dashboard berdasarkan Role
+    Route::get('/dashboard', function () {
+        $user = request()->user();
+
+        if ($user?->isOperator()) {
+            return redirect()->route('operator.dashboard');
+        }
+
+        if ($user?->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        if ($user?->isMagang()) {
+            return redirect()->route('magang.dashboard');
+        }
+
+        if ($user?->isKaryawan()) {
+            return redirect()->route('karyawan.dashboard');
+        }
+
+        abort(403);
+    })->name('dashboard');
+
+    // Pelamar (Magang & Karyawan)
     Route::middleware('role:magang,karyawan')->prefix('pelamar')->name('applicant.')->group(function (): void {
         Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
@@ -73,6 +96,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/dokumen-lamaran/{document}', [ApplicationController::class, 'download'])
         ->name('application-documents.download');
 
+    // Operator Dashboard
     Route::get('/operator/dashboard', fn () => view('dashboards.operator'))
         ->middleware('role:operator')
         ->name('operator.dashboard');
@@ -122,36 +146,17 @@ Route::middleware('auth')->group(function (): void {
         Route::put('/pengaturan/password', [SettingController::class, 'updatePassword'])->name('pengaturan.password');
     });
 
-    Route::prefix('admin')->name('admin.')->middleware('role:admin,operator')->group(function (): void {
-        Route::get('/applications', [App\Http\Controllers\Admin\ApplicationController::class, 'index'])->name('applications.index');
-        Route::get('/applications/{application}', [App\Http\Controllers\Admin\ApplicationController::class, 'show'])->name('applications.show');
-        Route::post('/applications/{application}/reveal-nik', [App\Http\Controllers\Admin\ApplicationController::class, 'revealNik'])->name('applications.reveal-nik');
-        Route::get('/applications/{application}/whatsapp', [App\Http\Controllers\Admin\ApplicationController::class, 'whatsapp'])->name('applications.whatsapp');
-        Route::post('/applications/{application}/transition', [App\Http\Controllers\Admin\ApplicationController::class, 'transition'])->name('applications.transition');
-        Route::post('/applications/{application}/reject', [App\Http\Controllers\Admin\ApplicationController::class, 'reject'])->name('applications.reject');
-
-        Route::get('/jobs', [App\Http\Controllers\Admin\JobOpeningController::class, 'index'])->name('jobs.index');
-        Route::get('/jobs/create', [App\Http\Controllers\Admin\JobOpeningController::class, 'create'])->name('jobs.create');
-        Route::post('/jobs', [App\Http\Controllers\Admin\JobOpeningController::class, 'store'])->name('jobs.store');
-        Route::get('/jobs/{jobOpening}/edit', [App\Http\Controllers\Admin\JobOpeningController::class, 'edit'])->name('jobs.edit');
-        Route::put('/jobs/{jobOpening}', [App\Http\Controllers\Admin\JobOpeningController::class, 'update'])->name('jobs.update');
-        Route::patch('/jobs/{jobOpening}/toggle', [App\Http\Controllers\Admin\JobOpeningController::class, 'toggle'])->name('jobs.toggle');
-        Route::delete('/jobs/{jobOpening}', [App\Http\Controllers\Admin\JobOpeningController::class, 'destroy'])->name('jobs.destroy');
-
-        Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
-        Route::get('/interns', [InternController::class, 'index'])->name('interns.index');
-        Route::get('/intern-placements/{placement}/edit', [InternController::class, 'edit'])->name('interns.placements.edit');
-        Route::put('/intern-placements/{placement}', [InternController::class, 'update'])->name('interns.placements.update');
-    });
-
+    // Magang Dashboard
     Route::get('/magang/dashboard', fn () => view('dashboards.magang'))
         ->middleware('role:magang')
         ->name('magang.dashboard');
 
+    // Karyawan Dashboard
     Route::get('/karyawan/dashboard', fn () => view('dashboards.karyawan'))
         ->middleware('role:karyawan')
         ->name('karyawan.dashboard');
 
+    // Operator Admin Management CRUD
     Route::prefix('operator')->name('operator.')->middleware('role:operator')->group(function (): void {
         Route::resource('admins', AdminController::class)
             ->except(['show'])
