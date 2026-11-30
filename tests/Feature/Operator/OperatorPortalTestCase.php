@@ -43,6 +43,7 @@ abstract class OperatorPortalTestCase extends TestCase
 
         Schema::create('applications', function (Blueprint $table): void {
             $table->id();
+            $table->unsignedBigInteger('job_opening_id')->nullable();
             $table->string('status');
         });
 

@@ -14,6 +14,7 @@ class PortalAccessTest extends OperatorPortalTestCase
         $this->get(route('operator.users.index'))->assertOk();
         $this->get(route('operator.audit.index'))->assertOk();
         $this->get(route('operator.admin.index'))->assertRedirect(route('admin.jobs.index'));
+        $this->get(route('admin.jobs.index'))->assertOk();
     }
 
     public function test_non_operator_roles_are_forbidden_from_portal_pages(): void

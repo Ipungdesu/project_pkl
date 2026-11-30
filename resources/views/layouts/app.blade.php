@@ -30,9 +30,10 @@
                 @endif
                 @if ($user?->isOperator())
                     <a href="{{ route('operator.dashboard') }}" class="hover:text-orange-600 transition">Operator</a>
-                    <a href="{{ route('operator.admins.index') }}" class="hover:text-orange-600 transition">Kelola Admin</a>
+                    <a href="{{ route('operator.users.index') }}" class="hover:text-orange-600 transition">Kelola Akun User</a>
+                    <a href="{{ route('admin.jobs.index') }}" class="hover:text-orange-600 transition">Lowongan</a>
                 @endif
-                @if ($user?->isAdmin() || $user?->isOperator())
+                @if ($user?->isAdmin())
                     <a href="{{ route('admin.dashboard') }}" class="hover:text-orange-600 transition">Admin</a>
                     <a href="{{ route('admin.applications.index') }}" class="hover:text-orange-600 transition">Lamaran</a>
                     <a href="{{ route('admin.jobs.index') }}" class="hover:text-orange-600 transition">Lowongan</a>
