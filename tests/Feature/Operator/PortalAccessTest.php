@@ -37,6 +37,13 @@ class PortalAccessTest extends OperatorPortalTestCase
         $this->get(route('operator.admin.index'))->assertRedirect(route('login'));
     }
 
+    public function test_legacy_admin_application_route_redirects_to_the_registered_applications_index(): void
+    {
+        $this->actingAs($this->userWithRole('operator'))
+            ->get(route('admin.application.index'))
+            ->assertRedirect(route('admin.applications.index'));
+    }
+
     private function userWithRole(string $role): User
     {
         $user = new User;

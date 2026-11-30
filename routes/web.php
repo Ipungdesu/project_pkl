@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ApplicantManagementController;
+use App\Http\Controllers\Admin\ApplicationController as AdminApplicationController;
 use App\Http\Controllers\Admin\CalonNasabahController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -139,6 +140,19 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,operator')->prefix('admin')->name('admin.')->group(function (): void {
         // 1. Beranda Eksekutif (EIS)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/application', fn () => redirect()->route('admin.applications.index'))
+            ->name('application.index');
+        Route::get('/applications', [AdminApplicationController::class, 'index'])->name('applications.index');
+        Route::get('/applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
+        Route::post('/applications/{application}/reveal-nik', [AdminApplicationController::class, 'revealNik'])
+            ->name('applications.reveal-nik');
+        Route::get('/applications/{application}/whatsapp', [AdminApplicationController::class, 'whatsapp'])
+            ->name('applications.whatsapp');
+        Route::post('/applications/{application}/transition', [AdminApplicationController::class, 'transition'])
+            ->name('applications.transition');
+        Route::post('/applications/{application}/reject', [AdminApplicationController::class, 'reject'])
+            ->name('applications.reject');
 
         // Lowongan
         Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])
