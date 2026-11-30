@@ -9,8 +9,11 @@ use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Applicant\JobOpeningController;
 use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Operator\AdminController;
+use App\Models\Application;
 use App\Models\JobOpening;
 use Illuminate\Support\Facades\Route;
 
@@ -42,17 +45,28 @@ Route::get('/peluang-karir', function () {
 Route::controller(AuthController::class)->group(function () {
     Route::get('/login', 'login')->name('login');
     Route::get('/register', 'register')->name('register');
-    Route::get('/verifikasi', 'verify')->name('verifikasi');
     Route::get('/pendaftaran-berhasil', 'done')->name('pendaftaran.berhasil');
     Route::get('/lupa-password', 'forgotPassword')->name('lupa-password');
     Route::get('/reset-password', 'resetPassword')->name('reset-password');
 });
 
+Route::post('/register', [RegisteredUserController::class, 'store'])
+    ->middleware(['guest', 'throttle:otp-public'])
+    ->name('register.store');
+
+Route::get('/verifikasi', [EmailVerificationController::class, 'show'])->name('verifikasi');
+Route::post('/verifikasi', [EmailVerificationController::class, 'verify'])
+    ->middleware('throttle:otp-public')
+    ->name('email.verification.verify');
+Route::post('/verifikasi/kirim-ulang', [EmailVerificationController::class, 'resend'])
+    ->middleware('throttle:otp-public')
+    ->name('email.verification.resend');
+
 // Proses Login (POST)
 Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
 
 // Rute Terautentikasi
-Route::middleware('auth')->group(function (): void {
+Route::middleware(['auth', 'email.verified'])->group(function (): void {
     // Logout
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
@@ -102,13 +116,13 @@ Route::middleware('auth')->group(function (): void {
         ->name('operator.dashboard');
 
     Route::get('/admin/dashboard', function () {
-        $pendingReviewCount = \App\Models\Application::query()
+        $pendingReviewCount = Application::query()
             ->where('status', 'submitted')
             ->count();
-        $interviewCount = \App\Models\Application::query()
+        $interviewCount = Application::query()
             ->where('status', 'interview')
             ->count();
-        $acceptedThisMonthCount = \App\Models\Application::query()
+        $acceptedThisMonthCount = Application::query()
             ->where('status', 'accepted')
             ->whereBetween('reviewed_at', [now()->startOfMonth(), now()->endOfMonth()])
             ->count();

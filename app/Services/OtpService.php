@@ -93,22 +93,40 @@ class OtpService
 
     public function canResend(User $user, string $purpose): bool
     {
+        return $this->resendDelaySeconds($user, $purpose) === 0;
+    }
+
+    public function resendDelaySeconds(User $user, string $purpose): int
+    {
         $this->assertPurpose($purpose);
 
+        $now = now();
         $requests = $user->otpCodes()
             ->where('purpose', $purpose)
-            ->where('created_at', '>=', now()->subHour());
-
-        if ($requests->count() >= 5) {
-            return false;
-        }
+            ->where('created_at', '>', $now->copy()->subHour());
+        $requestCount = $requests->count();
 
         $latestRequest = $user->otpCodes()
             ->where('purpose', $purpose)
             ->latest('created_at')
             ->first(['created_at']);
+        $availableAt = $latestRequest === null
+            ? $now->timestamp
+            : $latestRequest->created_at->copy()->addSeconds(60)->timestamp;
 
-        return $latestRequest === null || $latestRequest->created_at->lte(now()->subSeconds(60));
+        if ($requestCount >= 5) {
+            $oldestRecentRequest = $user->otpCodes()
+                ->where('purpose', $purpose)
+                ->where('created_at', '>', $now->copy()->subHour())
+                ->oldest('created_at')
+                ->first(['created_at']);
+
+            if ($oldestRecentRequest !== null) {
+                $availableAt = max($availableAt, $oldestRecentRequest->created_at->copy()->addHour()->timestamp);
+            }
+        }
+
+        return max(0, $availableAt - $now->timestamp);
     }
 
     private function assertPurpose(string $purpose): void

@@ -39,5 +39,9 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinutes(15, 3)->by($key);
         });
+
+        RateLimiter::for('otp-public', function (Request $request): Limit {
+            return Limit::perMinute(10)->by($request->ip() ?? 'unknown');
+        });
     }
 }

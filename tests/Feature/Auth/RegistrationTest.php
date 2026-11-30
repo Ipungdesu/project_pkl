@@ -20,11 +20,12 @@ class RegistrationTest extends PostgresFeatureTestCase
 
         $user = User::query()->where('email', 'new-intern@example.test')->firstOrFail();
 
-        $response->assertRedirect(route('magang.dashboard'));
+        $response->assertRedirect(route('verifikasi'));
         $this->assertSame('magang', $user->role);
         $this->assertSame('New Intern', $user->profile->full_name);
         $this->assertNull($user->profile->nik_encrypted);
-        $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->email_verified_at);
+        $this->assertGuest();
     }
 
     public function test_registration_creates_a_karyawan_user(): void
@@ -37,8 +38,11 @@ class RegistrationTest extends PostgresFeatureTestCase
             'password_confirmation' => 'strong-password',
         ]);
 
-        $response->assertRedirect(route('karyawan.dashboard'));
-        $this->assertSame('karyawan', User::query()->where('email', 'new-employee@example.test')->firstOrFail()->role);
+        $response->assertRedirect(route('verifikasi'));
+        $user = User::query()->where('email', 'new-employee@example.test')->firstOrFail();
+        $this->assertSame('karyawan', $user->role);
+        $this->assertNull($user->email_verified_at);
+        $this->assertGuest();
     }
 
     public function test_registration_rejects_privileged_or_unknown_roles(): void

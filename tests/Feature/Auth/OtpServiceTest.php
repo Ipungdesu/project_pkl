@@ -119,12 +119,14 @@ class OtpServiceTest extends TestCase
         $service->issue($user, 'email_verify');
 
         $this->assertFalse($service->canResend($user, 'email_verify'));
+        $this->assertSame(60, $service->resendDelaySeconds($user, 'email_verify'));
         $this->expectException(OtpRateLimitException::class);
         $service->issue($user, 'email_verify');
     }
 
     public function test_five_requests_per_user_and_purpose_are_allowed_per_hour(): void
     {
+        $this->travelTo('2026-11-30 12:00:00');
         $user = $this->createUser();
         $service = app(OtpService::class);
 
@@ -137,8 +139,12 @@ class OtpServiceTest extends TestCase
         }
 
         $this->assertFalse($service->canResend($user, 'email_verify'));
-        $this->expectException(OtpRateLimitException::class);
-        $service->issue($user, 'email_verify');
+        $this->assertSame(3356, $service->resendDelaySeconds($user, 'email_verify'));
+
+        $this->travel(3356)->seconds();
+
+        $this->assertTrue($service->canResend($user, 'email_verify'));
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $service->issue($user, 'email_verify'));
     }
 
     public function test_otp_mail_includes_the_code_and_is_sent_to_the_requested_address(): void

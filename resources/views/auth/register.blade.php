@@ -5,25 +5,44 @@
 @section('content')
 <div>
     <!-- Subtitle & Judul Halaman -->
-    <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider text-orange-600 mb-0.5">Akun Simulasi</span>
-    <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mb-1">Daftar Akun Demo</h1>
+    <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider text-orange-600 mb-0.5">Buat Akun</span>
+    <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mb-1">Daftar Akun</h1>
     <p class="text-xs text-gray-500 mb-2.5 leading-snug">
-        Cukup email dan password untuk mulai simulasi trading bebas risiko.
+        Daftarkan akun magang atau karyawan untuk melanjutkan.
     </p>
 
     <!-- Form Registrasi -->
-    <form id="fReg" method="POST" action="#" data-next="{{ route('verifikasi') }}" novalidate>
+    <form id="fReg" method="POST" action="{{ route('register.store') }}" novalidate>
         @csrf
 
+        <label class="f @error('name') bad @enderror">
+            <b>Nama Lengkap <em>*</em></b>
+            <input name="name" type="text" autocomplete="name" maxlength="255" value="{{ old('name') }}" placeholder="Nama lengkap Anda">
+            <span class="err">@error('name'){{ $message }}@enderror</span>
+        </label>
+
         <!-- Email -->
-        <label class="f">
+        <label class="f @error('email') bad @enderror">
             <b>Email <em>*</em></b>
-            <input name="e" type="email" autocomplete="email" placeholder="nama@email.com">
-            <span class="err"></span>
+            <input name="email" type="email" autocomplete="email" value="{{ old('email') }}" placeholder="nama@email.com">
+            <span class="err">@error('email'){{ $message }}@enderror</span>
+        </label>
+
+        <label class="f @error('role') bad @enderror">
+            <b>Jenis Akun <em>*</em></b>
+            <select name="role" class="w-full h-[2.45rem] rounded-[0.65rem] border border-gray-300 bg-white px-3 text-xs font-medium text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100">
+                <option value="">Pilih jenis akun</option>
+                <option value="magang" @selected(old('role') === 'magang')>Magang</option>
+                <option value="karyawan" @selected(old('role') === 'karyawan')>Karyawan</option>
+            </select>
+            <span class="err">@error('role'){{ $message }}@enderror</span>
         </label>
 
         <!-- Dynamic Password Box (Password, Meter, Rules, Confirm Password) -->
-        <div class="pw" data-n="p"></div>
+        <div class="pw" data-n="password"></div>
+        @error('password')
+            <p class="mb-2 text-[11px] font-medium text-rose-600" role="alert">{{ $message }}</p>
+        @enderror
 
         <!-- Dynamic Captcha Box -->
         <div class="capw" data-cap></div>
