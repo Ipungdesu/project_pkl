@@ -181,3 +181,6 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('role:karyawan')
         ->name('karyawan.dashboard');
 });
+
+// require __DIR__ . '/auth.php';
+require __DIR__ . '/karir.php';
