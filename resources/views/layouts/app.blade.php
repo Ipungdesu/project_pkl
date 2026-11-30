@@ -50,23 +50,20 @@
                     <a href="{{ route('applicant.applications.index') }}" class="hover:text-orange-600 transition {{ request()->routeIs('applicant.applications.*') ? 'text-orange-600 font-bold' : '' }}">Lamaran</a>
                 @endif
 
-                {{-- 2. MENU KHUSUS OPERATOR (Hanya Overview, Kelola User, & Log Activities) --}}
+                {{-- 2. MENU KHUSUS OPERATOR (Overview, Kelola User, Lowongan, & Audit Trail) --}}
                 @if ($user?->isOperator())
                     <a href="{{ route('operator.dashboard') }}" class="hover:text-orange-600 transition {{ request()->routeIs('operator.dashboard') ? 'text-orange-600 font-bold' : '' }}">
                         Overview
                     </a>
-                    {{-- Sesuaikan nama route jika masih memakai operator.admins.index atau sudah diubah ke operator.users.index --}}
-                    <a href="{{ route('operator.admins.index') }}" class="hover:text-orange-600 transition {{ request()->routeIs('operator.admins.*') || request()->routeIs('operator.users.*') ? 'text-orange-600 font-bold' : '' }}">
+                    <a href="{{ route('operator.users.index') }}" class="hover:text-orange-600 transition {{ request()->routeIs('operator.users.*') ? 'text-orange-600 font-bold' : '' }}">
                         Kelola Akun User
                     </a>
-                    @if(Route::has('operator.logs.index'))
-                        <a href="{{ route('operator.logs.index') }}" class="hover:text-orange-600 transition {{ request()->routeIs('operator.logs.*') ? 'text-orange-600 font-bold' : '' }}">
-                            Log Activities
-                        </a>
-                    @endif
+                    <a href="{{ route('operator.audit.index') }}" class="hover:text-orange-600 transition {{ request()->routeIs('operator.audit.*') ? 'text-orange-600 font-bold' : '' }}">
+                        Audit Trail
+                    </a>
                 @endif
 
-                {{-- 3. MENU KHUSUS ADMIN (Hapus "|| $user?->isOperator()" agar tidak bocor ke Operator) --}}
+                {{-- 3. MENU KHUSUS ADMIN --}}
                 @if ($user?->isAdmin())
                     <a href="{{ route('admin.dashboard') }}" class="hover:text-orange-600 transition {{ request()->routeIs('admin.dashboard') ? 'text-orange-600 font-bold' : '' }}">Dashboard Admin</a>
                     <a href="{{ route('admin.applications.index') }}" class="hover:text-orange-600 transition {{ request()->routeIs('admin.applications.*') ? 'text-orange-600 font-bold' : '' }}">Lamaran</a>
