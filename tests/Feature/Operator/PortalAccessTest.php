@@ -10,7 +10,9 @@ class PortalAccessTest extends OperatorPortalTestCase
     {
         $this->actingAs($this->userWithRole('operator'));
 
-        $this->get(route('operator.dashboard'))->assertOk();
+        $this->get(route('operator.dashboard'))
+            ->assertOk()
+            ->assertDontSee('Halo,');
         $this->get(route('operator.users.index'))->assertOk();
         $this->get(route('operator.audit.index'))->assertOk();
         $this->get(route('operator.admin.index'))->assertRedirect(route('admin.jobs.index'));

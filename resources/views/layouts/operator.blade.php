@@ -59,9 +59,6 @@
             </nav>
 
             <div class="flex items-center gap-3 sm:gap-4">
-                <span class="hidden rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 sm:inline-flex">
-                    Halo, {{ auth()->user()->name }}
-                </span>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="flex items-center gap-1.5 rounded-full border border-red-200 px-3.5 py-1.5 text-xs font-semibold text-red-600 shadow-sm transition-colors hover:bg-red-50 sm:text-sm">
@@ -74,7 +71,6 @@
                         <span class="material-symbols-outlined">menu</span>
                     </summary>
                     <nav class="absolute right-0 top-12 z-50 flex w-64 flex-col gap-1 rounded-xl border border-gray-100 bg-white p-2 shadow-lg" aria-label="Navigasi operator mobile">
-                        <span class="px-3 py-2 text-xs font-semibold text-emerald-800 sm:hidden">Halo, {{ auth()->user()->name }}</span>
                         <a href="{{ route('operator.dashboard') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Overview</a>
                         <a href="{{ route('operator.users.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Kelola Akun User</a>
                         <a href="{{ route('admin.jobs.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Kelola Lowongan</a>
