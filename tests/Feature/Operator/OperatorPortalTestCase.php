@@ -56,6 +56,8 @@ abstract class OperatorPortalTestCase extends TestCase
             $table->text('requirements')->nullable();
             $table->date('deadline')->nullable();
             $table->boolean('is_active')->default(true);
+            $table->string('image_path')->nullable();
+            $table->unsignedSmallInteger('position_count')->default(1);
             $table->timestamps();
         });
 

@@ -10,7 +10,13 @@ use App\Models\JobOpening;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use RuntimeException;
+use Throwable;
 
 class JobOpeningController extends Controller
 {
@@ -33,27 +39,51 @@ class JobOpeningController extends Controller
         $this->authorizePanel($request->user());
 
         return view('admin.jobs.create', [
-            'jobOpening' => new JobOpening(['is_active' => true]),
+            'jobOpening' => new JobOpening([
+                'is_active' => true,
+                'position_count' => 1,
+            ]),
         ]);
     }
 
     public function store(StoreJobOpeningRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $image = $validated['image'] ?? null;
+
+        if (! $image instanceof UploadedFile) {
+            throw new RuntimeException('Gambar lowongan harus diunggah.');
+        }
+
+        $imagePath = $this->storeImage($image);
+        unset($validated['image']);
         $validated['is_active'] = $request->boolean('is_active', true);
         $validated['created_by'] = $request->user()->getKey();
 
-        $jobOpening = JobOpening::create($validated);
+        try {
+            $jobOpening = DB::transaction(function () use ($request, $validated, $imagePath): JobOpening {
+                $jobOpening = JobOpening::create([
+                    ...$validated,
+                    'image_path' => $imagePath,
+                ]);
 
-        ActivityLog::create([
-            'user_id' => $request->user()->getKey(),
-            'category' => 'admin',
-            'action' => 'job_created',
-            'entity_type' => 'job_openings',
-            'entity_id' => $jobOpening->getKey(),
-            'ip_address' => $request->ip(),
-            'metadata' => ['title' => $jobOpening->title, 'type' => $jobOpening->type],
-        ]);
+                ActivityLog::create([
+                    'user_id' => $request->user()->getKey(),
+                    'category' => 'admin',
+                    'action' => 'job_created',
+                    'entity_type' => 'job_openings',
+                    'entity_id' => $jobOpening->getKey(),
+                    'ip_address' => $request->ip(),
+                    'metadata' => ['title' => $jobOpening->title, 'type' => $jobOpening->type],
+                ]);
+
+                return $jobOpening;
+            });
+        } catch (Throwable $exception) {
+            $this->deleteStoredImage($imagePath);
+
+            throw $exception;
+        }
 
         return redirect()->route('admin.jobs.index')->with('status', 'Lowongan berhasil dibuat.');
     }
@@ -70,19 +100,41 @@ class JobOpeningController extends Controller
     public function update(UpdateJobOpeningRequest $request, JobOpening $jobOpening): RedirectResponse
     {
         $validated = $request->validated();
+        $image = $validated['image'] ?? null;
+        unset($validated['image']);
         $validated['is_active'] = $request->boolean('is_active');
+        $oldImagePath = $jobOpening->image_path;
+        $newImagePath = $image instanceof UploadedFile ? $this->storeImage($image) : null;
 
-        $jobOpening->update($validated);
+        if ($newImagePath !== null) {
+            $validated['image_path'] = $newImagePath;
+        }
 
-        ActivityLog::create([
-            'user_id' => $request->user()->getKey(),
-            'category' => 'admin',
-            'action' => 'job_updated',
-            'entity_type' => 'job_openings',
-            'entity_id' => $jobOpening->getKey(),
-            'ip_address' => $request->ip(),
-            'metadata' => ['title' => $jobOpening->title],
-        ]);
+        try {
+            DB::transaction(function () use ($request, $jobOpening, $validated): void {
+                $jobOpening->update($validated);
+
+                ActivityLog::create([
+                    'user_id' => $request->user()->getKey(),
+                    'category' => 'admin',
+                    'action' => 'job_updated',
+                    'entity_type' => 'job_openings',
+                    'entity_id' => $jobOpening->getKey(),
+                    'ip_address' => $request->ip(),
+                    'metadata' => ['title' => $jobOpening->title],
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if ($newImagePath !== null) {
+                $this->deleteStoredImage($newImagePath);
+            }
+
+            throw $exception;
+        }
+
+        if ($newImagePath !== null && $oldImagePath !== null) {
+            $this->deleteStoredImage($oldImagePath);
+        }
 
         return redirect()->route('admin.jobs.index')->with('status', 'Lowongan berhasil diperbarui.');
     }
@@ -122,5 +174,23 @@ class JobOpeningController extends Controller
     private function authorizePanel(?User $user): void
     {
         abort_unless($user && ($user->isAdmin() || $user->isOperator()), 403);
+    }
+
+    private function storeImage(UploadedFile $image): string
+    {
+        $path = $image->storePublicly('job-openings', 'public');
+
+        if (! is_string($path)) {
+            throw new RuntimeException('Gambar lowongan gagal disimpan.');
+        }
+
+        return $path;
+    }
+
+    private function deleteStoredImage(string $path): void
+    {
+        if (! Storage::disk('public')->delete($path)) {
+            Log::warning('Gambar lowongan gagal dihapus dari storage.', ['path' => $path]);
+        }
     }
 }

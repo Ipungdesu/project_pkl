@@ -38,6 +38,11 @@
                     'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('operator.users.*'),
                     'text-gray-600 hover:text-ewf-orange' => ! request()->routeIs('operator.users.*'),
                 ])>Kelola Akun User</a>
+                <a href="{{ route('admin.jobs.index') }}" @class([
+                    'rounded-full px-4 py-2 transition-colors',
+                    'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.jobs.*'),
+                    'text-gray-600 hover:text-ewf-orange' => ! request()->routeIs('admin.jobs.*'),
+                ])>Kelola Lowongan</a>
                 <a href="{{ route('operator.audit.index') }}" @class([
                     'flex items-center gap-1.5 rounded-full px-4 py-2 transition-colors',
                     'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('operator.audit.*'),
@@ -72,6 +77,7 @@
                         <span class="px-3 py-2 text-xs font-semibold text-emerald-800 sm:hidden">Halo, {{ auth()->user()->name }}</span>
                         <a href="{{ route('operator.dashboard') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Overview</a>
                         <a href="{{ route('operator.users.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Kelola Akun User</a>
+                        <a href="{{ route('admin.jobs.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Kelola Lowongan</a>
                         <a href="{{ route('operator.audit.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Audit Trail</a>
                         <a href="{{ route('beranda') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Beranda Web</a>
                     </nav>
