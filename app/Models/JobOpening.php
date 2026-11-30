@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'requirements',
     'deadline',
     'is_active',
+    'image_path',
+    'position_count',
 ])]
 class JobOpening extends Model
 {

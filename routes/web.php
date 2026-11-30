@@ -1,16 +1,21 @@
 <?php
 
 use App\Http\Controllers\Admin\ApplicantManagementController;
+use App\Http\Controllers\Admin\ApplicationController as AdminApplicationController;
 use App\Http\Controllers\Admin\CalonNasabahController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\JobOpeningController as AdminJobOpeningController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Applicant\JobOpeningController;
 use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\Operator\AdminController;
+use App\Http\Controllers\Operator\AuditTrailController;
+use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
+use App\Http\Controllers\Operator\UserController;
+use App\Models\Application;
 use App\Models\JobOpening;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +55,21 @@ Route::controller(AuthController::class)->group(function () {
 
 // Proses Login (POST)
 Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+
+Route::prefix('operator')->name('operator.')->middleware(['auth', 'role:operator'])->group(function (): void {
+    Route::get('/dashboard', [OperatorDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/admin', fn () => redirect()->route('admin.jobs.index'))->name('admin.index');
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::post('/users/admins', [UserController::class, 'storeAdmin'])->name('users.admins.store');
+    Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::patch('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
+    Route::patch('/users/{user}/activate', [UserController::class, 'activate'])->name('users.activate');
+    Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])
+        ->name('users.reset-password');
+    Route::get('/audit/export', [AuditTrailController::class, 'export'])->name('audit.export');
+    Route::get('/audit', [AuditTrailController::class, 'index'])->name('audit.index');
+});
 
 // Rute Terautentikasi
 Route::middleware('auth')->group(function (): void {
@@ -96,19 +116,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/dokumen-lamaran/{document}', [ApplicationController::class, 'download'])
         ->name('application-documents.download');
 
-    // Operator Dashboard
-    Route::get('/operator/dashboard', fn () => view('dashboards.operator'))
-        ->middleware('role:operator')
-        ->name('operator.dashboard');
-
     Route::get('/admin/dashboard', function () {
-        $pendingReviewCount = \App\Models\Application::query()
+        $pendingReviewCount = Application::query()
             ->where('status', 'submitted')
             ->count();
-        $interviewCount = \App\Models\Application::query()
+        $interviewCount = Application::query()
             ->where('status', 'interview')
             ->count();
-        $acceptedThisMonthCount = \App\Models\Application::query()
+        $acceptedThisMonthCount = Application::query()
             ->where('status', 'accepted')
             ->whereBetween('reviewed_at', [now()->startOfMonth(), now()->endOfMonth()])
             ->count();
@@ -125,6 +140,26 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:admin,operator')->prefix('admin')->name('admin.')->group(function (): void {
         // 1. Beranda Eksekutif (EIS)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/application', fn () => redirect()->route('admin.applications.index'))
+            ->name('application.index');
+        Route::get('/applications', [AdminApplicationController::class, 'index'])->name('applications.index');
+        Route::get('/applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
+        Route::post('/applications/{application}/reveal-nik', [AdminApplicationController::class, 'revealNik'])
+            ->name('applications.reveal-nik');
+        Route::get('/applications/{application}/whatsapp', [AdminApplicationController::class, 'whatsapp'])
+            ->name('applications.whatsapp');
+        Route::post('/applications/{application}/transition', [AdminApplicationController::class, 'transition'])
+            ->name('applications.transition');
+        Route::post('/applications/{application}/reject', [AdminApplicationController::class, 'reject'])
+            ->name('applications.reject');
+
+        // Lowongan
+        Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])
+            ->name('jobs.toggle');
+        Route::resource('jobs', AdminJobOpeningController::class)
+            ->except(['show'])
+            ->parameters(['jobs' => 'jobOpening']);
 
         // 2. Calon Nasabah
         Route::get('/calon-nasabah', [CalonNasabahController::class, 'index'])->name('calon-nasabah.index');
@@ -155,11 +190,4 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/karyawan/dashboard', fn () => view('dashboards.karyawan'))
         ->middleware('role:karyawan')
         ->name('karyawan.dashboard');
-
-    // Operator Admin Management CRUD
-    Route::prefix('operator')->name('operator.')->middleware('role:operator')->group(function (): void {
-        Route::resource('admins', AdminController::class)
-            ->except(['show'])
-            ->parameters(['admins' => 'user']);
-    });
 });
