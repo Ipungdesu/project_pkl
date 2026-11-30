@@ -9,7 +9,9 @@
     <!-- Google Font: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -53,6 +55,7 @@
                 opacity: 0;
                 transform: translateY(24px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -64,6 +67,7 @@
                 opacity: 0;
                 transform: translateY(-20px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -75,6 +79,7 @@
                 opacity: 0;
                 transform: scale(0.94);
             }
+
             to {
                 opacity: 1;
                 transform: scale(1);
@@ -82,9 +87,12 @@
         }
 
         @keyframes gentleFloat {
-            0%, 100% {
+
+            0%,
+            100% {
                 transform: translateY(0);
             }
+
             50% {
                 transform: translateY(-6px);
             }
@@ -108,10 +116,21 @@
         }
 
         /* Stagger Delays for Load */
-        .animation-delay-100 { animation-delay: 100ms; }
-        .animation-delay-200 { animation-delay: 200ms; }
-        .animation-delay-300 { animation-delay: 300ms; }
-        .animation-delay-400 { animation-delay: 400ms; }
+        .animation-delay-100 {
+            animation-delay: 100ms;
+        }
+
+        .animation-delay-200 {
+            animation-delay: 200ms;
+        }
+
+        .animation-delay-300 {
+            animation-delay: 300ms;
+        }
+
+        .animation-delay-400 {
+            animation-delay: 400ms;
+        }
 
         /* Scroll-Triggered Reveal Animation */
         .reveal {
@@ -139,13 +158,25 @@
         }
 
         /* Reveal Stagger Delays */
-        .delay-100 { transition-delay: 100ms; }
-        .delay-200 { transition-delay: 200ms; }
-        .delay-300 { transition-delay: 300ms; }
-        .delay-400 { transition-delay: 400ms; }
+        .delay-100 {
+            transition-delay: 100ms;
+        }
+
+        .delay-200 {
+            transition-delay: 200ms;
+        }
+
+        .delay-300 {
+            transition-delay: 300ms;
+        }
+
+        .delay-400 {
+            transition-delay: 400ms;
+        }
 
         /* Accessibility: Respect Reduced Motion */
         @media (prefers-reduced-motion: reduce) {
+
             .animate-fade-in-up,
             .animate-fade-in-down,
             .animate-fade-in-scale,
@@ -165,7 +196,8 @@
 
     <!-- ================= NAVBAR (FLOATING PILL) ================= -->
     <header class="fixed top-0 left-0 w-full z-50 pt-4 px-4 sm:px-6 lg:px-8">
-        <nav class="max-w-7xl mx-auto bg-white/90 backdrop-blur-md rounded-full px-4 py-2 sm:px-6 sm:py-3 flex justify-between items-center shadow-sm border border-orange-200">
+        <nav
+            class="max-w-7xl mx-auto bg-white/90 backdrop-blur-md rounded-full px-4 py-2 sm:px-6 sm:py-3 flex justify-between items-center shadow-sm border border-orange-200">
             <!-- Brand Logo -->
             <a href="{{ route('beranda') }}" class="flex items-center space-x-2.5">
                 <img src="{{ asset('assets/logo_ewf-removebg-preview-1.png') }}" alt="Logo PT Equityworld Futures"
@@ -249,17 +281,22 @@
                     <span class="font-bold text-gray-900 text-sm tracking-tight">PT Equityworld Futures</span>
                 </div>
                 <p class="text-xs text-gray-500 leading-relaxed pr-2">
-                    Perusahaan pialang berjangka resmi terpercaya di Indonesia. Kami menyediakan infrastruktur perdagangan komoditi dan derivatif yang transparan, aman, berlisensi penuh, serta didukung kehandalan teknologi sistem informasi terkini.
+                    Perusahaan pialang berjangka resmi terpercaya di Indonesia. Kami menyediakan infrastruktur
+                    perdagangan komoditi dan derivatif yang transparan, aman, berlisensi penuh, serta didukung
+                    kehandalan teknologi sistem informasi terkini.
                 </p>
                 <!-- Legal Regulatory Badges -->
                 <div class="flex flex-wrap items-center gap-2 pt-1">
-                    <span class="bg-white border border-gray-200 text-[10px] font-bold text-gray-700 px-2.5 py-1 rounded shadow-xs uppercase tracking-wider">
+                    <span
+                        class="bg-white border border-gray-200 text-[10px] font-bold text-gray-700 px-2.5 py-1 rounded shadow-xs uppercase tracking-wider">
                         ANGGOTA BBJ
                     </span>
-                    <span class="bg-white border border-gray-200 text-[10px] font-bold text-gray-700 px-2.5 py-1 rounded shadow-xs uppercase tracking-wider">
+                    <span
+                        class="bg-white border border-gray-200 text-[10px] font-bold text-gray-700 px-2.5 py-1 rounded shadow-xs uppercase tracking-wider">
                         KLIRING KBI
                     </span>
-                    <span class="bg-white border border-orange-200 text-[10px] font-bold text-orange-600 px-2.5 py-1 rounded shadow-xs uppercase tracking-wider">
+                    <span
+                        class="bg-white border border-orange-200 text-[10px] font-bold text-orange-600 px-2.5 py-1 rounded shadow-xs uppercase tracking-wider">
                         BAPPEBTI
                     </span>
                 </div>
@@ -269,11 +306,10 @@
             <div>
                 <h4 class="font-bold text-gray-900 mb-5 text-sm">Tentang EWF</h4>
                 <ul class="space-y-3 text-xs font-medium text-gray-500">
-                    <li><a href="{{ route('tentang') }}" class="hover:text-orange-500 transition">Profil & Legalitas</a></li>
-                    <li><a href="{{ route('tentang') }}#produk" class="hover:text-orange-500 transition">Produk Komoditi & Valas</a></li>
-                    <li><a href="{{ route('tentang') }}#segregated" class="hover:text-orange-500 transition">Rekening Terpisah (Segregated)</a></li>
-                    <li><a href="#" class="hover:text-orange-500 transition">Riset Pasar & Berita</a></li>
-                    <li><a href="{{ route('tentang') }}#tata-kelola" class="hover:text-orange-500 transition">Tata Kelola Perusahaan</a></li>
+                    <li><a href="{{ route('tentang') }}" class="hover:text-orange-500 transition">Profil &
+                            Legalitas</a></li>
+                    <li><a href="{{ route('tentang') }}#tata-kelola" class="hover:text-orange-500 transition">Tata
+                            Kelola Perusahaan</a></li>
                 </ul>
             </div>
 
@@ -281,11 +317,16 @@
             <div>
                 <h4 class="font-bold text-gray-900 mb-5 text-sm">Karir & Program</h4>
                 <ul class="space-y-3 text-xs font-medium text-gray-500">
-                    <li><a href="{{ route('karir') }}" class="hover:text-orange-500 transition">Lowongan Profesional</a></li>
-                    <li><a href="{{ route('karir') }}" class="hover:text-orange-500 transition">Program Magang Mahasiswa</a></li>
-                    <li><a href="{{ route('tentang') }}#budaya" class="hover:text-orange-500 transition">Budaya & Nilai Kerja</a></li>
-                    <li><a href="{{ route('karir') }}#fasilitas" class="hover:text-orange-500 transition">Fasilitas & Pengembangan</a></li>
-                    <li><a href="{{ route('karir') }}#aduan" class="hover:text-orange-500 transition">Hubungi Tim HRD</a></li>
+                    <li><a href="{{ route('karir') }}" class="hover:text-orange-500 transition">Lowongan
+                            Profesional</a></li>
+                    <li><a href="{{ route('karir') }}" class="hover:text-orange-500 transition">Program Magang
+                            Mahasiswa</a></li>
+                    <li><a href="{{ route('tentang') }}#budaya" class="hover:text-orange-500 transition">Budaya & Nilai
+                            Kerja</a></li>
+                    <li><a href="{{ route('karir') }}#fasilitas" class="hover:text-orange-500 transition">Fasilitas &
+                            Pengembangan</a></li>
+                    <li><a href="https://wa.me/6289673014646" class="hover:text-orange-500 transition">Hubungi Tim
+                            HRD</a></li>
                 </ul>
             </div>
 
@@ -293,29 +334,33 @@
             <div>
                 <h4 class="font-bold text-gray-900 mb-5 text-sm">Kantor Operasional</h4>
                 <p class="text-xs text-gray-500 mb-4 leading-relaxed">
-                    Cyber 2 Tower Lt. 19, Jl. H.R. Rasuna Said Blok X-5 Kav. 13, Jakarta Selatan 12950
+                    Trillium Office & Residence, Lt.2 & 3
+                    Jl. Pemuda No. 108-116, Surabaya 60271
                 </p>
                 <div class="space-y-2.5">
                     <p class="text-xs text-gray-900 font-semibold flex items-center">
-                        <svg class="w-4 h-4 text-orange-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-orange-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                         </svg>
-                        021-2855-2999
+                        0896-7301-4646
                     </p>
                     <p class="text-xs text-orange-600 font-medium flex items-center">
-                        <svg class="w-4 h-4 text-orange-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-orange-500 mr-2 flex-shrink-0" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                         </svg>
-                        corporate@equityworld-futures.com
+                        ptewfsurabaya317@gmail.com
                     </p>
                 </div>
             </div>
         </div>
 
         <!-- Footer Bottom -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14 pt-8 border-t border-gray-200/80 flex flex-col md:flex-row justify-between items-center text-[11px] text-gray-500 font-medium">
+        <div
+            class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14 pt-8 border-t border-gray-200/80 flex flex-col md:flex-row justify-between items-center text-[11px] text-gray-500 font-medium">
             <p>&copy; 2026 PT Equityworld Futures. Seluruh hak cipta dilindungi undang-undang.</p>
             <div class="flex space-x-6 mt-4 md:mt-0">
                 <a href="#" class="hover:text-gray-800 transition">Ketentuan Hukum</a>

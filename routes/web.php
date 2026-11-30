@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\ApplicantManagementController;
+use App\Http\Controllers\Admin\ApplicationController as AdminApplicationController;
 use App\Http\Controllers\Admin\CalonNasabahController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\InternController;
+use App\Http\Controllers\Admin\JobOpeningController as AdminJobOpeningController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Applicant\JobOpeningController;
@@ -121,6 +125,7 @@ Route::middleware('auth')->group(function (): void {
     })
         ->middleware('role:admin,operator')
         ->name('admin.dashboard');
+        
     // ================= MODUL PORTAL ADMIN =================
     Route::middleware('role:admin,operator')->prefix('admin')->name('admin.')->group(function (): void {
         // 1. Beranda Eksekutif (EIS)
@@ -144,6 +149,31 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/pengaturan', [SettingController::class, 'index'])->name('pengaturan.index');
         Route::put('/pengaturan/profil', [SettingController::class, 'updateProfile'])->name('pengaturan.profile');
         Route::put('/pengaturan/password', [SettingController::class, 'updatePassword'])->name('pengaturan.password');
+
+        // 6. Lamaran (Applications)
+        Route::get('/lamaran', [AdminApplicationController::class, 'index'])->name('applications.index');
+        Route::get('/lamaran/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
+        Route::post('/lamaran/{application}/reveal-nik', [AdminApplicationController::class, 'revealNik'])->name('applications.reveal-nik');
+        Route::get('/lamaran/{application}/whatsapp', [AdminApplicationController::class, 'whatsapp'])->name('applications.whatsapp');
+        Route::post('/lamaran/{application}/transition', [AdminApplicationController::class, 'transition'])->name('applications.transition');
+        Route::post('/lamaran/{application}/reject', [AdminApplicationController::class, 'reject'])->name('applications.reject');
+
+        // 7. Lowongan Kerja (Admin)
+        Route::get('/lowongan', [AdminJobOpeningController::class, 'index'])->name('jobs.index');
+        Route::get('/lowongan/create', [AdminJobOpeningController::class, 'create'])->name('jobs.create');
+        Route::post('/lowongan', [AdminJobOpeningController::class, 'store'])->name('jobs.store');
+        Route::get('/lowongan/{jobOpening}/edit', [AdminJobOpeningController::class, 'edit'])->name('jobs.edit');
+        Route::put('/lowongan/{jobOpening}', [AdminJobOpeningController::class, 'update'])->name('jobs.update');
+        Route::post('/lowongan/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])->name('jobs.toggle');
+        Route::delete('/lowongan/{jobOpening}', [AdminJobOpeningController::class, 'destroy'])->name('jobs.destroy');
+
+        // 8. Karyawan
+        Route::get('/karyawan', [EmployeeController::class, 'index'])->name('employees.index');
+
+        // 9. Magang (Intern Placements)
+        Route::get('/magang', [InternController::class, 'index'])->name('interns.index');
+        Route::get('/magang/{placement}/edit', [InternController::class, 'edit'])->name('interns.edit');
+        Route::put('/magang/{placement}', [InternController::class, 'update'])->name('interns.update');
     });
 
     // Magang Dashboard
