@@ -10,10 +10,10 @@ class RoleAccessTest extends PostgresFeatureTestCase
     public function test_role_matrix_restricts_each_dashboard_and_operator_admin_routes(): void
     {
         $routes = [
-            'operator' => ['operator.dashboard' => true, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false, 'operator.admins.index' => true],
-            'admin' => ['operator.dashboard' => false, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false, 'operator.admins.index' => false],
-            'magang' => ['operator.dashboard' => false, 'admin.dashboard' => false, 'magang.dashboard' => true, 'karyawan.dashboard' => false, 'operator.admins.index' => false],
-            'karyawan' => ['operator.dashboard' => false, 'admin.dashboard' => false, 'magang.dashboard' => false, 'karyawan.dashboard' => true, 'operator.admins.index' => false],
+            'operator' => ['operator.dashboard' => true, 'operator.users.index' => true, 'operator.audit.index' => true, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false],
+            'admin' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false],
+            'magang' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false, 'magang.dashboard' => true, 'karyawan.dashboard' => false],
+            'karyawan' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false, 'magang.dashboard' => false, 'karyawan.dashboard' => true],
         ];
 
         foreach ($routes as $role => $expectedAccess) {
@@ -41,40 +41,52 @@ class RoleAccessTest extends PostgresFeatureTestCase
         $response = $this->actingAs($operator)->get(route('operator.dashboard'));
 
         $response->assertOk()
-            ->assertSee('Operator dashboard')
+            ->assertSee('Overview')
             ->assertSee('Logout')
+            ->assertSee('Kelola Akun User')
+            ->assertSee('Audit Trail')
+            ->assertSee(route('beranda'))
+            ->assertSee('action="'.route('logout').'"', false)
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 
-    public function test_operator_can_create_update_and_delete_admins(): void
+    public function test_guest_requests_to_operator_pages_redirect_to_login(): void
+    {
+        $this->get(route('operator.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('operator.users.index'))->assertRedirect(route('login'));
+        $this->get(route('operator.audit.index'))->assertRedirect(route('login'));
+    }
+
+    public function test_operator_can_create_update_and_suspend_admins_without_deleting_them(): void
     {
         $operator = User::factory()->create();
         $operator->forceFill(['role' => 'operator', 'status' => 'active'])->save();
         $this->actingAs($operator);
 
-        $this->post(route('operator.admins.store'), [
+        $this->post(route('operator.users.admins.store'), [
+            '_form' => 'create-admin',
             'name' => 'Created Admin',
             'email' => 'created-admin@example.test',
-            'password' => 'strong-password',
-            'password_confirmation' => 'strong-password',
             'role' => 'operator',
-        ])->assertRedirect(route('operator.admins.index'));
+        ])->assertRedirect(route('operator.users.index'))
+            ->assertSessionHas('temporary_password');
 
         $admin = User::query()->where('email', 'created-admin@example.test')->firstOrFail();
         $this->assertSame('admin', $admin->role);
         $this->assertSame((int) $operator->id, (int) $admin->created_by);
 
-        $this->put(route('operator.admins.update', $admin), [
+        $this->put(route('operator.users.update', $admin), [
             'name' => 'Updated Admin',
             'email' => $admin->email,
-        ])->assertRedirect(route('operator.admins.index'));
+        ])->assertRedirect(route('operator.users.index'));
         $this->assertSame('Updated Admin', $admin->fresh()->name);
         $this->assertSame('admin', $admin->fresh()->role);
 
-        $this->delete(route('operator.admins.destroy', $admin))
-            ->assertRedirect(route('operator.admins.index'));
-        $this->assertModelMissing($admin);
+        $this->patch(route('operator.users.suspend', $admin))
+            ->assertRedirect(route('operator.users.index'));
+        $this->assertSame('suspended', $admin->fresh()->status);
+        $this->assertModelExists($admin);
     }
 }

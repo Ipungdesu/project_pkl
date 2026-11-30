@@ -276,7 +276,7 @@
                         Seluruh tahapan rekrutmen PT Equityworld Futures bersifat <strong class="text-gray-900 font-bold">gratis & tanpa dipungut biaya apapun</strong>. Waspadai segala bentuk penipuan yang mengatasnamakan manajemen EWF.
                     </p>
                 </div>
-                <a href="#aduan"
+                <a href="https://wa.me/6289673014646"
                     class="flex-shrink-0 text-xs sm:text-sm font-bold text-orange-600 hover:text-orange-700 flex items-center space-x-1 group">
                     <span>Pusat Aduan HRD</span>
                     <span class="group-hover:translate-x-1 transition duration-200">→</span>

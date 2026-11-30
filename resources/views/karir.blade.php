@@ -252,7 +252,7 @@
                 <!-- Kanan: 2 Kartu Sosial Media -->
                 <div class="lg:w-1/2 grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
                     <!-- Instagram Card -->
-                    <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"
+                    <a href="https://www.instagram.com/galerimagang.id?evlk=ZGxobWVtaTdmMHR6" target="_blank" rel="noopener noreferrer"
                         class="bg-gray-50 hover:bg-orange-50/40 p-4 rounded-2xl border border-gray-100 hover:border-orange-200 transition flex items-center justify-between group">
                         <div class="flex items-center space-x-3">
                             <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center flex-shrink-0">
@@ -272,7 +272,7 @@
                     </a>
 
                     <!-- TikTok Card -->
-                    <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer"
+                    <a href="https://www.tiktok.com/@galeriamagang.id?_r=1&_t=ZS-9BiU0jx0YpL" target="_blank" rel="noopener noreferrer"
                         class="bg-gray-50 hover:bg-orange-50/40 p-4 rounded-2xl border border-gray-100 hover:border-orange-200 transition flex items-center justify-between group">
                         <div class="flex items-center space-x-3">
                             <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center flex-shrink-0">
@@ -282,7 +282,7 @@
                             </div>
                             <div>
                                 <p class="text-[10px] text-gray-400 font-semibold uppercase">TikTok Resmi</p>
-                                <p class="text-xs font-bold text-gray-900 group-hover:text-orange-600 transition">@galerimagang.id</p>
+                                <p class="text-xs font-bold text-gray-900 group-hover:text-orange-600 transition">@galeriamagang.id</p>
                                 <p class="text-[9px] text-gray-400">Tips Karir, Edukasi Finansial</p>
                             </div>
                         </div>

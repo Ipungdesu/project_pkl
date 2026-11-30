@@ -1,0 +1,2090 @@
+<!-- Portal Operator - Audit Trail PT Equityworld Futures -->
+<!DOCTYPE html>
+<html lang="id">
+
+    <head>
+        <meta charset="utf-8">
+        <meta content="width=device-width, initial-scale=1.0" name="viewport">
+        <meta content="web_dashboard" name="shell-type">
+        <title>Portal Operator &amp; Konsol Kontrol Akses - PT Equityworld Futures</title>
+        <link href="https://fonts.googleapis.com" rel="preconnect">
+        <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+        <style>
+            @layer base {
+
+                html,
+                body {
+                    margin: 0;
+                    padding: 0;
+                    font-family: 'Plus Jakarta Sans', sans-serif;
+                }
+
+                body {
+                    overscroll-behavior: none;
+                }
+            }
+
+            ::-webkit-scrollbar {
+                display: none;
+            }
+        </style>
+        <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+        <script id="tailwind-config">
+            tailwind.config = {
+                darkMode: "class",
+                theme: {
+                    extend: {
+                        colors: {
+                            "ewf-orange": "#fa520f",
+                            "ewf-orange-hover": "#e04505",
+                            "ewf-amber": "#ff8b00",
+                            "ewf-dark": "#111827",
+                            "ewf-slate": "#4b5563",
+                            "ewf-gray": "#6b7280",
+                            "surface": "#f8f9fa",
+                            "canvas": "#ffffff"
+                        },
+                        fontFamily: {
+                            sans: ['Plus Jakarta Sans', 'sans-serif'],
+                            mono: ['JetBrains Mono', 'monospace']
+                        }
+                    }
+                }
+            };
+        </script>
+    </head>
+
+    <body class="bg-[#f8f9fa] text-gray-900 antialiased min-h-screen flex flex-col font-sans">
+        <!-- TOP SIGNATURE HORIZON STRIPE -->
+        <div class="w-full h-1.5 bg-gradient-to-r from-amber-400 via-ewf-orange to-red-600"></div>
+        <!-- 1. TOP NAVIGATION BAR (HEADER HORIZONTAL ATAS - SESUAI REFERENSI IMAGE_4) -->
+        <header class="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] backdrop-blur-md bg-white/95">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between"><a class="flex items-center gap-3.5 group text-decoration-none" href="#">
+                    <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#e04505] via-[#fa520f] to-[#ffb83e] p-0.5 shadow-sm group-hover:scale-105 transition-transform flex items-center justify-center">
+                        <div class="w-full h-full rounded-full bg-white flex items-center justify-center"><span class="material-symbols-outlined text-ewf-orange text-[24px]" style="font-variation-settings: 'FILL' 1;">corporate_fare</span></div>
+                    </div>
+                    <div class="flex flex-col"><span class="font-bold text-gray-900 text-base sm:text-lg leading-tight tracking-tight">PT Equityworld Futures</span><span class="text-[11px] font-bold tracking-widest text-ewf-orange uppercase">PANEL OPERATOR</span></div>
+                </a>
+                <nav class="hidden md:flex items-center gap-1 bg-gray-50/80 border border-gray-100 p-1.5 rounded-full text-sm font-medium"><a class="px-4 py-2 rounded-full text-gray-600 hover:text-ewf-orange transition-colors" href="#overview">Overview</a><a class="px-4 py-2 rounded-full text-gray-600 hover:text-ewf-orange transition-colors" href="#kelola-akun">Kelola Akun User</a><a class="px-4 py-2 rounded-full bg-gradient-to-r from-[#fa520f] to-[#ff8b00] text-white font-semibold shadow-sm flex items-center gap-1.5" href="#audit-log"><span class="material-symbols-outlined text-[17px]" style="font-variation-settings: 'FILL' 1;">security</span><span>Audit Trail</span></a><span class="text-gray-300 mx-1.5 font-light">|</span><a class="px-3.5 py-2 rounded-full text-gray-500 hover:text-gray-900 hover:bg-white transition-colors flex items-center gap-1 text-xs" href="#"><span>Beranda Web</span><span class="material-symbols-outlined text-[15px]">north_east</span></a></nav>
+                <div class="flex items-center gap-3.5 sm:gap-4">
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                        <div class="w-2 h-2 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></div><span>Halo, Operator EWF</span>
+                    </div><a class="border border-red-200 text-red-600 px-4 py-1.5 rounded-full hover:bg-red-50 text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 shadow-sm" href="#"><span class="material-symbols-outlined text-[17px]">logout</span><span>Logout</span></a>
+                </div>
+            </div>
+        </header>
+        <!-- 3. KONTEN UTAMA (BODY CONTAINER LEBAR PENUH) -->
+        <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+            <div class="flex flex-col w-full gap-7"><!-- 1. HERO BANNER REGULASI & AUDIT -->
+                <section class="bg-gradient-to-r from-orange-50/80 via-white to-orange-50/50 border border-orange-100 rounded-2xl p-6 sm:p-7 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div class="flex flex-col gap-2.5 max-w-3xl">
+                        <div class="flex flex-wrap items-center gap-2"><span class="px-3 py-1 rounded-full bg-orange-100 text-ewf-orange text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px]">verified</span>KEPATUHAN &amp; KEAMANAN SISTEM</span><span class="text-gray-300 font-light">/</span><span class="px-2.5 py-0.5 rounded-md bg-white border border-gray-200 text-xs font-semibold text-gray-700">Regulasi Bappebti &amp; KBI</span><span class="px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Immutable Audit Ledger</span></div>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">Audit Trail &amp; <span class="text-ewf-orange">Jejak Aktivitas</span></h1>
+                        <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">Pencatatan riwayat setiap aksi CRUD pengguna, perubahan otorisasi data nasabah, dan sesi sistem secara real-time demi kepatuhan regulasi Bappebti No. 549/BAPPEBTI/SI/IX/2004.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 shrink-0"><button class="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs sm:text-sm shadow-sm transition-all flex items-center gap-2 cursor-pointer" id="btn-verify-checksum" onclick="verifyChecksum()" type="button"><span class="material-symbols-outlined text-[18px] text-ewf-orange">verified_user</span><span>Verifikasi Checksum</span></button><button class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#fa520f] to-[#ff8b00] hover:shadow-md text-white font-semibold text-xs sm:text-sm shadow-sm transition-all flex items-center gap-2 cursor-pointer" id="btn-export-csv" onclick="exportCsvAudit()" type="button"><span class="material-symbols-outlined text-[18px]">download</span><span>Ekspor CSV Audit</span></button></div>
+                </section><!-- 2. KARTU METRIK KPI KONSISTEN DENGAN PORTAL OPERATOR -->
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex items-center justify-between gap-4 relative overflow-hidden">
+                        <div class="flex flex-col gap-1.5 min-w-0 z-10">
+                            <div class="flex items-center gap-2"><span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Total Log Tercatat</span><span class="px-2 py-0.5 rounded-full bg-orange-100 text-ewf-orange font-bold text-[11px]">Nasional</span></div><span class="text-3xl font-extrabold text-gray-900 tabular-nums" id="stat-total-logs">14.829</span><span class="text-xs text-gray-500">Retensi aktif 5 tahun (WORM Storage)</span>
+                        </div>
+                        <div class="w-24 h-12 shrink-0 text-ewf-orange"><svg aria-hidden="true" class="w-full h-full" fill="none" viewBox="0 0 96 48">
+                                <path d="M2 38 L16 32 L28 35 L42 20 L56 24 L70 12 L84 16 L94 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+                                <path d="M2 38 L16 32 L28 35 L42 20 L56 24 L70 12 L84 16 L94 6 L94 46 L2 46 Z" fill="currentColor" fill-opacity="0.12"></path>
+                            </svg></div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex items-center justify-between gap-4 relative overflow-hidden">
+                        <div class="flex flex-col gap-1.5 min-w-0">
+                            <div class="flex items-center gap-2"><span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Integritas SHA-256</span><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px]">Kepatuhan Terverifikasi</span></div><span class="text-3xl font-extrabold text-emerald-600" id="stat-integrity-status">100% Valid</span><span class="text-xs text-gray-500" id="stat-last-verified">Terverifikasi otomatis 2 menit lalu via node Cyber 2</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100"><span class="material-symbols-outlined text-[26px]" style="font-variation-settings: 'FILL' 1;">shield_lock</span></div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex items-center justify-between gap-4 relative overflow-hidden">
+                        <div class="flex flex-col gap-1.5 min-w-0">
+                            <div class="flex items-center gap-2"><span class="text-xs font-bold text-gray-500 uppercase tracking-wider">Root Merkle Hash</span><span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold text-[11px]">Sinkronisasi Aktif</span></div><span class="font-mono text-sm font-bold text-gray-900 truncate">0x9f84c2a1...e7b309d4</span><span class="text-xs text-gray-500">Sinkronisasi node Jakarta Cyber 2 &amp; KBI</span>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-orange-50 text-ewf-orange flex items-center justify-center shrink-0 border border-orange-100"><span class="material-symbols-outlined text-[24px]">fingerprint</span></div>
+                    </div>
+                </section><!-- 3. TOOLBAR FILTER & PENCARIAN -->
+                <section class="bg-white rounded-2xl p-4 sm:p-5 border border-gray-100 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-1.5 bg-gray-50 p-1.5 rounded-xl border border-gray-100" id="time-filter-group"><button class="time-filter-btn px-4 py-2 rounded-lg text-xs font-bold bg-white text-ewf-orange shadow-sm transition-all cursor-pointer" data-time="all" type="button">Semua Waktu</button><button class="time-filter-btn px-4 py-2 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all cursor-pointer" data-time="1h" type="button">1 Jam Terakhir</button><button class="time-filter-btn px-4 py-2 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all cursor-pointer" data-time="today" type="button">Hari Ini</button><button class="time-filter-btn px-4 py-2 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all cursor-pointer" data-time="7d" type="button">7 Hari Terakhir</button></div>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:max-w-2xl justify-end">
+                        <div class="relative flex-1"><span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-[19px]">search</span><input class="w-full h-11 pl-10 pr-4 rounded-xl bg-gray-50 border border-gray-200 text-gray-900 placeholder:text-gray-400 text-xs sm:text-sm focus:outline-none focus:bg-white focus:border-ewf-orange transition-colors" id="audit-search" placeholder="Cari aktivitas, nama pelaku, NIP, atau alamat IP..." type="text"></div>
+                        <div class="relative sm:w-52 shrink-0"><select class="w-full h-11 pl-4 pr-10 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 text-xs sm:text-sm font-semibold appearance-none focus:outline-none focus:bg-white focus:border-ewf-orange cursor-pointer" id="event-type-filter">
+                                <option value="ALL">Semua Event Log</option>
+                                <option value="CREATE">CREATE</option>
+                                <option value="UPDATE">UPDATE</option>
+                                <option value="DELETE">DELETE</option>
+                                <option value="LOGIN">LOGIN</option>
+                                <option value="EXPORT">EXPORT</option>
+                            </select><span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[20px]">expand_more</span></div>
+                    </div>
+                </section><!-- 4. TABEL LOG AUDIT ELEGANT -->
+                <section class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[1040px]">
+                            <thead>
+                                <tr class="bg-slate-50/80 text-slate-600 text-xs font-bold uppercase tracking-wider border-b border-gray-100">
+                                    <th class="py-4 px-5">WAKTU &amp; TIMESTAMP</th>
+                                    <th class="py-4 px-5">OPERATOR / PELAKU</th>
+                                    <th class="py-4 px-5">MODUL SISTEM</th>
+                                    <th class="py-4 px-5">JENIS AKSI</th>
+                                    <th class="py-4 px-5">DETAIL AKTIVITAS &amp; ENTITAS</th>
+                                    <th class="py-4 px-5">ALAMAT IP</th>
+                                    <th class="py-4 px-5 text-right">INTEGRITAS HASH</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-xs sm:text-sm text-gray-900 divide-y divide-gray-100" id="audit-table-body">
+                                <tr class="hover:bg-gray-50/70 transition-colors">
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col"><span class="font-semibold text-gray-900">06 Apr 2026, 14:32:18</span><span class="text-[11px] text-gray-400 font-mono">10 menit yang lalu (WIB)</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#fa520f] to-[#ffb83e] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">RS</div>
+                                            <div class="flex flex-col min-w-0"><span class="font-semibold text-gray-900 truncate">Raden Surya Atmaja</span><span class="text-[11px] text-gray-500 font-medium">Super Admin (L4)</span></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold">Manajemen Pengguna</span></td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px] tracking-wide inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>CREATE</span></td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col gap-0.5 max-w-md"><span class="font-medium text-gray-800 leading-snug">Menerbitkan akun &amp; kredensial baru <span class="font-mono font-semibold text-ewf-orange">@dewi.kartika</span></span><span class="text-[11px] text-gray-500">Role: Consultant WPB L2 — Divisi Cabang Surabaya</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-gray-400">router</span><span class="font-mono text-xs text-gray-700">103.145.22.18</span></div>
+                                    </td>
+                                    <td class="py-4 px-5 text-right">
+                                        <div class="inline-flex items-center justify-end gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700"><span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span><span class="font-mono text-xs font-semibold">8f4a9c2...</span><span class="text-[11px] font-bold">(Valid)</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50/70 transition-colors">
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col"><span class="font-semibold text-gray-900">06 Apr 2026, 14:15:42</span><span class="text-[11px] text-gray-400 font-mono">27 menit yang lalu (WIB)</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs shrink-0 border border-blue-200">AN</div>
+                                            <div class="flex flex-col min-w-0"><span class="font-semibold text-gray-900 truncate">Anisa Nurhaliza</span><span class="text-[11px] text-gray-500 font-medium">Compliance Officer (L3)</span></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold">Otorisasi KYC Nasabah</span></td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-bold text-[11px] tracking-wide inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>UPDATE</span></td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col gap-0.5 max-w-md"><span class="font-medium text-gray-800 leading-snug">Memperbarui status verifikasi rekening segregated SID <span class="font-mono font-semibold text-gray-900">#889104</span></span><span class="text-[11px] text-gray-500">Validasi dokumen KTP &amp; NPWP nasabah institusi via Kliring KBI</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-gray-400">router</span><span class="font-mono text-xs text-gray-700">103.145.22.45</span></div>
+                                    </td>
+                                    <td class="py-4 px-5 text-right">
+                                        <div class="inline-flex items-center justify-end gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700"><span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span><span class="font-mono text-xs font-semibold">3c7e1b9...</span><span class="text-[11px] font-bold">(Valid)</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50/70 transition-colors">
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col"><span class="font-semibold text-gray-900">06 Apr 2026, 13:58:05</span><span class="text-[11px] text-gray-400 font-mono">45 menit yang lalu (WIB)</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-orange-100 text-ewf-orange flex items-center justify-center font-bold text-xs shrink-0 border border-orange-200">BP</div>
+                                            <div class="flex flex-col min-w-0"><span class="font-semibold text-gray-900 truncate">Budi Prakoso</span><span class="text-[11px] text-gray-500 font-medium">HR &amp; System Operator (L3)</span></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold">Rekrutmen &amp; Pelamar</span></td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-full bg-orange-100 text-ewf-orange font-bold text-[11px] tracking-wide inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-ewf-orange"></span>EXPORT</span></td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col gap-0.5 max-w-md"><span class="font-medium text-gray-800 leading-snug">Mengunduh laporan rekapitulasi pelamar magang Batch V</span><span class="text-[11px] text-gray-500">Format CSV terenkripsi AES-256 (Total: 420 berkas pendaftar)</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-gray-400">router</span><span class="font-mono text-xs text-gray-700">182.253.112.9</span></div>
+                                    </td>
+                                    <td class="py-4 px-5 text-right">
+                                        <div class="inline-flex items-center justify-end gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700"><span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span><span class="font-mono text-xs font-semibold">5a2d8f0...</span><span class="text-[11px] font-bold">(Valid)</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50/70 transition-colors">
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col"><span class="font-semibold text-gray-900">06 Apr 2026, 13:22:11</span><span class="text-[11px] text-gray-400 font-mono">1 jam yang lalu (WIB)</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0 border border-emerald-200">DK</div>
+                                            <div class="flex flex-col min-w-0"><span class="font-semibold text-gray-900 truncate">Dewi Kartika</span><span class="text-[11px] text-gray-500 font-medium">Consultant WPB (L2)</span></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold">Sesi Autentikasi</span></td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 font-bold text-[11px] tracking-wide inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-purple-500"></span>LOGIN</span></td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col gap-0.5 max-w-md"><span class="font-medium text-gray-800 leading-snug">Login berhasil melalui SSO node Jakarta Cyber 2</span><span class="text-[11px] text-gray-500">Autentikasi 2FA YubiKey hardware verified — Session ID #EWF-904</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-gray-400">router</span><span class="font-mono text-xs text-gray-700">103.145.22.61</span></div>
+                                    </td>
+                                    <td class="py-4 px-5 text-right">
+                                        <div class="inline-flex items-center justify-end gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700"><span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span><span class="font-mono text-xs font-semibold">7e11c4a...</span><span class="text-[11px] font-bold">(Valid)</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50/70 transition-colors">
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col"><span class="font-semibold text-gray-900">06 Apr 2026, 12:44:30</span><span class="text-[11px] text-gray-400 font-mono">2 jam yang lalu (WIB)</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-[#fa520f] to-[#ffb83e] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">RS</div>
+                                            <div class="flex flex-col min-w-0"><span class="font-semibold text-gray-900 truncate">Raden Surya Atmaja</span><span class="text-[11px] text-gray-500 font-medium">Super Admin (L4)</span></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold">Konfigurasi Keamanan</span></td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-bold text-[11px] tracking-wide inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>UPDATE</span></td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col gap-0.5 max-w-md"><span class="font-medium text-gray-800 leading-snug">Mengaktifkan kebijakan 2FA wajib untuk role Consultant WPB</span><span class="text-[11px] text-gray-500">Enforcement berlaku serentak pada seluruh cabang operasional nasional</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-gray-400">router</span><span class="font-mono text-xs text-gray-700">103.145.22.18</span></div>
+                                    </td>
+                                    <td class="py-4 px-5 text-right">
+                                        <div class="inline-flex items-center justify-end gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700"><span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span><span class="font-mono text-xs font-semibold">92d3e0b...</span><span class="text-[11px] font-bold">(Valid)</span></div>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-gray-50/70 transition-colors">
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col"><span class="font-semibold text-gray-900">06 Apr 2026, 11:10:09</span><span class="text-[11px] text-gray-400 font-mono">3 jam yang lalu (WIB)</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center font-bold text-xs shrink-0 border border-gray-200">MW</div>
+                                            <div class="flex flex-col min-w-0"><span class="font-semibold text-gray-900 truncate">Maya Wulandari</span><span class="text-[11px] text-gray-500 font-medium">Staff Operasional (L1)</span></div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-md bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold">Penerbitan Sertifikat</span></td>
+                                    <td class="py-4 px-5"><span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px] tracking-wide inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>CREATE</span></td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex flex-col gap-0.5 max-w-md"><span class="font-medium text-gray-800 leading-snug">Approval batch 36 sertifikat magang calon associate</span><span class="text-[11px] text-gray-500">Integrasi tanda tangan elektronik tersertifikasi BSrE &amp; QR verification</span></div>
+                                    </td>
+                                    <td class="py-4 px-5">
+                                        <div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[15px] text-gray-400">router</span><span class="font-mono text-xs text-gray-700">182.253.112.14</span></div>
+                                    </td>
+                                    <td class="py-4 px-5 text-right">
+                                        <div class="inline-flex items-center justify-end gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700"><span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">check_circle</span><span class="font-mono text-xs font-semibold">4b68ef1...</span><span class="text-[11px] font-bold">(Valid)</span></div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="hidden py-14 px-6 flex flex-col items-center justify-center text-center gap-2 bg-gray-50/50" id="audit-empty-state"><span class="material-symbols-outlined text-[42px] text-gray-400">manage_search</span>
+                        <p class="font-bold text-gray-800 text-sm">Tidak ada log aktivitas yang cocok</p>
+                        <p class="text-xs text-gray-500">Coba sesuaikan kata kunci pencarian, rentang waktu, atau filter jenis aksi.</p>
+                    </div><!-- PAGINASI KONSISTEN -->
+                    <div class="px-6 py-4 bg-gray-50/70 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <p class="text-xs text-gray-500 font-medium" id="pagination-info">Menampilkan 1–6 dari 14.829 entri log audit</p>
+                        <div class="flex items-center gap-1.5" id="pagination-controls"><button class="px-3.5 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs font-semibold shadow-sm hover:bg-gray-100 transition-colors disabled:opacity-40 cursor-pointer" id="btn-prev-page" onclick="changePage(-1)" type="button">Sebelumnya</button>
+                            <div class="flex items-center gap-1" id="page-numbers"><button class="w-8 h-8 rounded-lg bg-ewf-orange text-white text-xs font-bold shadow-sm transition-colors cursor-pointer" type="button">1</button><button class="w-8 h-8 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-100 transition-colors cursor-pointer" type="button">2</button><button class="w-8 h-8 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-100 transition-colors cursor-pointer" type="button">3</button><span class="px-1 text-gray-400 text-xs">...</span><button class="w-8 h-8 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-100 transition-colors cursor-pointer" type="button">25</button></div><button class="px-3.5 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs font-semibold shadow-sm hover:bg-gray-100 transition-colors disabled:opacity-40 cursor-pointer" id="btn-next-page" onclick="changePage(1)" type="button">Berikutnya</button>
+                        </div>
+                    </div>
+                </section><!-- TOAST NOTIFIKASI -->
+                <div class="hidden fixed bottom-6 right-6 z-50 bg-gray-900 text-white px-5 py-3.5 rounded-xl shadow-xl flex items-center gap-3 max-w-md" id="audit-toast"><span class="material-symbols-outlined text-amber-400 text-[22px]" id="toast-icon" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                    <div class="flex flex-col"><span class="text-xs sm:text-sm font-bold text-white" id="toast-title">Berhasil</span><span class="text-xs text-gray-300" id="toast-desc">Aksi telah dicatat dalam ledger audit.</span></div>
+                </div>
+            </div>
+        </main>
+        <!-- MODAL POPUP FORM TAMBAH USER / ADMIN BARU -->
+        <div class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm" id="modal-tambah-user">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[921px]">
+                <!-- Header Modal -->
+                <div class="px-6 py-5 bg-gradient-to-r from-orange-50 via-white to-orange-50 border-b border-gray-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-ewf-orange text-white flex items-center justify-center shadow-sm">
+                            <span class="material-symbols-outlined text-[22px]">person_add</span>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-gray-900">Tambah Akun Pengguna / Admin Baru</h3>
+                            <p class="text-xs text-gray-500">Terbitkan kredensial terautentikasi sistem PT Equityworld Futures</p>
+                        </div>
+                    </div>
+                    <button class="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" onclick="document.getElementById('modal-tambah-user').classList.add('hidden')">
+                        <span class="material-symbols-outlined text-[20px]">close</span>
+                    </button>
+                </div>
+                <!-- Form Body -->
+                <div class="p-6 overflow-y-auto flex flex-col gap-4 text-xs sm:text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Nama Lengkap &amp; Gelar *</label>
+                            <input class="h-10 px-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="Contoh: Raden Surya Atmaja, S.E." type="text">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Username Login *</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-mono text-xs">@</span>
+                                <input class="w-full h-10 pl-7 pr-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="raden.surya" type="text">
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Email Resmi EWF *</label>
+                            <input class="h-10 px-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="nama.depan@equityworld-futures.co.id" type="email">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">NIP / ID Karyawan *</label>
+                            <input class="h-10 px-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="EWF-OPS-2026-XXXX" type="text">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Hak Akses / Otorisasi *</label>
+                            <div class="relative">
+                                <select class="w-full h-10 px-3.5 pr-8 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm font-medium text-gray-700 appearance-none focus:outline-none focus:border-ewf-orange">
+                                    <option value="super-admin">Super Admin (L4 - Full Access)</option>
+                                    <option selected="" value="operator">HR &amp; System Operator (L3)</option>
+                                    <option value="compliance">Compliance Officer (L3)</option>
+                                    <option value="wpb">Wakil Pialang Berjangka / WPB (L2)</option>
+                                    <option value="staff">Staff Operasional Cabang (L1)</option>
+                                </select>
+                                <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Divisi &amp; Unit Penugasan *</label>
+                            <div class="relative">
+                                <select class="w-full h-10 px-3.5 pr-8 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm font-medium text-gray-700 appearance-none focus:outline-none focus:border-ewf-orange">
+                                    <option value="cyber2">Kantor Pusat Cyber 2 Tower Jakarta</option>
+                                    <option value="surabaya">Kantor Cabang Surabaya Pakuwon</option>
+                                    <option value="semarang">Kantor Cabang Semarang Pemuda</option>
+                                    <option value="bandung">Kantor Cabang Bandung Asia Afrika</option>
+                                    <option value="medan">Kantor Cabang Medan Podomoro</option>
+                                </select>
+                                <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="font-semibold text-gray-700">Kata Sandi Sementara</label>
+                        <div class="relative">
+                            <input class="w-full h-10 pl-3.5 pr-24 rounded-lg bg-gray-50 border border-gray-200 font-mono text-xs text-gray-800 focus:outline-none" type="text" value="EWF#2026SecureToken!">
+                            <button class="absolute right-1 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded bg-orange-100 text-ewf-orange font-bold text-xs hover:bg-orange-200 transition-colors" type="button">
+                                Generate
+                            </button>
+                        </div>
+                        <span class="text-[11px] text-gray-400">Instruksi aktivasi dan token autentikator 2FA akan otomatis dikirimkan ke email resmi.</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-orange-50/50 border border-orange-100 flex flex-col gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input checked="" class="w-4 h-4 rounded text-ewf-orange accent-ewf-orange focus:ring-0" type="checkbox">
+                            <span class="font-medium text-gray-800 text-xs">Wajibkan Verifikasi 2FA (Google Authenticator / YubiKey)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input checked="" class="w-4 h-4 rounded text-ewf-orange accent-ewf-orange focus:ring-0" type="checkbox">
+                            <span class="text-xs text-gray-600">Paksa Penggantian Kata Sandi saat Login Pertama Kali</span>
+                        </label>
+                    </div>
+                </div>
+                <!-- Footer Modal -->
+                <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-2.5">
+                    <button class="px-4 py-2 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs sm:text-sm font-semibold hover:bg-gray-100 transition-colors" onclick="document.getElementById('modal-tambah-user').classList.add('hidden')">
+                        Batal
+                    </button>
+                    <button class="px-5 py-2 rounded-lg bg-ewf-orange hover:bg-ewf-orange-hover text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1.5" onclick="alert('Kredensial pengguna baru berhasil diterbitkan dan dicatat dalam audit trail!'); document.getElementById('modal-tambah-user').classList.add('hidden')">
+                        <span class="material-symbols-outlined text-[17px]">verified</span>
+                        <span>Simpan &amp; Terbitkan Kredensial</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- 2. FOOTER BAWAH SESUAI REQUEST -->
+        <footer class="mt-auto border-t border-gray-200 bg-white py-6">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+                <p class="text-center sm:text-left">
+                    © 2026 PT Equityworld Futures — Sistem Informasi Manajemen &amp; Rekrutmen.
+                </p>
+                <div class="flex items-center gap-4 text-gray-400 text-[11px]">
+                    <span>Regulasi Bappebti No. 549/BAPPEBTI/SI/IX/2004</span>
+                    <span>•</span>
+                    <span>Anggota BBJ &amp; KBI</span>
+                    <span>•</span>
+                    <span class="text-emerald-600 font-medium">SSL 256-Bit TLS 1.3</span>
+                </div>
+            </div>
+        </footer>
+
+
+    </body>
+
+</html>
+
+<!-- Portal Operator - Kelola Akun User -->
+<!DOCTYPE html>
+<html lang="id">
+
+    <head>
+        <meta charset="utf-8">
+        <meta content="width=device-width, initial-scale=1.0" name="viewport">
+        <meta content="web_dashboard" name="shell-type">
+        <title>Portal Operator &amp; Konsol Kontrol Akses - PT Equityworld Futures</title>
+        <link href="https://fonts.googleapis.com" rel="preconnect">
+        <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+        <style>
+            @layer base {
+
+                html,
+                body {
+                    margin: 0;
+                    padding: 0;
+                    font-family: 'Plus Jakarta Sans', sans-serif;
+                }
+
+                body {
+                    overscroll-behavior: none;
+                }
+            }
+
+            ::-webkit-scrollbar {
+                display: none;
+            }
+        </style>
+        <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+        <script id="tailwind-config">
+            tailwind.config = {
+                darkMode: "class",
+                theme: {
+                    extend: {
+                        colors: {
+                            "ewf-orange": "#fa520f",
+                            "ewf-orange-hover": "#e04505",
+                            "ewf-amber": "#ff8b00",
+                            "ewf-dark": "#111827",
+                            "ewf-slate": "#4b5563",
+                            "ewf-gray": "#6b7280",
+                            "surface": "#f8f9fa",
+                            "canvas": "#ffffff"
+                        },
+                        fontFamily: {
+                            sans: ['Plus Jakarta Sans', 'sans-serif'],
+                            mono: ['JetBrains Mono', 'monospace']
+                        }
+                    }
+                }
+            };
+        </script>
+    </head>
+
+    <body class="bg-[#f8f9fa] text-gray-900 antialiased min-h-screen flex flex-col font-sans">
+        <!-- TOP SIGNATURE HORIZON STRIPE -->
+        <div class="w-full h-1.5 bg-gradient-to-r from-amber-400 via-ewf-orange to-red-600"></div>
+        <!-- 1. TOP NAVIGATION BAR (HEADER HORIZONTAL ATAS - SESUAI REFERENSI IMAGE_4) -->
+        <header class="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] backdrop-blur-md bg-white/95">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+                <a class="flex items-center gap-3.5 group text-decoration-none" href="#">
+                    <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#e04505] via-[#fa520f] to-[#ffb83e] p-0.5 shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform flex items-center justify-center">
+                        <div class="w-full h-full rounded-full bg-white flex items-center justify-center shadow-inner">
+                            <span class="material-symbols-outlined text-ewf-orange text-[24px]" style="font-variation-settings: 'FILL' 1;">corporate_fare</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="font-bold text-gray-900 text-base sm:text-lg leading-tight tracking-tight">PT Equityworld Futures</span>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span class="text-[10px] font-extrabold tracking-wider bg-orange-100 text-orange-700 px-2 py-0.5 rounded uppercase border border-orange-200/60">PANEL OPERATOR</span>
+                            <span class="text-[11px] text-gray-400 font-medium hidden sm:inline">Konsol Kontrol Akses</span>
+                        </div>
+                    </div>
+                </a>
+                <nav class="hidden md:flex items-center gap-2 text-sm font-medium bg-gray-50/80 p-1.5 rounded-xl border border-gray-200/60"><a class="px-3.5 py-1.5 rounded-full text-gray-600 hover:text-orange-600 font-medium transition-colors" href="#overview">
+                        Overview
+                    </a>
+                    <a class="px-4 py-2 rounded-full text-white bg-gradient-to-r from-orange-600 to-amber-600 font-semibold shadow-sm transition-all flex items-center gap-2" href="#kelola-akun">
+                        <span class="material-symbols-outlined text-[16px]">manage_accounts</span>
+                        <span>Kelola Akun User</span>
+                    </a>
+                    <a class="px-3.5 py-1.5 rounded-full text-gray-600 hover:text-orange-600 font-medium transition-colors" href="#audit-log">
+                        Audit Trail
+                    </a>
+                    <span class="text-gray-300 mx-1">|</span>
+                    <a class="px-3 py-1.5 rounded-full text-gray-500 hover:text-orange-600 transition-colors flex items-center gap-1 text-xs font-semibold" href="#">
+                        <span>Beranda Web</span>
+                        <span class="material-symbols-outlined text-[15px]">north_east</span>
+                    </a>
+                </nav>
+                <div class="flex items-center gap-3.5 sm:gap-5">
+                    <div class="hidden sm:flex items-center gap-2.5 bg-emerald-50/80 border border-emerald-200/60 px-3 py-1.5 rounded-full">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                        </span>
+                        <span class="text-xs font-bold text-emerald-900">Halo, Operator EWF</span>
+                    </div>
+                    <a class="border border-red-200 text-red-600 bg-red-50/70 hover:bg-red-100 hover:border-red-300 px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 shadow-sm" href="#">
+                        <span class="material-symbols-outlined text-[17px]">logout</span>
+                        <span>Logout</span>
+                    </a>
+                </div>
+            </div>
+        </header>
+        <!-- 3. KONTEN UTAMA (BODY CONTAINER LEBAR PENUH) -->
+        <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+            <div class="flex flex-col w-full gap-8">
+                <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/40 to-white border border-orange-200/60 p-6 md:p-8 shadow-sm">
+                    <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-orange-400/10 blur-3xl pointer-events-none"></div>
+                    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 relative z-10">
+                        <div class="flex flex-col gap-2.5 max-w-2xl">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-3 py-1 rounded-full bg-orange-100 text-orange-800 font-bold text-xs border border-orange-200/80 flex items-center gap-1.5 shadow-xs">
+                                    <span class="material-symbols-outlined text-[14px] text-orange-600">verified_user</span>
+                                    <span>Otorisasi &amp; Kredensial</span>
+                                </span>
+                                <span class="text-stone font-semibold text-xs">•</span>
+                                <span class="px-2.5 py-1 rounded-full bg-white/80 border border-gray-200 text-gray-700 font-medium text-xs flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[14px] text-gray-500">shield</span>
+                                    <span>Sistem Internal EWF Cyber 2</span>
+                                </span>
+                            </div>
+                            <div>
+                                <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight flex items-center gap-3">
+                                    <span>Kelola Akun User</span>
+                                    <span class="hidden sm:inline-flex px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200">Operator Tier 1</span>
+                                </h1>
+                                <p class="mt-1 text-sm text-gray-600 leading-relaxed">
+                                    Direktori, otorisasi hak akses bertingkat, dan manajemen siklus hidup akun pengguna internal PT Equityworld Futures seluruh kantor operasional.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-center shrink-0">
+                            <button class="inline-flex items-center gap-2.5 bg-gradient-to-r from-orange-600 via-orange-500 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold text-sm px-5 py-3 rounded-xl shadow-md shadow-orange-500/25 hover:shadow-lg hover:shadow-orange-500/35 transition-all cursor-pointer transform hover:-translate-y-0.5" onclick="document.getElementById('modal-tambah-user').classList.remove('hidden')" type="button">
+                                <span class="material-symbols-outlined text-[20px]">person_add</span>
+                                <span>+ Tambah Akun Pengguna / Admin Baru</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <!-- Card 1: Total Akun -->
+                    <div class="rounded-2xl p-6 bg-gradient-to-br from-orange-50/90 via-amber-50/40 to-white border border-orange-200/80 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4 relative overflow-hidden group">
+                        <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-orange-200/30 rounded-full blur-xl group-hover:scale-125 transition-transform"></div>
+                        <div class="flex flex-col gap-1.5 relative z-10">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-orange-800">Total Akun Terdaftar</span>
+                                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700">Nasional</span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-3xl font-extrabold text-orange-950 font-sans tracking-tight">148</span>
+                                <span class="text-xs text-orange-600 font-semibold">Akun</span>
+                            </div>
+                            <span class="text-xs text-gray-500 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[15px] text-orange-500">domain</span>
+                                <span>Seluruh unit &amp; 5 kantor cabang</span>
+                            </span>
+                        </div>
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-md shadow-orange-500/30 shrink-0 group-hover:rotate-6 transition-transform">
+                            <span class="material-symbols-outlined text-[28px]">badge</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Akun Aktif -->
+                    <div class="rounded-2xl p-6 bg-gradient-to-br from-emerald-50/90 via-teal-50/40 to-white border border-emerald-200/80 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4 relative overflow-hidden group">
+                        <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-emerald-200/30 rounded-full blur-xl group-hover:scale-125 transition-transform"></div>
+                        <div class="flex flex-col gap-1.5 relative z-10">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">Akun Aktif</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">93.9% Sehat</span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-3xl font-extrabold text-emerald-950 font-sans tracking-tight">139</span>
+                                <span class="text-xs text-emerald-600 font-semibold">Otorisasi</span>
+                            </div>
+                            <span class="text-xs font-medium text-emerald-700 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
+                                <span>139 akun terverifikasi 2FA aktif</span>
+                            </span>
+                        </div>
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/30 shrink-0 group-hover:rotate-6 transition-transform">
+                            <span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">shield_person</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Pending / Ditangguhkan -->
+                    <div class="rounded-2xl p-6 bg-gradient-to-br from-amber-50/90 via-rose-50/40 to-white border border-amber-200/80 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4 relative overflow-hidden group">
+                        <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-amber-200/30 rounded-full blur-xl group-hover:scale-125 transition-transform"></div>
+                        <div class="flex flex-col gap-1.5 relative z-10">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-900">Perlu Tindakan</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Perhatian</span>
+                            </div>
+                            <div class="flex items-baseline gap-2">
+                                <span class="text-3xl font-extrabold text-amber-950 font-sans tracking-tight">9</span>
+                                <span class="text-xs text-amber-600 font-semibold">Akun</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs font-medium">
+                                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold text-[11px]">6 Pending 2FA</span>
+                                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-semibold text-[11px]">3 Ditangguhkan</span>
+                            </div>
+                        </div>
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/30 shrink-0 group-hover:rotate-6 transition-transform">
+                            <span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">admin_panel_settings</span>
+                        </div>
+                    </div>
+                </section>
+                <section class="bg-white rounded-2xl p-5 shadow-sm border border-gray-200/80 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                    <div class="relative flex-1 min-w-0">
+                        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-orange-500 text-[20px]">search</span>
+                        <input class="w-full h-11 pl-11 pr-4 rounded-xl bg-orange-50/30 border border-orange-200/60 text-gray-900 font-medium text-sm placeholder:text-gray-400 focus:outline-none focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 transition-all" id="search-user" placeholder="Cari nama pengguna, username, email resmi EWF, atau divisi..." type="text">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="relative">
+                            <select class="h-11 pl-3.5 pr-9 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 font-semibold text-xs sm:text-sm appearance-none focus:outline-none focus:border-orange-500 focus:bg-white cursor-pointer transition-colors shadow-xs" id="filter-role">
+                                <option value="">Semua Role / Hak Akses</option>
+                                <option value="Super Admin L4">Super Admin L4</option>
+                                <option value="Compliance Officer L3">Compliance Officer L3</option>
+                                <option value="HR &amp; Operator L3">HR &amp; Operator L3</option>
+                                <option value="Consultant WPB L2">Consultant WPB L2</option>
+                                <option value="Staff Broker L1">Staff Broker L1</option>
+                            </select>
+                            <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                        </div>
+                        <div class="relative">
+                            <select class="h-11 pl-3.5 pr-9 rounded-xl bg-gray-50 border border-gray-200 text-gray-700 font-semibold text-xs sm:text-sm appearance-none focus:outline-none focus:border-orange-500 focus:bg-white cursor-pointer transition-colors shadow-xs" id="filter-status">
+                                <option value="">Semua Status Akun</option>
+                                <option value="Aktif">Status: Aktif</option>
+                                <option value="Pending 2FA">Status: Pending 2FA</option>
+                                <option value="Ditangguhkan">Status: Ditangguhkan</option>
+                            </select>
+                            <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                        </div>
+                        <button class="h-11 px-4 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 hover:bg-orange-100 font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs" id="btn-reset-filter" type="button">
+                            <span class="material-symbols-outlined text-[18px]">restart_alt</span>
+                            <span>Reset Filter</span>
+                        </button>
+                    </div>
+                </section>
+                <section class="bg-white rounded-2xl shadow-sm border border-gray-200/80 overflow-hidden flex flex-col">
+                    <div class="px-6 py-4 bg-gradient-to-r from-orange-50/60 via-amber-50/30 to-white border-b border-gray-100 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center font-bold">
+                                <span class="material-symbols-outlined text-[18px]">group</span>
+                            </div>
+                            <span class="text-base font-bold text-gray-900">Direktori Pengguna Internal</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 font-extrabold text-xs border border-orange-200" id="user-count-badge">6 ditampilkan</span>
+                        </div>
+                        <span class="text-xs font-medium text-gray-500 hidden sm:inline flex items-center gap-1">
+                            <span class="material-symbols-outlined text-[16px] text-gray-400">info</span>
+                            <span>Klik ikon tindakan di sebelah kanan untuk memperbarui status &amp; kredensial</span>
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50/90 text-gray-500 text-[11px] font-bold uppercase tracking-wider border-b border-gray-200">
+                                    <th class="py-3.5 px-6">Nama Lengkap &amp; Akun</th>
+                                    <th class="py-3.5 px-6">Email &amp; Kontak</th>
+                                    <th class="py-3.5 px-6">Role / Hak Akses</th>
+                                    <th class="py-3.5 px-6">Status Akun</th>
+                                    <th class="py-3.5 px-6">Terakhir Login</th>
+                                    <th class="py-3.5 px-6 text-right">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm text-gray-800 divide-y divide-gray-100" id="user-table-body">
+                                <!-- Row 1: Raden Surya -->
+                                <tr class="hover:bg-orange-50/40 transition-colors group" data-role="Super Admin L4" data-status="Aktif">
+                                    <td class="py-4 px-6">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-orange-500 to-amber-600 text-white flex items-center justify-center font-bold text-xs shadow-sm ring-2 ring-orange-200 shrink-0">RS</div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 group-hover:text-orange-600 transition-colors truncate">Raden Surya Atmaja, S.E.</span>
+                                                <span class="font-mono text-xs text-orange-700/80 font-medium">@raden.surya</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">raden.surya@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500 font-mono">+62 811-9402-881</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-200 font-bold text-xs shadow-xs">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-orange-600"></span>
+                                            <span>Super Admin L4</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs shadow-xs">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                            <span>Aktif</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-semibold text-gray-900 text-xs">Hari ini, 09:42 WIB</span>
+                                            <span class="text-[11px] text-gray-500 font-mono">IP: 103.28.14.21</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all cursor-pointer" onclick="alert('Membuka editor untuk @raden.surya')" title="Edit Akun" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 border border-transparent hover:border-amber-200 transition-all cursor-pointer" onclick="alert('Tautan reset password &amp; 2FA dikirim ke raden.surya@equityworld-futures.co.id')" title="Reset Password / 2FA" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all cursor-pointer" onclick="alert('Konfirmasi penangguhan akun @raden.surya')" title="Nonaktifkan / Hapus" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">block</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Row 2: Nadia Wijaya -->
+                                <tr class="hover:bg-blue-50/30 transition-colors group" data-role="Compliance Officer L3" data-status="Aktif">
+                                    <td class="py-4 px-6">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-sm ring-2 ring-blue-200 shrink-0">NW</div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 group-hover:text-blue-600 transition-colors truncate">Nadia Wijaya, S.H., M.H.</span>
+                                                <span class="font-mono text-xs text-blue-700/80 font-medium">@nadia.wijaya</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">nadia.wijaya@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500 font-mono">+62 812-8834-110</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200 font-bold text-xs shadow-xs">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                                            <span>Compliance Officer L3</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs shadow-xs">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                            <span>Aktif</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-semibold text-gray-900 text-xs">Hari ini, 08:15 WIB</span>
+                                            <span class="text-[11px] text-gray-500 font-mono">IP: 103.28.14.88</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all cursor-pointer" onclick="alert('Membuka editor untuk @nadia.wijaya')" title="Edit Akun" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 border border-transparent hover:border-amber-200 transition-all cursor-pointer" onclick="alert('Tautan reset password &amp; 2FA dikirim ke nadia.wijaya@equityworld-futures.co.id')" title="Reset Password / 2FA" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all cursor-pointer" onclick="alert('Konfirmasi penangguhan akun @nadia.wijaya')" title="Nonaktifkan / Hapus" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">block</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Row 3: Bagus Pratama -->
+                                <tr class="hover:bg-purple-50/30 transition-colors group" data-role="HR &amp; Operator L3" data-status="Aktif">
+                                    <td class="py-4 px-6">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-sm ring-2 ring-purple-200 shrink-0">BP</div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 group-hover:text-purple-600 transition-colors truncate">Bagus Pratama</span>
+                                                <span class="font-mono text-xs text-purple-700/80 font-medium">@bagus.pratama</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">bagus.pratama@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500 font-mono">+62 813-7721-540</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100 text-purple-800 border border-purple-200 font-bold text-xs shadow-xs">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span>
+                                            <span>HR &amp; Operator L3</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs shadow-xs">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                            <span>Aktif</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-semibold text-gray-900 text-xs">Kemarin, 17:30 WIB</span>
+                                            <span class="text-[11px] text-gray-500 font-mono">IP: 103.28.14.12</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all cursor-pointer" onclick="alert('Membuka editor untuk @bagus.pratama')" title="Edit Akun" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 border border-transparent hover:border-amber-200 transition-all cursor-pointer" onclick="alert('Tautan reset password &amp; 2FA dikirim ke bagus.pratama@equityworld-futures.co.id')" title="Reset Password / 2FA" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all cursor-pointer" onclick="alert('Konfirmasi penangguhan akun @bagus.pratama')" title="Nonaktifkan / Hapus" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">block</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Row 4: Dewi Kartika Sari -->
+                                <tr class="hover:bg-amber-50/40 transition-colors group" data-role="Consultant WPB L2" data-status="Pending 2FA">
+                                    <td class="py-4 px-6">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-500 to-yellow-600 text-white flex items-center justify-center font-bold text-xs shadow-sm ring-2 ring-amber-200 shrink-0">DK</div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 group-hover:text-amber-700 transition-colors truncate">Dewi Kartika Sari</span>
+                                                <span class="font-mono text-xs text-amber-800 font-medium">@dewi.kartika</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">dewi.kartika@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500 font-mono">+62 815-6091-234</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs shadow-xs">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-sky-600"></span>
+                                            <span>Consultant WPB L2</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-xs shadow-xs">
+                                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                                            <span>Pending 2FA</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="text-gray-500 text-xs italic font-medium">Belum pernah login</span>
+                                            <span class="text-[11px] text-amber-700 font-medium">Undangan terkirim</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all cursor-pointer" onclick="alert('Membuka editor untuk @dewi.kartika')" title="Edit Akun" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 border border-transparent hover:border-amber-200 transition-all cursor-pointer" onclick="alert('Kirim ulang aktivasi 2FA ke dewi.kartika@equityworld-futures.co.id')" title="Kirim Ulang 2FA" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all cursor-pointer" onclick="alert('Konfirmasi penghapusan undangan @dewi.kartika')" title="Hapus Undangan" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Row 5: Andi Firmansyah -->
+                                <tr class="hover:bg-teal-50/30 transition-colors group" data-role="Staff Broker L1" data-status="Aktif">
+                                    <td class="py-4 px-6">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-teal-500 to-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-sm ring-2 ring-teal-200 shrink-0">AF</div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 group-hover:text-teal-700 transition-colors truncate">Andi Firmansyah</span>
+                                                <span class="font-mono text-xs text-teal-800 font-medium">@andi.firmansyah</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">andi.firmansyah@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500 font-mono">+62 817-4410-992</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 text-gray-800 border border-gray-200 font-bold text-xs shadow-xs">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-gray-500"></span>
+                                            <span>Staff Broker L1</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs shadow-xs">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                            <span>Aktif</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-semibold text-gray-900 text-xs">12 Mei 2026, 14:05 WIB</span>
+                                            <span class="text-[11px] text-gray-500 font-mono">IP: 182.253.91.4</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all cursor-pointer" onclick="alert('Membuka editor untuk @andi.firmansyah')" title="Edit Akun" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 border border-transparent hover:border-amber-200 transition-all cursor-pointer" onclick="alert('Tautan reset password &amp; 2FA dikirim ke andi.firmansyah@equityworld-futures.co.id')" title="Reset Password / 2FA" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all cursor-pointer" onclick="alert('Konfirmasi penangguhan akun @andi.firmansyah')" title="Nonaktifkan / Hapus" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">block</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Row 6: Rizky Hidayat -->
+                                <tr class="hover:bg-rose-50/40 transition-colors group" data-role="Staff Broker L1" data-status="Ditangguhkan">
+                                    <td class="py-4 px-6">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center font-bold text-xs shadow-sm ring-2 ring-rose-200 shrink-0">RH</div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 group-hover:text-rose-700 transition-colors truncate">Rizky Hidayat</span>
+                                                <span class="font-mono text-xs text-rose-700 font-medium">@rizky.hidayat</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">rizky.hidayat@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500 font-mono">+62 819-3302-715</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 text-gray-800 border border-gray-200 font-bold text-xs shadow-xs">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-gray-500"></span>
+                                            <span>Staff Broker L1</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-xs shadow-xs">
+                                            <span class="w-2 h-2 rounded-full bg-rose-600"></span>
+                                            <span>Ditangguhkan</span>
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-6">
+                                        <div class="flex flex-col">
+                                            <span class="font-semibold text-gray-900 text-xs">02 Mei 2026, 11:20 WIB</span>
+                                            <span class="text-[11px] text-rose-700 font-semibold">Dikunci oleh Compliance</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6 text-right">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all cursor-pointer" onclick="alert('Membuka editor untuk @rizky.hidayat')" title="Edit Akun" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 border border-transparent hover:border-amber-200 transition-all cursor-pointer" onclick="alert('Aktifkan kembali &amp; reset kredensial @rizky.hidayat')" title="Reset Password / 2FA" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-all cursor-pointer" onclick="alert('Konfirmasi penghapusan permanen @rizky.hidayat')" title="Hapus Permanen" type="button">
+                                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="px-6 py-4 bg-gray-50/80 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <span class="text-xs text-gray-500 font-medium">
+                            Menampilkan <strong class="text-gray-900 font-bold">1–6</strong> dari <strong class="text-gray-900 font-bold">148</strong> akun terdaftar
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button class="h-9 px-3.5 rounded-xl bg-white border border-gray-200 text-gray-600 font-semibold text-xs hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 transition-all cursor-pointer shadow-xs" type="button">
+                                Sebelumnya
+                            </button>
+                            <button class="w-9 h-9 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 text-white font-bold text-xs shadow-sm cursor-pointer" type="button">1</button>
+                            <button class="w-9 h-9 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 font-semibold text-xs transition-all cursor-pointer shadow-xs" type="button">2</button>
+                            <button class="w-9 h-9 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 font-semibold text-xs transition-all cursor-pointer shadow-xs" type="button">3</button>
+                            <span class="px-1.5 text-gray-400 font-bold text-xs">...</span>
+                            <button class="w-9 h-9 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 font-semibold text-xs transition-all cursor-pointer shadow-xs" type="button">25</button>
+                            <button class="h-9 px-3.5 rounded-xl bg-white border border-gray-200 text-gray-700 font-semibold text-xs hover:bg-orange-50 hover:text-orange-700 hover:border-orange-200 transition-all cursor-pointer shadow-xs" type="button">
+                                Berikutnya
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <script>
+                (function () {
+                    const navLinks = document.querySelectorAll('header nav a');
+                    navLinks.forEach((link) => {
+                        if (link.getAttribute('href') === '#kelola-akun') {
+                            link.classList.remove('text-gray-600', 'hover:text-gray-900', 'hover:bg-gray-100');
+                            link.classList.add('text-ewf-orange', 'bg-orange-50/80', 'font-bold');
+                        } else if (link.getAttribute('href') === '#overview') {
+                            link.classList.remove('text-ewf-orange', 'bg-orange-50/80', 'font-bold');
+                            link.classList.add('text-gray-600', 'hover:text-gray-900', 'hover:bg-gray-100');
+                        }
+                    });
+
+                    const searchInput = document.getElementById('search-user');
+                    const roleFilter = document.getElementById('filter-role');
+                    const statusFilter = document.getElementById('filter-status');
+                    const resetBtn = document.getElementById('btn-reset-filter');
+                    const rows = document.querySelectorAll('#user-table-body tr');
+                    const countBadge = document.getElementById('user-count-badge');
+
+                    function filterTable() {
+                        const query = searchInput.value.toLowerCase().trim();
+                        const role = roleFilter.value;
+                        const status = statusFilter.value;
+                        let visibleCount = 0;
+
+                        rows.forEach((row) => {
+                            const text = row.innerText.toLowerCase();
+                            const rowRole = row.getAttribute('data-role');
+                            const rowStatus = row.getAttribute('data-status');
+
+                            const matchesQuery = !query || text.includes(query);
+                            const matchesRole = !role || rowRole === role;
+                            const matchesStatus = !status || rowStatus === status;
+
+                            if (matchesQuery && matchesRole && matchesStatus) {
+                                row.classList.remove('hidden');
+                                visibleCount++;
+                            } else {
+                                row.classList.add('hidden');
+                            }
+                        });
+
+                        countBadge.textContent = visibleCount + ' ditampilkan';
+                    }
+
+                    searchInput.addEventListener('input', filterTable);
+                    roleFilter.addEventListener('change', filterTable);
+                    statusFilter.addEventListener('change', filterTable);
+                    resetBtn.addEventListener('click', () => {
+                        searchInput.value = '';
+                        roleFilter.value = '';
+                        statusFilter.value = '';
+                        filterTable();
+                    });
+                })();
+            </script>
+        </main>
+        <!-- MODAL POPUP FORM TAMBAH USER / ADMIN BARU -->
+        <div class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm" id="modal-tambah-user">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                <!-- Header Modal -->
+                <div class="px-6 py-5 bg-gradient-to-r from-orange-50 via-white to-orange-50 border-b border-gray-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-ewf-orange text-white flex items-center justify-center shadow-sm">
+                            <span class="material-symbols-outlined text-[22px]">person_add</span>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-gray-900">Tambah Akun Pengguna / Admin Baru</h3>
+                            <p class="text-xs text-gray-500">Terbitkan kredensial terautentikasi sistem PT Equityworld Futures</p>
+                        </div>
+                    </div>
+                    <button class="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" onclick="document.getElementById('modal-tambah-user').classList.add('hidden')">
+                        <span class="material-symbols-outlined text-[20px]">close</span>
+                    </button>
+                </div>
+                <!-- Form Body -->
+                <div class="p-6 overflow-y-auto flex flex-col gap-4 text-xs sm:text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Nama Lengkap &amp; Gelar *</label>
+                            <input class="h-10 px-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="Contoh: Raden Surya Atmaja, S.E." type="text">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Username Login *</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-mono text-xs">@</span>
+                                <input class="w-full h-10 pl-7 pr-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="raden.surya" type="text">
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Email Resmi EWF *</label>
+                            <input class="h-10 px-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="nama.depan@equityworld-futures.co.id" type="email">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">NIP / ID Karyawan *</label>
+                            <input class="h-10 px-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="EWF-OPS-2026-XXXX" type="text">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Hak Akses / Otorisasi *</label>
+                            <div class="relative">
+                                <select class="w-full h-10 px-3.5 pr-8 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm font-medium text-gray-700 appearance-none focus:outline-none focus:border-ewf-orange">
+                                    <option value="super-admin">Super Admin (L4 - Full Access)</option>
+                                    <option selected="" value="operator">HR &amp; System Operator (L3)</option>
+                                    <option value="compliance">Compliance Officer (L3)</option>
+                                    <option value="wpb">Wakil Pialang Berjangka / WPB (L2)</option>
+                                    <option value="staff">Staff Operasional Cabang (L1)</option>
+                                </select>
+                                <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Divisi &amp; Unit Penugasan *</label>
+                            <div class="relative">
+                                <select class="w-full h-10 px-3.5 pr-8 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm font-medium text-gray-700 appearance-none focus:outline-none focus:border-ewf-orange">
+                                    <option value="cyber2">Kantor Pusat Cyber 2 Tower Jakarta</option>
+                                    <option value="surabaya">Kantor Cabang Surabaya Pakuwon</option>
+                                    <option value="semarang">Kantor Cabang Semarang Pemuda</option>
+                                    <option value="bandung">Kantor Cabang Bandung Asia Afrika</option>
+                                    <option value="medan">Kantor Cabang Medan Podomoro</option>
+                                </select>
+                                <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="font-semibold text-gray-700">Kata Sandi Sementara</label>
+                        <div class="relative">
+                            <input class="w-full h-10 pl-3.5 pr-24 rounded-lg bg-gray-50 border border-gray-200 font-mono text-xs text-gray-800 focus:outline-none" type="text" value="EWF#2026SecureToken!">
+                            <button class="absolute right-1 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded bg-orange-100 text-ewf-orange font-bold text-xs hover:bg-orange-200 transition-colors" type="button">
+                                Generate
+                            </button>
+                        </div>
+                        <span class="text-[11px] text-gray-400">Instruksi aktivasi dan token autentikator 2FA akan otomatis dikirimkan ke email resmi.</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-orange-50/50 border border-orange-100 flex flex-col gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input checked="" class="w-4 h-4 rounded text-ewf-orange accent-ewf-orange focus:ring-0" type="checkbox">
+                            <span class="font-medium text-gray-800 text-xs">Wajibkan Verifikasi 2FA (Google Authenticator / YubiKey)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input checked="" class="w-4 h-4 rounded text-ewf-orange accent-ewf-orange focus:ring-0" type="checkbox">
+                            <span class="text-xs text-gray-600">Paksa Penggantian Kata Sandi saat Login Pertama Kali</span>
+                        </label>
+                    </div>
+                </div>
+                <!-- Footer Modal -->
+                <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-2.5">
+                    <button class="px-4 py-2 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs sm:text-sm font-semibold hover:bg-gray-100 transition-colors" onclick="document.getElementById('modal-tambah-user').classList.add('hidden')">
+                        Batal
+                    </button>
+                    <button class="px-5 py-2 rounded-lg bg-ewf-orange hover:bg-ewf-orange-hover text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1.5" onclick="alert('Kredensial pengguna baru berhasil diterbitkan dan dicatat dalam audit trail!'); document.getElementById('modal-tambah-user').classList.add('hidden')">
+                        <span class="material-symbols-outlined text-[17px]">verified</span>
+                        <span>Simpan &amp; Terbitkan Kredensial</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- 2. FOOTER BAWAH SESUAI REQUEST -->
+        <footer class="mt-auto border-t border-gray-200 bg-white py-6">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+                <p class="text-center sm:text-left">
+                    © 2026 PT Equityworld Futures — Sistem Informasi Manajemen &amp; Rekrutmen.
+                </p>
+                <div class="flex items-center gap-4 text-gray-400 text-[11px]">
+                    <span>Regulasi Bappebti No. 549/BAPPEBTI/SI/IX/2004</span>
+                    <span>•</span>
+                    <span>Anggota BBJ &amp; KBI</span>
+                    <span>•</span>
+                    <span class="text-emerald-600 font-medium">SSL 256-Bit TLS 1.3</span>
+                </div>
+            </div>
+        </footer>
+
+
+    </body>
+
+</html>
+
+<!-- Portal Operator - PT Equityworld Futures (Top Nav Layout) -->
+<!DOCTYPE html>
+<html lang="id">
+
+    <head>
+        <meta charset="utf-8">
+        <meta content="width=device-width, initial-scale=1.0" name="viewport">
+        <meta content="web_dashboard" name="shell-type">
+        <title>Portal Operator &amp; Konsol Kontrol Akses - PT Equityworld Futures</title>
+        <link href="https://fonts.googleapis.com" rel="preconnect">
+        <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+        <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+        <style>
+            @layer base {
+
+                html,
+                body {
+                    margin: 0;
+                    padding: 0;
+                    font-family: 'Plus Jakarta Sans', sans-serif;
+                }
+
+                body {
+                    overscroll-behavior: none;
+                }
+            }
+
+            ::-webkit-scrollbar {
+                display: none;
+            }
+        </style>
+        <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+        <script id="tailwind-config">
+            tailwind.config = {
+                darkMode: "class",
+                theme: {
+                    extend: {
+                        colors: {
+                            "ewf-orange": "#fa520f",
+                            "ewf-orange-hover": "#e04505",
+                            "ewf-amber": "#ff8b00",
+                            "ewf-dark": "#111827",
+                            "ewf-slate": "#4b5563",
+                            "ewf-gray": "#6b7280",
+                            "surface": "#f8f9fa",
+                            "canvas": "#ffffff"
+                        },
+                        fontFamily: {
+                            sans: ['Plus Jakarta Sans', 'sans-serif'],
+                            mono: ['JetBrains Mono', 'monospace']
+                        }
+                    }
+                }
+            };
+        </script>
+    </head>
+
+    <body class="bg-[#f8f9fa] text-gray-900 antialiased min-h-screen flex flex-col font-sans">
+        <!-- TOP SIGNATURE HORIZON STRIPE -->
+        <div class="w-full h-1.5 bg-gradient-to-r from-amber-400 via-ewf-orange to-red-600"></div>
+        <!-- 1. TOP NAVIGATION BAR (HEADER HORIZONTAL ATAS - SESUAI REFERENSI IMAGE_4) -->
+        <header class="sticky top-0 z-40 bg-white border-b border-gray-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] backdrop-blur-md bg-white/95">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+                <a class="flex items-center gap-3 group text-decoration-none" href="#">
+                    <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-orange-600 via-ewf-orange to-amber-500 p-0.5 shadow-sm group-hover:scale-105 transition-transform flex items-center justify-center">
+                        <div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+                            <span class="material-symbols-outlined text-ewf-orange text-[24px]" style="font-variation-settings: 'FILL' 1;">corporate_fare</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="font-bold text-gray-900 text-base sm:text-lg leading-tight tracking-tight">PT Equityworld Futures</span>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-extrabold tracking-wider bg-orange-100 text-orange-800 px-2 py-0.5 rounded uppercase">PANEL OPERATOR</span>
+                            <span class="text-xs text-gray-400 font-mono">v2.5</span>
+                        </div>
+                    </div>
+                </a>
+                <nav class="hidden md:flex items-center gap-2 text-sm font-medium bg-gray-50/80 p-1.5 rounded-full border border-gray-100">
+                    <a class="bg-gradient-to-r from-orange-600 to-amber-500 text-white font-semibold shadow-sm px-4 py-2 rounded-full flex items-center gap-1.5 transition-all text-xs sm:text-sm" href="#overview">
+                        <span class="material-symbols-outlined text-[18px]">dashboard</span>
+                        <span>Overview</span>
+                    </a>
+                    <a class="text-gray-600 hover:text-ewf-orange hover:bg-orange-50/50 font-medium px-3.5 py-1.5 rounded-full transition-colors text-xs sm:text-sm" href="#kelola-akun">
+                        Kelola Akun User
+                    </a>
+                    <a class="text-gray-600 hover:text-ewf-orange hover:bg-orange-50/50 font-medium px-3.5 py-1.5 rounded-full transition-colors text-xs sm:text-sm" href="#audit-log">
+                        Audit Trail
+                    </a>
+                    <span class="text-gray-300 mx-1">|</span>
+                    <a class="text-gray-500 hover:text-ewf-orange font-medium px-3 py-1.5 rounded-full transition-colors flex items-center gap-1 text-xs" href="#">
+                        <span>Beranda Web</span>
+                        <span class="material-symbols-outlined text-[14px]">north_east</span>
+                    </a>
+                </nav>
+                <div class="flex items-center gap-3">
+                    <div class="hidden sm:flex items-center gap-2 bg-emerald-50 border border-emerald-200/50 px-3.5 py-1.5 rounded-full">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <span class="text-xs font-semibold text-emerald-800">Halo, Operator EWF</span>
+                    </div>
+                    <a class="text-red-600 bg-red-50/80 border border-red-200 hover:bg-red-100 px-3.5 py-1.5 rounded-full font-medium flex items-center gap-1.5 text-xs transition-colors shadow-sm" href="#">
+                        <span class="material-symbols-outlined text-[17px]">logout</span>
+                        <span>Logout</span>
+                    </a>
+                </div>
+            </div>
+        </header>
+        <!-- 3. KONTEN UTAMA (BODY CONTAINER LEBAR PENUH) -->
+        <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+            <!-- HEADER SEKSI ATAS (Hierarki: Operator Dashboard, Operator area, Breadcrumb / Section tabs) -->
+            <div class="bg-gradient-to-r from-orange-50/80 via-white to-amber-50/50 rounded-2xl p-6 border border-orange-100 shadow-[0_1px_6px_rgba(0,0,0,0.02)] flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+                        <span class="inline-flex items-center justify-center px-2 py-0.5 rounded bg-gradient-to-r from-orange-600 to-amber-500 text-white text-[11px] font-bold shadow-sm">LEVEL 4</span>
+                        <span class="text-ewf-orange font-bold">Operator Area &amp; Manajemen Sistem</span>
+                        <span class="text-gray-300">•</span>
+                        <span class="text-gray-500 font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-gray-200">v2.5.4-prod</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Operator Dashboard</h1>
+                    <p class="text-xs sm:text-sm text-gray-600 mt-1 max-w-2xl">Konsol kendali operasional, direktori akun pengguna internal, dan jejak rekam audit kepatuhan regulasi Bappebti.</p>
+                </div>
+                <div class="flex items-center gap-2 self-start md:self-auto">
+                    <div class="flex items-center gap-2 px-3 py-1.5 bg-white border border-orange-200/60 rounded-xl shadow-sm text-xs font-medium text-gray-700">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>Node: Cyber 2 Tower IDC Jakarta</span>
+                    </div>
+                </div>
+            </div>
+            <!-- BAGIAN 1: OVERVIEW METRIK RINGKAS (GRID 4 KARTU PUTIH BERSIH) -->
+            <section class="flex flex-col gap-4" id="overview">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3"><!-- KPI 1 -->
+                    <div class="bg-white rounded-xl p-5 border border-orange-100 shadow-[0_1px_6px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Total Pengguna Terdaftar</span>
+                            <div class="w-10 h-10 rounded-xl bg-orange-100 text-ewf-orange flex items-center justify-center shadow-sm">
+                                <span class="material-symbols-outlined text-[22px]">group</span>
+                            </div>
+                        </div>
+                        <div class="my-3">
+                            <div class="text-3xl font-extrabold text-gray-900 tracking-tight">148 <span class="text-sm font-medium text-gray-500">Akun</span></div>
+                            <div class="flex items-center gap-1 text-ewf-orange text-xs font-semibold mt-1">
+                                <span class="material-symbols-outlined text-[16px]">trending_up</span>
+                                <span>+6 penambahan minggu ini</span>
+                            </div>
+                        </div>
+                        <div class="pt-2.5 border-t border-gray-100 text-gray-500 text-xs flex items-center justify-between">
+                            <span class="font-medium"><strong class="text-gray-800">12</strong> Super Admin</span>
+                            <span>•</span>
+                            <span class="font-medium"><strong class="text-gray-800">38</strong> Operator</span>
+                            <span>•</span>
+                            <span class="font-medium"><strong class="text-gray-800">98</strong> Cabang</span>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-orange-600 via-ewf-orange to-amber-500"></div>
+                    </div>
+                    <!-- KPI 2 -->
+                    <div class="bg-white rounded-xl p-5 border border-amber-100 shadow-[0_1px_6px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Sesi Aktif Saat Ini</span>
+                            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shadow-sm">
+                                <span class="material-symbols-outlined text-[22px]">devices</span>
+                            </div>
+                        </div>
+                        <div class="my-3">
+                            <div class="text-3xl font-extrabold text-gray-900 tracking-tight">24 <span class="text-sm font-medium text-gray-500">Sesi Login</span></div>
+                            <div class="flex items-center gap-1.5 text-emerald-700 text-xs font-semibold mt-1">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span>Enkripsi 2FA / TLS 1.3 Terverifikasi</span>
+                            </div>
+                        </div>
+                        <div class="pt-2.5 border-t border-gray-100 text-gray-500 text-xs flex items-center justify-between truncate">
+                            <span>Puncak Aktif: 11:00 - 15:30 WIB</span>
+                            <span class="text-emerald-600 font-semibold">100% Secure</span>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 h-1 bg-amber-500"></div>
+                    </div>
+                    <!-- KPI 3 -->
+                    <div class="bg-white rounded-xl p-5 border border-orange-100 shadow-[0_1px_6px_rgba(0,0,0,0.03)] hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between">
+                        <div class="flex items-start justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-gray-500">Log Aktivitas (Hari Ini)</span>
+                            <div class="w-10 h-10 rounded-xl bg-orange-100 text-ewf-orange flex items-center justify-center shadow-sm">
+                                <span class="material-symbols-outlined text-[22px]">timeline</span>
+                            </div>
+                        </div>
+                        <div class="my-3">
+                            <div class="text-3xl font-extrabold text-gray-900 tracking-tight">1,842 <span class="text-sm font-medium text-gray-500">Aksi</span></div>
+                            <div class="flex items-center gap-1 text-emerald-600 text-xs font-semibold mt-1">
+                                <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                                <span>0 Pelanggaran Keamanan</span>
+                            </div>
+                        </div>
+                        <div class="pt-2.5 border-t border-gray-100 text-gray-500 text-xs flex items-center justify-between">
+                            <span>SLA Ketersediaan Audit</span>
+                            <span class="font-mono font-bold text-gray-800">99.98%</span>
+                        </div>
+                        <div class="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-orange-600"></div>
+                    </div>
+                </div>
+                <!-- Quick Glance Telemetry Row -->
+                <div class="bg-white rounded-xl p-4 border border-orange-100/80 shadow-[0_1px_6px_rgba(0,0,0,0.02)] flex flex-col md:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5 w-full md:w-auto">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shrink-0 shadow-sm">
+                            <span class="material-symbols-outlined text-[22px]">health_and_safety</span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm font-bold text-gray-900 flex items-center gap-2">
+                                Status Integritas Operasional: Optimal
+                                <span class="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200/50">ONLINE</span>
+                            </span>
+                            <span class="text-xs text-gray-500">Semua protokol otentikasi data dan enkripsi TLS beroperasi normal sesuai regulasi.</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-6 text-xs text-gray-600 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-2 md:pt-0 border-gray-100">
+                        <div><span class="text-gray-400">Backup Otomatis:</span> <strong class="text-gray-800 ml-1">02:00 WIB (S3 Multi-Region)</strong></div>
+                        <div class="h-4 w-px bg-gray-200 hidden sm:block"></div>
+                        <div><span class="text-gray-400">Audit Storage:</span> <strong class="text-gray-800 ml-1">42% (2.1 TB / 5 TB)</strong></div>
+                        <div class="h-4 w-px bg-gray-200 hidden sm:block"></div>
+                        <div><span class="text-gray-400">Gateway Latency:</span> <strong class="text-emerald-700 font-mono ml-1">14ms (FIX 4.4)</strong></div>
+                    </div>
+                </div>
+            </section>
+            <!-- BAGIAN 2: DIREKTORI & MANAJEMEN PENGGUNA (CRUD AKUN USER & ADMIN) -->
+            <section class="flex flex-col gap-4" id="kelola-akun">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-bold text-ewf-orange uppercase tracking-wider mb-0.5">Identity &amp; Access Management</div>
+                        <h2 class="text-xl font-bold text-gray-900 tracking-tight">Direktori &amp; Manajemen Pengguna (CRUD)</h2>
+                    </div>
+                    <!-- Tombol Aksi Utama: Tambah Akun Oranye -->
+                    <button class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 text-white text-sm font-bold shadow-sm hover:shadow-md hover:from-orange-600 hover:to-amber-600 transition-all" onclick="document.getElementById('modal-tambah-user').classList.remove('hidden')">
+                        <span class="material-symbols-outlined text-[19px]">person_add</span>
+                        <span>+ Tambah Akun Pengguna / Admin Baru</span>
+                    </button>
+                </div>
+                <!-- Search and Filter Bar -->
+                <div class="bg-white p-3.5 rounded-xl border border-gray-100 shadow-[0_1px_6px_rgba(0,0,0,0.03)] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+                    <!-- Search Input -->
+                    <div class="flex-1 relative">
+                        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-[19px]">search</span>
+                        <input class="w-full h-10 pl-10 pr-4 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:border-ewf-orange focus:bg-white transition-all" id="user-search-input" placeholder="Cari nama, email kantor, NIP pegawai, atau username..." type="text">
+                    </div>
+                    <!-- Filter Dropdowns -->
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="relative">
+                            <select class="h-10 px-3 pr-8 rounded-lg bg-gray-50 border border-gray-200 text-xs font-medium text-gray-700 appearance-none cursor-pointer focus:outline-none focus:border-ewf-orange">
+                                <option value="">Semua Role / Akses</option>
+                                <option value="super-admin">Super Admin (L4)</option>
+                                <option value="hr-operator">HR &amp; Operator (L3)</option>
+                                <option value="compliance">Compliance Officer (L3)</option>
+                                <option value="wpb">Consultant WPB (L2)</option>
+                                <option value="staff">Staff Cabang &amp; Broker (L1)</option>
+                            </select>
+                            <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                        </div>
+                        <div class="relative">
+                            <select class="h-10 px-3 pr-8 rounded-lg bg-gray-50 border border-gray-200 text-xs font-medium text-gray-700 appearance-none cursor-pointer focus:outline-none focus:border-ewf-orange">
+                                <option value="">Semua Status Akun</option>
+                                <option value="aktif">Aktif (Aktif Beroperasi)</option>
+                                <option value="suspended">Ditangguhkan (Suspended)</option>
+                                <option value="pending">Menunggu Verifikasi (Pending 2FA)</option>
+                            </select>
+                            <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                        </div>
+                        <button class="h-10 px-3 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-medium flex items-center gap-1 transition-colors">
+                            <span class="material-symbols-outlined text-[16px]">restart_alt</span>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+                </div>
+                <!-- Tabel Data Pengguna Lengkap -->
+                <div class="bg-white rounded-xl border border-gray-100 shadow-[0_1px_6px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm">
+                            <thead class="bg-gray-50/80 border-b border-gray-100 text-gray-500 uppercase font-semibold text-[11px] tracking-wider">
+                                <tr>
+                                    <th class="py-3.5 px-5">Nama Lengkap &amp; Akun</th>
+                                    <th class="py-3.5 px-4">Email &amp; Kontak</th>
+                                    <th class="py-3.5 px-4">Role / Hak Akses</th>
+
+                                    <th class="py-3.5 px-4">Status Akun</th>
+                                    <th class="py-3.5 px-4">Terakhir Login</th>
+                                    <th class="py-3.5 px-5 text-right">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-gray-700">
+                                <!-- Row 1: Mahendra Kusuma -->
+                                <tr class="hover:bg-orange-50/30 transition-colors">
+                                    <td class="py-3.5 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-orange-600 to-amber-500 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                                MK
+                                            </div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 truncate">Mahendra Kusuma, S.Kom</span>
+                                                <span class="font-mono text-xs text-gray-400">@mahendra.k</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">mahendra.k@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500">+62 811-9874-2101</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 text-xs font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-ewf-orange"></span> Super Admin (L4)
+                                        </span>
+                                    </td>
+
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        <div>14:48:20 WIB (Hari ini)</div>
+                                        <span class="text-[11px] text-gray-400">IP 103.28.14.92</span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-ewf-orange hover:bg-orange-50 transition-colors" title="Edit Akun">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors" title="Reset Kata Sandi">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Tangguhkan Akun">
+                                                <span class="material-symbols-outlined text-[18px]">block</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <!-- Row 2: Siti Nurhaliza -->
+                                <tr class="hover:bg-orange-50/30 transition-colors">
+                                    <td class="py-3.5 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-amber-500 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                                SN
+                                            </div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 truncate">Siti Nurhaliza, S.H.</span>
+                                                <span class="font-mono text-xs text-gray-400">@siti.nurhaliza</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">siti.nurhaliza@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500">+62 812-4433-9087</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Compliance Officer (L3)
+                                        </span>
+                                    </td>
+
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        <div>13:20:11 WIB (Hari ini)</div>
+                                        <span class="text-[11px] text-gray-400">IP 182.253.11.45</span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-ewf-orange hover:bg-orange-50 transition-colors" title="Edit Akun">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors" title="Reset Kata Sandi">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Tangguhkan Akun">
+                                                <span class="material-symbols-outlined text-[18px]">block</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <!-- Row 3: Budi Santoso -->
+                                <tr class="hover:bg-orange-50/30 transition-colors">
+                                    <td class="py-3.5 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-gray-800 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                                BS
+                                            </div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 truncate">Budi Santoso, M.M.</span>
+                                                <span class="font-mono text-xs text-gray-400">@budi.santoso</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">budi.santoso@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500">+62 813-8899-1029</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 text-xs font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-purple-600"></span> HR &amp; Operator (L3)
+                                        </span>
+                                    </td>
+
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aktif
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        <div>11:05:44 WIB (Hari ini)</div>
+                                        <span class="text-[11px] text-gray-400">IP 103.28.14.94</span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-ewf-orange hover:bg-orange-50 transition-colors" title="Edit Akun">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors" title="Reset Kata Sandi">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Tangguhkan Akun">
+                                                <span class="material-symbols-outlined text-[18px]">block</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <!-- Row 4: Amanda Putri -->
+                                <tr class="hover:bg-orange-50/30 transition-colors">
+                                    <td class="py-3.5 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-slate-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                                                AP
+                                            </div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 truncate">Amanda Putri Anggraini</span>
+                                                <span class="font-mono text-xs text-gray-400">@amanda.putri</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">amanda.putri@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500">+62 821-7711-3094</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs font-medium">
+                                            Consultant WPB (L2)
+                                        </span>
+                                    </td>
+
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Pending 2FA
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        <div>Kemarin 17:30:19 WIB</div>
+                                        <span class="text-[11px] text-gray-400">IP 114.125.88.19</span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-ewf-orange hover:bg-orange-50 transition-colors" title="Edit Akun">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-amber-600 hover:bg-amber-50 transition-colors" title="Reset Kata Sandi">
+                                                <span class="material-symbols-outlined text-[18px]">key</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Tangguhkan Akun">
+                                                <span class="material-symbols-outlined text-[18px]">block</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <!-- Row 5: Kevin Sanjaya -->
+                                <tr class="hover:bg-orange-50/30 transition-colors">
+                                    <td class="py-3.5 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-9 h-9 rounded-full bg-red-100 text-red-600 font-bold text-xs flex items-center justify-center shrink-0">
+                                                KS
+                                            </div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="font-bold text-gray-900 truncate">Kevin Sanjaya Tan</span>
+                                                <span class="font-mono text-xs text-gray-400">@kevin.sanjaya</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm">kevin.sanjaya@equityworld-futures.co.id</span>
+                                            <span class="text-xs text-gray-500">+62 856-2244-6688</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs font-medium">
+                                            Staff Broker (L1)
+                                        </span>
+                                    </td>
+
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-100 text-red-800 text-xs font-semibold">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span> Ditangguhkan
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        <div>3 Hari Lalu 09:12 WIB</div>
+                                        <span class="text-[11px] text-gray-400">IP 180.252.61.10</span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button class="p-1.5 rounded-lg text-gray-400 hover:text-ewf-orange hover:bg-orange-50 transition-colors" title="Edit Akun">
+                                                <span class="material-symbols-outlined text-[18px]">edit</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors" title="Aktifkan Kembali">
+                                                <span class="material-symbols-outlined text-[18px]">lock_open</span>
+                                            </button>
+                                            <button class="p-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Hapus Permanen">
+                                                <span class="material-symbols-outlined text-[18px]">delete_forever</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Table Pagination Footer -->
+                    <div class="py-3 px-5 bg-gray-50/70 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+                        <div>Menampilkan <strong>1 - 5</strong> dari <strong>148</strong> total akun terdaftar</div>
+                        <div class="flex items-center gap-1">
+                            <button class="p-1.5 rounded bg-white border border-gray-200 text-gray-400 hover:text-gray-700 disabled:opacity-50">
+                                <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+                            </button>
+                            <button class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 text-white text-sm font-bold shadow-sm hover:shadow-md hover:from-orange-600 hover:to-amber-600 transition-all" onclick="document.getElementById('modal-tambah-user').classList.remove('hidden')">
+                                <span class="material-symbols-outlined text-[19px]">person_add</span>
+                                <span>+ Tambah Akun Pengguna / Admin Baru</span>
+                            </button>
+                            <button class="w-7 h-7 rounded bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 font-medium text-xs">2</button>
+                            <button class="w-7 h-7 rounded bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 font-medium text-xs">3</button>
+                            <span class="px-1 text-gray-400">...</span>
+                            <button class="w-7 h-7 rounded bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 font-medium text-xs">25</button>
+                            <button class="p-1.5 rounded bg-white border border-gray-200 text-gray-600 hover:text-gray-900">
+                                <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- BAGIAN 3: LOG AKTIVITAS SISTEM & JEJAK AUDIT (AUDIT TRAIL KEPATUHAN) -->
+            <section class="flex flex-col gap-4" id="audit-log">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-ewf-orange uppercase tracking-wider mb-0.5">
+                            <span class="material-symbols-outlined text-[15px]">verified</span>
+                            <span>Immutable Regulatory Ledger</span>
+                        </div>
+                        <h2 class="text-xl font-bold text-gray-900 tracking-tight">Log Aktivitas Sistem &amp; Jejak Audit (Audit Trail Kepatuhan)</h2>
+                        <p class="text-xs sm:text-sm text-gray-500 mt-0.5">Pencatatan riwayat setiap aksi CRUD, perubahan konfigurasi, otorisasi data nasabah/pelamar, dan aktivitas sesi pengguna.</p>
+                    </div>
+                    <div class="flex items-center gap-2 self-start md:self-auto shrink-0">
+                        <button class="px-3.5 py-2 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs font-semibold hover:bg-gray-50 transition-colors flex items-center gap-1.5 shadow-sm" onclick="alert('Mengunduh audit trail terenkripsi SHA-256 (CSV)...')">
+                            <span class="material-symbols-outlined text-[17px]">download</span>
+                            <span>Ekspor CSV Audit</span>
+                        </button>
+                        <button class="px-3.5 py-2 rounded-lg bg-orange-50 text-ewf-orange border border-orange-200/60 text-xs font-semibold hover:bg-orange-100/70 transition-colors flex items-center gap-1.5 shadow-sm" onclick="alert('Checksum ledger tervalidasi dengan kluster Bappebti.')">
+                            <span class="material-symbols-outlined text-[17px]">verified_user</span>
+                            <span>Verifikasi Checksum</span>
+                        </button>
+                    </div>
+                </div>
+                <!-- Quick Filter Bar -->
+                <div class="bg-white p-3 rounded-xl border border-gray-100 shadow-[0_1px_6px_rgba(0,0,0,0.03)] flex flex-wrap items-center justify-between gap-3">
+                    <div class="inline-flex p-1 rounded-lg bg-gray-100/80 text-xs font-medium text-gray-600">
+                        <button class="px-3 py-1 rounded bg-white text-ewf-orange font-bold shadow-sm">Semua Waktu</button>
+                        <button class="px-3 py-1 rounded hover:text-gray-900 transition-colors">1 Jam Terakhir</button>
+                        <button class="px-3 py-1 rounded hover:text-gray-900 transition-colors">Hari Ini (18 Nov)</button>
+                        <button class="px-3 py-1 rounded hover:text-gray-900 transition-colors">7 Hari Terakhir</button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-gray-400 font-semibold uppercase">Filter Tipe Event:</span>
+                        <div class="relative">
+                            <select class="h-8 px-2.5 pr-7 rounded-md bg-gray-50 border border-gray-200 text-xs font-medium text-gray-700 appearance-none cursor-pointer focus:outline-none focus:border-ewf-orange">
+                                <option value="">Semua Event Log</option>
+                                <option value="crud">CREATE / UPDATE / DELETE</option>
+                                <option value="login">LOGIN &amp; SSO Autentikasi</option>
+                                <option value="export">EXPORT Berkas</option>
+                            </select>
+                            <span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[16px]">expand_more</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Tabel Audit Trail -->
+                <div class="bg-white rounded-xl border border-gray-100 shadow-[0_1px_6px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs sm:text-sm">
+                            <thead class="bg-gray-50/80 border-b border-gray-100 text-gray-500 uppercase font-semibold text-[11px] tracking-wider">
+                                <tr>
+                                    <th class="py-3.5 px-5">Waktu &amp; Timestamp</th>
+                                    <th class="py-3.5 px-4">Operator / Pelaku</th>
+                                    <th class="py-3.5 px-4">Modul Sistem</th>
+                                    <th class="py-3.5 px-4">Jenis Aksi</th>
+                                    <th class="py-3.5 px-5">Detail Aktivitas &amp; Entitas</th>
+                                    <th class="py-3.5 px-4">Alamat IP</th>
+                                    <th class="py-3.5 px-5 text-right">Integritas Hash</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 text-gray-700">
+                                <!-- Log 1: CREATE -->
+                                <tr class="hover:bg-orange-50/20 transition-colors">
+                                    <td class="py-3.5 px-5 font-mono text-xs whitespace-nowrap">
+                                        <div class="font-bold text-gray-900">14:32:05 WIB</div>
+                                        <span class="text-gray-400 text-[11px]">18 Nov 2024</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-6 h-6 rounded-full bg-orange-100 text-ewf-orange font-bold text-[10px] flex items-center justify-center">MK</div>
+                                            <span class="font-semibold text-gray-800 text-xs">M. Kusuma (L4)</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-xs text-gray-600 whitespace-nowrap">Modul Akun Pengguna</td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                                            CREATE
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-xs text-gray-800">
+                                        Menambahkan akun baru: <strong class="font-mono text-ewf-orange">ryan.pratama@equityworld-futures.co.id</strong> dengan role Compliance Officer Surabaya.
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        103.28.14.92
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/50">
+                                            <span class="material-symbols-outlined text-[13px]">check</span> SHA-256 Valid
+                                        </span>
+                                    </td>
+                                </tr>
+                                <!-- Log 2: UPDATE -->
+                                <tr class="hover:bg-orange-50/20 transition-colors">
+                                    <td class="py-3.5 px-5 font-mono text-xs whitespace-nowrap">
+                                        <div class="font-bold text-gray-900">14:18:42 WIB</div>
+                                        <span class="text-gray-400 text-[11px]">18 Nov 2024</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-6 h-6 rounded-full bg-orange-100 text-ewf-orange font-bold text-[10px] flex items-center justify-center">MK</div>
+                                            <span class="font-semibold text-gray-800 text-xs">M. Kusuma (L4)</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-xs text-gray-600 whitespace-nowrap">Manajemen Hak Akses</td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800">
+                                            UPDATE
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-xs text-gray-800">
+                                        Memperbarui izin NIP: <span class="font-mono text-gray-900 font-semibold">EWF-EMP-2021-089</span> (Siti Nurhaliza) hak akses verifikasi Segregated Account.
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        103.28.14.92
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/50">
+                                            <span class="material-symbols-outlined text-[13px]">check</span> SHA-256 Valid
+                                        </span>
+                                    </td>
+                                </tr>
+                                <!-- Log 3: DELETE -->
+                                <tr class="hover:bg-orange-50/20 transition-colors">
+                                    <td class="py-3.5 px-5 font-mono text-xs whitespace-nowrap">
+                                        <div class="font-bold text-gray-900">13:54:19 WIB</div>
+                                        <span class="text-gray-400 text-[11px]">18 Nov 2024</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-6 h-6 rounded-full bg-gray-200 text-gray-800 font-bold text-[10px] flex items-center justify-center">BS</div>
+                                            <span class="font-semibold text-gray-800 text-xs">Budi S. (L3)</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-xs text-gray-600 whitespace-nowrap">Manajemen Sesi</td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-800">
+                                            DELETE
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-xs text-gray-800">
+                                        Menghapus sesi login kedaluwarsa pengguna <span class="font-mono text-gray-700">kevin.sanjaya@equityworld-futures.co.id</span> node Semarang.
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        103.28.14.94
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/50">
+                                            <span class="material-symbols-outlined text-[13px]">check</span> SHA-256 Valid
+                                        </span>
+                                    </td>
+                                </tr>
+                                <!-- Log 4: LOGIN -->
+                                <tr class="hover:bg-orange-50/20 transition-colors">
+                                    <td class="py-3.5 px-5 font-mono text-xs whitespace-nowrap">
+                                        <div class="font-bold text-gray-900">13:20:11 WIB</div>
+                                        <span class="text-gray-400 text-[11px]">18 Nov 2024</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px] flex items-center justify-center">SN</div>
+                                            <span class="font-semibold text-gray-800 text-xs">Siti N. (L3)</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-xs text-gray-600 whitespace-nowrap">Autentikasi SSO 2FA</td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-blue-800">
+                                            LOGIN
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-xs text-gray-800">
+                                        Autentikasi via Gerbang TOTP Token berhasil. Token sertifikat sesi diterbitkan ID: <span class="font-mono text-gray-500">SES-EWF-9941</span>.
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        182.253.11.45
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/50">
+                                            <span class="material-symbols-outlined text-[13px]">check</span> SHA-256 Valid
+                                        </span>
+                                    </td>
+                                </tr>
+                                <!-- Log 5: EXPORT -->
+                                <tr class="hover:bg-orange-50/20 transition-colors">
+                                    <td class="py-3.5 px-5 font-mono text-xs whitespace-nowrap">
+                                        <div class="font-bold text-gray-900">11:15:30 WIB</div>
+                                        <span class="text-gray-400 text-[11px]">18 Nov 2024</span>
+                                    </td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px] flex items-center justify-center">SN</div>
+                                            <span class="font-semibold text-gray-800 text-xs">Siti N. (L3)</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-xs text-gray-600 whitespace-nowrap">Rekapitulasi Sertifikasi</td>
+                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-purple-100 text-purple-800">
+                                            EXPORT
+                                        </span>
+                                    </td>
+                                    <td class="py-3.5 px-5 text-xs text-gray-800">
+                                        Ekspor rekapitulasi 42 sertifikasi Wakil Pialang Berjangka (WPB) aktif untuk pelaporan periodik Bappebti.
+                                    </td>
+                                    <td class="py-3.5 px-4 font-mono text-xs text-gray-500 whitespace-nowrap">
+                                        182.253.11.45
+                                    </td>
+                                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/50">
+                                            <span class="material-symbols-outlined text-[13px]">check</span> SHA-256 Valid
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Pagination Footer -->
+                    <div class="py-3 px-5 bg-gray-50/70 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+                        <div>Menampilkan <strong>1 - 5</strong> dari <strong>1,842</strong> rekaman log audit hari ini</div>
+                        <div class="flex items-center gap-1">
+                            <button class="p-1.5 rounded bg-white border border-gray-200 text-gray-400 hover:text-gray-700 disabled:opacity-50">
+                                <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+                            </button>
+                            <button class="w-7 h-7 rounded bg-ewf-orange text-white font-bold text-xs">1</button>
+                            <button class="w-7 h-7 rounded bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 font-medium text-xs">2</button>
+                            <button class="w-7 h-7 rounded bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 font-medium text-xs">3</button>
+                            <span class="px-1 text-gray-400">...</span>
+                            <button class="w-7 h-7 rounded bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 font-medium text-xs">368</button>
+                            <button class="p-1.5 rounded bg-white border border-gray-200 text-gray-600 hover:text-gray-900">
+                                <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        <!-- MODAL POPUP FORM TAMBAH USER / ADMIN BARU -->
+        <div class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm" id="modal-tambah-user">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                <!-- Header Modal -->
+                <div class="px-6 py-5 bg-gradient-to-r from-orange-50 via-white to-orange-50 border-b border-gray-100 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-ewf-orange text-white flex items-center justify-center shadow-sm">
+                            <span class="material-symbols-outlined text-[22px]">person_add</span>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-gray-900">Tambah Akun Pengguna / Admin Baru</h3>
+                            <p class="text-xs text-gray-500">Terbitkan kredensial terautentikasi sistem PT Equityworld Futures</p>
+                        </div>
+                    </div>
+                    <button class="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" onclick="document.getElementById('modal-tambah-user').classList.add('hidden')">
+                        <span class="material-symbols-outlined text-[20px]">close</span>
+                    </button>
+                </div>
+                <!-- Form Body -->
+                <div class="p-6 overflow-y-auto flex flex-col gap-4 text-xs sm:text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Nama Lengkap &amp; Gelar *</label>
+                            <input class="h-10 px-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="Contoh: Raden Surya Atmaja, S.E." type="text">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Username Login *</label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-mono text-xs">@</span>
+                                <input class="w-full h-10 pl-7 pr-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="raden.surya" type="text">
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Email Resmi EWF *</label>
+                            <input class="h-10 px-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="nama.depan@equityworld-futures.co.id" type="email">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">NIP / ID Karyawan *</label>
+                            <input class="h-10 px-3.5 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm focus:outline-none focus:border-ewf-orange focus:bg-white" placeholder="EWF-OPS-2026-XXXX" type="text">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Hak Akses / Otorisasi *</label>
+                            <div class="relative">
+                                <select class="w-full h-10 px-3.5 pr-8 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm font-medium text-gray-700 appearance-none focus:outline-none focus:border-ewf-orange">
+                                    <option value="super-admin">Super Admin (L4 - Full Access)</option>
+                                    <option selected="" value="operator">HR &amp; System Operator (L3)</option>
+                                    <option value="compliance">Compliance Officer (L3)</option>
+                                    <option value="wpb">Wakil Pialang Berjangka / WPB (L2)</option>
+                                    <option value="staff">Staff Operasional Cabang (L1)</option>
+                                </select>
+                                <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-semibold text-gray-700">Divisi &amp; Unit Penugasan *</label>
+                            <div class="relative">
+                                <select class="w-full h-10 px-3.5 pr-8 rounded-lg bg-gray-50 border border-gray-200 text-xs sm:text-sm font-medium text-gray-700 appearance-none focus:outline-none focus:border-ewf-orange">
+                                    <option value="cyber2">Kantor Pusat Cyber 2 Tower Jakarta</option>
+                                    <option value="surabaya">Kantor Cabang Surabaya Pakuwon</option>
+                                    <option value="semarang">Kantor Cabang Semarang Pemuda</option>
+                                    <option value="bandung">Kantor Cabang Bandung Asia Afrika</option>
+                                    <option value="medan">Kantor Cabang Medan Podomoro</option>
+                                </select>
+                                <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none text-[18px]">expand_more</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="font-semibold text-gray-700">Kata Sandi Sementara</label>
+                        <div class="relative">
+                            <input class="w-full h-10 pl-3.5 pr-24 rounded-lg bg-gray-50 border border-gray-200 font-mono text-xs text-gray-800 focus:outline-none" type="text" value="EWF#2026SecureToken!">
+                            <button class="absolute right-1 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded bg-orange-100 text-ewf-orange font-bold text-xs hover:bg-orange-200 transition-colors" type="button">
+                                Generate
+                            </button>
+                        </div>
+                        <span class="text-[11px] text-gray-400">Instruksi aktivasi dan token autentikator 2FA akan otomatis dikirimkan ke email resmi.</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-orange-50/50 border border-orange-100 flex flex-col gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input checked="" class="w-4 h-4 rounded text-ewf-orange accent-ewf-orange focus:ring-0" type="checkbox">
+                            <span class="font-medium text-gray-800 text-xs">Wajibkan Verifikasi 2FA (Google Authenticator / YubiKey)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input checked="" class="w-4 h-4 rounded text-ewf-orange accent-ewf-orange focus:ring-0" type="checkbox">
+                            <span class="text-xs text-gray-600">Paksa Penggantian Kata Sandi saat Login Pertama Kali</span>
+                        </label>
+                    </div>
+                </div>
+                <!-- Footer Modal -->
+                <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-2.5">
+                    <button class="px-4 py-2 rounded-lg bg-white border border-gray-200 text-gray-700 text-xs sm:text-sm font-semibold hover:bg-gray-100 transition-colors" onclick="document.getElementById('modal-tambah-user').classList.add('hidden')">
+                        Batal
+                    </button>
+                    <button class="px-5 py-2 rounded-lg bg-ewf-orange hover:bg-ewf-orange-hover text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors flex items-center gap-1.5" onclick="alert('Kredensial pengguna baru berhasil diterbitkan dan dicatat dalam audit trail!'); document.getElementById('modal-tambah-user').classList.add('hidden')">
+                        <span class="material-symbols-outlined text-[17px]">verified</span>
+                        <span>Simpan &amp; Terbitkan Kredensial</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- 2. FOOTER BAWAH SESUAI REQUEST -->
+        <footer class="mt-auto border-t border-gray-200 bg-white py-6">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+                <p class="text-center sm:text-left">
+                    © 2026 PT Equityworld Futures — Sistem Informasi Manajemen &amp; Rekrutmen.
+                </p>
+                <div class="flex items-center gap-4 text-gray-400 text-[11px]">
+                    <span>Regulasi Bappebti No. 549/BAPPEBTI/SI/IX/2004</span>
+                    <span>•</span>
+                    <span>Anggota BBJ &amp; KBI</span>
+                    <span>•</span>
+                    <span class="text-emerald-600 font-medium">SSL 256-Bit TLS 1.3</span>
+                </div>
+            </div>
+        </footer>
+
+
+    </body>
+
+</html>
