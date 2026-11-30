@@ -27,7 +27,10 @@ class PasswordOtpTest extends PostgresFeatureTestCase
 
         $this->post(route('password.otp.send'), ['email' => $user->email])
             ->assertRedirect(route('password.otp.form'));
-        $otp = OtpCode::query()->where('user_id', $user->id)->firstOrFail();
+        $otp = OtpCode::query()
+            ->where('user_id', $user->id)
+            ->where('purpose', 'forgot_password')
+            ->firstOrFail();
         $this->assertNotSame('123456', $otp->code_hash);
         $this->assertSame(now()->addMinutes(10)->timestamp, $otp->expires_at->timestamp);
 
