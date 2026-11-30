@@ -13,6 +13,7 @@ class PortalAccessTest extends OperatorPortalTestCase
         $this->get(route('operator.dashboard'))->assertOk();
         $this->get(route('operator.users.index'))->assertOk();
         $this->get(route('operator.audit.index'))->assertOk();
+        $this->get(route('operator.admin.index'))->assertRedirect(route('admin.jobs.index'));
     }
 
     public function test_non_operator_roles_are_forbidden_from_portal_pages(): void
@@ -23,6 +24,7 @@ class PortalAccessTest extends OperatorPortalTestCase
             $this->get(route('operator.dashboard'))->assertForbidden();
             $this->get(route('operator.users.index'))->assertForbidden();
             $this->get(route('operator.audit.index'))->assertForbidden();
+            $this->get(route('operator.admin.index'))->assertForbidden();
         }
     }
 
@@ -31,6 +33,7 @@ class PortalAccessTest extends OperatorPortalTestCase
         $this->get(route('operator.dashboard'))->assertRedirect(route('login'));
         $this->get(route('operator.users.index'))->assertRedirect(route('login'));
         $this->get(route('operator.audit.index'))->assertRedirect(route('login'));
+        $this->get(route('operator.admin.index'))->assertRedirect(route('login'));
     }
 
     private function userWithRole(string $role): User

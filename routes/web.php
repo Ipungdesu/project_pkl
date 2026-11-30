@@ -57,6 +57,7 @@ Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('l
 
 Route::prefix('operator')->name('operator.')->middleware(['auth', 'role:operator'])->group(function (): void {
     Route::get('/dashboard', [OperatorDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/admin', fn () => redirect()->route('admin.jobs.index'))->name('admin.index');
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::post('/users/admins', [UserController::class, 'storeAdmin'])->name('users.admins.store');
     Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
