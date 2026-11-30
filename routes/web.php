@@ -10,6 +10,7 @@ use App\Http\Controllers\Applicant\JobOpeningController;
 use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\PasswordOtpController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Operator\AdminController;
@@ -47,7 +48,6 @@ Route::controller(AuthController::class)->group(function () {
     Route::get('/register', 'register')->name('register');
     Route::get('/pendaftaran-berhasil', 'done')->name('pendaftaran.berhasil');
     Route::get('/lupa-password', 'forgotPassword')->name('lupa-password');
-    Route::get('/reset-password', 'resetPassword')->name('reset-password');
 });
 
 Route::post('/register', [RegisteredUserController::class, 'store'])
@@ -61,6 +61,22 @@ Route::post('/verifikasi', [EmailVerificationController::class, 'verify'])
 Route::post('/verifikasi/kirim-ulang', [EmailVerificationController::class, 'resend'])
     ->middleware('throttle:otp-public')
     ->name('email.verification.resend');
+
+Route::post('/lupa-password', [PasswordOtpController::class, 'send'])
+    ->middleware(['throttle:password-otp', 'throttle:otp-public'])
+    ->name('password.otp.send');
+Route::get('/verify-password-otp', [PasswordOtpController::class, 'showVerify'])
+    ->name('password.otp.form');
+Route::post('/verify-password-otp', [PasswordOtpController::class, 'verify'])
+    ->middleware('throttle:otp-public')
+    ->name('password.otp.verify');
+Route::post('/verify-password-otp/resend', [PasswordOtpController::class, 'resend'])
+    ->middleware('throttle:otp-public')
+    ->name('password.otp.resend');
+Route::get('/reset-password', [PasswordOtpController::class, 'showReset'])->name('reset-password');
+Route::post('/reset-password', [PasswordOtpController::class, 'reset'])
+    ->middleware('throttle:otp-public')
+    ->name('password.update');
 
 // Proses Login (POST)
 Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');

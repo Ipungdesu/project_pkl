@@ -161,10 +161,14 @@
         var fs = $('#fReset', container);
         if (fs) {
             fs.onsubmit = function (e) {
-                e.preventDefault();
-                if (pwOK($('.pw', e.target))) {
-                    toast('Password berhasil diperbarui. Silakan masuk.');
-                    setTimeout(function () { next(fs); }, 1000);
+                if (fs.hasAttribute('data-server-form')) {
+                    if (!pwOK($('.pw', e.target))) e.preventDefault();
+                } else {
+                    e.preventDefault();
+                    if (pwOK($('.pw', e.target))) {
+                        toast('Password berhasil diperbarui. Silakan masuk.');
+                        setTimeout(function () { next(fs); }, 1000);
+                    }
                 }
             };
         }
