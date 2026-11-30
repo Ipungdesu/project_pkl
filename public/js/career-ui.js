@@ -70,11 +70,14 @@
         },
 
         /**
-         * Menutup modal aktif (jika ada).
+         * Menutup modal aktif (jika ada dan diperbolehkan).
          */
-        closeModal: function () {
+        closeModal: function (force) {
             var existing = doc.getElementById('ewfCareerModalOverlay');
             if (existing) {
+                if (!force && existing.getAttribute('data-ewf-locked') === 'true') {
+                    return;
+                }
                 existing.remove();
             }
             doc.body.classList.remove('overflow-hidden');
@@ -82,26 +85,33 @@
 
         /**
          * Menampilkan modal reusable bergaya landing page.
-         * Dapat ditutup via tombol X, klik area luar, dan tombol Esc.
+         * Dapat ditutup via tombol X, klik area luar, dan tombol Esc (kecuali closable: false).
          */
         modal: function (opts) {
             opts = opts || {};
-            EwfCareerUI.closeModal();
+            var closable = opts.closable !== false;
+            EwfCareerUI.closeModal(true);
 
             var overlay = doc.createElement('div');
             overlay.id = 'ewfCareerModalOverlay';
+            if (!closable) {
+                overlay.setAttribute('data-ewf-locked', 'true');
+            }
             overlay.className = 'fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto';
 
             var sizeClass = opts.lg ? 'max-w-xl' : 'max-w-md';
             var iconHtml = opts.icon
                 ? '<div class="w-14 h-14 rounded-2xl bg-orange-50 border border-orange-200 text-orange-500 flex items-center justify-center mx-auto mb-4">' + opts.icon + '</div>'
                 : '';
+            var closeBtnHtml = closable
+                ? '  <button type="button" data-ewf-modal-close aria-label="Tutup" class="absolute right-4 top-4 w-9 h-9 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">' +
+                  '    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>' +
+                  '  </button>'
+                : '';
 
             overlay.innerHTML =
                 '<div class="relative w-full ' + sizeClass + ' bg-white rounded-3xl border border-gray-100 shadow-2xl p-6 sm:p-8" role="dialog" aria-modal="true" aria-label="' + esc(opts.title || 'Informasi') + '">' +
-                '  <button type="button" data-ewf-modal-close aria-label="Tutup" class="absolute right-4 top-4 w-9 h-9 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 flex items-center justify-center transition cursor-pointer">' +
-                '    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>' +
-                '  </button>' +
+                closeBtnHtml +
                 iconHtml +
                 '  <h3 class="text-xl font-extrabold text-gray-900 text-center tracking-tight mb-2">' + esc(opts.title || '') + '</h3>' +
                 '  <div class="text-sm text-gray-600 leading-relaxed">' + (opts.body || '') + '</div>' +
@@ -126,15 +136,20 @@
                         return;
                     }
                     if (!act.href) {
-                        EwfCareerUI.closeModal();
+                        EwfCareerUI.closeModal(true);
                     }
                 });
                 actionsContainer.appendChild(btn);
             });
 
-            overlay.querySelector('[data-ewf-modal-close]').addEventListener('click', EwfCareerUI.closeModal);
+            var closeBtn = overlay.querySelector('[data-ewf-modal-close]');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function () {
+                    EwfCareerUI.closeModal();
+                });
+            }
             overlay.addEventListener('mousedown', function (e) {
-                if (e.target === overlay) {
+                if (e.target === overlay && closable) {
                     EwfCareerUI.closeModal();
                 }
             });
@@ -147,6 +162,69 @@
                 firstFocus.focus();
             }
             return overlay;
+        },
+
+        /**
+         * Pop-up reusable ajakan melengkapi profil.
+         * Dipakai otomatis setelah login (required: true) dan saat melamar (M3).
+         */
+        promptCompleteProfile: function (opts) {
+            opts = opts || {};
+            var required = opts.required === true;
+            var urls = getUrls();
+            var bridge = getBridge();
+            var docIcon = '<svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>';
+
+            var actions = [];
+            if (required) {
+                actions.push({
+                    label: 'Log Out',
+                    variant: 'ghost',
+                    onClick: function () {
+                        if (bridge) {
+                            bridge.logout(urls.beranda || '/');
+                        }
+                    }
+                });
+            } else {
+                actions.push({
+                    label: 'Nanti',
+                    variant: 'ghost'
+                });
+            }
+
+            actions.push({
+                label: 'Lengkapi Sekarang',
+                variant: 'primary',
+                href: urls.jalur || '/pilih-jalur'
+            });
+
+            return EwfCareerUI.modal({
+                closable: !required,
+                icon: docIcon,
+                title: 'Mohon lengkapi profil Anda',
+                body: '<p class="text-center">Profil resume dan dokumen Anda harus dilengkapi terlebih dahulu sebelum dapat melanjutkan. Pengisian cukup dilakukan satu kali.</p>',
+                actions: actions
+            });
+        },
+
+        /**
+         * Cek apakah user sudah login namun belum melengkapi profil.
+         */
+        checkProfilePrompt: function () {
+            var bridge = getBridge();
+            var mock = getMock();
+            if (!bridge || !mock || !bridge.isLoggedIn()) return;
+
+            var path = (global.location && global.location.pathname) || '';
+            if (path.indexOf('/pilih-jalur') === 0 || path.indexOf('/profil/lengkapi') === 0) {
+                return;
+            }
+
+            var profile = mock.profile.get() || {};
+            if (!profile.selesai) {
+                EwfCareerUI.promptCompleteProfile({ required: true });
+            }
         },
 
         /**
@@ -337,11 +415,13 @@
                     EwfCareerUI.initNavbar();
                     EwfCareerUI.initDemoPanel();
                     EwfCareerUI.toast('Simulasi login aktif sebagai Budi Santoso.');
+                    EwfCareerUI.checkProfilePrompt();
                     return;
                 }
 
                 if (action === 'logout') {
                     bridge.logout();
+                    EwfCareerUI.closeModal(true);
                     EwfCareerUI.initNavbar();
                     EwfCareerUI.initDemoPanel();
                     EwfCareerUI.toast('Sesi simulasi telah keluar.');
@@ -350,6 +430,7 @@
 
                 if (action === 'reset') {
                     mock.resetAll();
+                    EwfCareerUI.closeModal(true);
                     EwfCareerUI.initNavbar();
                     EwfCareerUI.initDemoPanel();
                     EwfCareerUI.toast('Semua data demo berhasil direset.');
@@ -405,6 +486,12 @@
     doc.addEventListener('DOMContentLoaded', function () {
         EwfCareerUI.initNavbar();
         EwfCareerUI.initDemoPanel();
+        var mock = getMock();
+        var flashMsg = mock && mock.flash ? mock.flash.consume() : null;
+        if (flashMsg) {
+            EwfCareerUI.toast(flashMsg);
+        }
+        EwfCareerUI.checkProfilePrompt();
     });
 
     global.EwfCareerUI = EwfCareerUI;

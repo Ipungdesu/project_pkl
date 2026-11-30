@@ -20,21 +20,11 @@ Route::get('/lowongan/{slug}', function (string $slug) {
 })->name('lowongan.detail');
 
 Route::get('/pilih-jalur', function () {
-    return view('karir.placeholder', [
-        'pageTitle' => 'Pilih Jalur Pendaftaran',
-        'badgeText' => 'Milestone 3',
-        'heading' => 'Pilih Jalur Pendaftaran',
-        'description' => 'Pemilihan jalur Pemagang atau Pekerja sedang disiapkan.',
-    ]);
+    return view('karir.pilih-jalur');
 })->name('jalur');
 
 Route::get('/profil/lengkapi', function () {
-    return view('karir.placeholder', [
-        'pageTitle' => 'Lengkapi Profil Resume',
-        'badgeText' => 'Milestone 3',
-        'heading' => 'Lengkapi Profil Resume',
-        'description' => 'Formulir biodata, pendidikan, pengalaman, dan unggah dokumen sedang disiapkan.',
-    ]);
+    return view('karir.profil-lengkapi');
 })->name('profil.lengkapi');
 
 Route::get('/profil', function () {

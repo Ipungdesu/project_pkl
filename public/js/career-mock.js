@@ -202,6 +202,25 @@
         },
 
         /**
+         * Pesan flash sementara lintas halaman.
+         */
+        flash: {
+            // GANTI DENGAN BACKEND: Gunakan Laravel session()->flash(...)
+            set: function (message) {
+                writeStore('flash', message || '');
+            },
+
+            // GANTI DENGAN BACKEND: Baca dari session('status') Blade
+            consume: function () {
+                var msg = readStore('flash', null);
+                if (msg) {
+                    removeStore('flash');
+                }
+                return msg;
+            }
+        },
+
+        /**
          * Reset seluruh data demo di localStorage.
          */
         // GANTI DENGAN BACKEND: Hapus helper reset ini saat rilis produksi
@@ -209,6 +228,7 @@
             removeStore('session');
             removeStore('profiles');
             removeStore('applications');
+            removeStore('flash');
         }
     };
 
