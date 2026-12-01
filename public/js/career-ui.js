@@ -217,7 +217,7 @@
             if (!bridge || !mock || !bridge.isLoggedIn()) return;
 
             var path = (global.location && global.location.pathname) || '';
-            if (path.indexOf('/pilih-jalur') === 0 || path.indexOf('/profil/lengkapi') === 0) {
+            if (path.indexOf('/pilih-jalur') === 0 || path.indexOf('/profil/lengkapi') === 0 || path.indexOf('/lowongan/') === 0) {
                 return;
             }
 

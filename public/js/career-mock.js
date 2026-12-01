@@ -2,8 +2,8 @@
  * ============================================================================
  * LAPISAN MOCK API KARIR (BERBASIS localStorage)
  * ============================================================================
- * Seluruh akses penyimpanan sementara (sesi contoh, profil per email, lamaran,
- * dan data lowongan) dipusatkan di file ini.
+ * Seluruh akses penyimpanan sementara (sesi contoh, profil per email, dan
+ * lamaran) dipusatkan di file ini.
  * Halaman Blade dan modul UI TIDAK boleh mengakses localStorage secara langsung.
  * ============================================================================
  */
@@ -44,6 +44,17 @@
         var current = readStore('session', null);
         return current && current.email ? String(current.email).trim().toLowerCase() : null;
     }
+
+    var EWF_APPLICATION_STATUSES = Object.freeze({
+        draft: { label: 'Draft', classes: 'bg-gray-50 text-gray-600 border-gray-200' },
+        submitted: { label: 'Menunggu Hasil', classes: 'bg-amber-50 text-amber-700 border-amber-200' },
+        in_review: { label: 'Dalam Peninjauan', classes: 'bg-blue-50 text-blue-700 border-blue-200' },
+        interview: { label: 'Wawancara', classes: 'bg-violet-50 text-violet-700 border-violet-200' },
+        accepted: { label: 'Diterima', classes: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        rejected: { label: 'Tidak Lolos', classes: 'bg-rose-50 text-rose-700 border-rose-200' }
+    });
+
+    global.EWF_APPLICATION_STATUSES = EWF_APPLICATION_STATUSES;
 
     var EwfCareerMock = {
         /**
@@ -134,70 +145,47 @@
                 return allApps[targetEmail] || [];
             },
 
-            // GANTI DENGAN BACKEND: Cek status lamaran dari database
-            sudahDilamar: function (slug, email) {
-                if (!slug) {
-                    return false;
+            find: function (jobId, email) {
+                if (jobId === null || typeof jobId === 'undefined') {
+                    return null;
                 }
                 var apps = EwfCareerMock.applications.list(email);
-                return apps.some(function (item) {
-                    return item.slug === slug;
-                });
+                for (var i = 0; i < apps.length; i++) {
+                    if (String(apps[i].jobId) === String(jobId)) {
+                        return apps[i];
+                    }
+                }
+                return null;
             },
 
-            // GANTI DENGAN BACKEND: POST /api/karir/lowongan/{slug}/lamar
-            apply: function (slug, email) {
+            // Nanti jadi tabel applications (milik admin) dengan FK ke job_openings.
+            apply: function (jobId, snapshot, jalurPelamar, email) {
                 var targetEmail = resolveEmail(email);
-                if (!targetEmail || !slug) {
+                if (!targetEmail || jobId === null || typeof jobId === 'undefined') {
                     return { ok: false, message: 'Sesi pengguna atau lowongan tidak valid.' };
                 }
-                if (EwfCareerMock.applications.sudahDilamar(slug, targetEmail)) {
-                    return { ok: false, message: 'Anda sudah melamar posisi ini sebelumnya.' };
+
+                var existing = EwfCareerMock.applications.find(jobId, targetEmail);
+                if (existing) {
+                    return { ok: false, alreadyApplied: true, data: existing };
                 }
+
                 var allApps = readStore('applications', {});
                 var list = allApps[targetEmail] || [];
                 var entry = {
-                    slug: slug,
-                    tanggalLamar: new Date().toISOString(),
-                    status: 'Terkirim'
+                    jobId: jobId,
+                    snapshot: {
+                        judul: String(snapshot && snapshot.judul ? snapshot.judul : ''),
+                        tipe: String(snapshot && snapshot.tipe ? snapshot.tipe : '')
+                    },
+                    jalurPelamar: jalurPelamar || null,
+                    tanggalDilamar: new Date().toISOString(),
+                    status: 'submitted'
                 };
                 list.unshift(entry);
                 allApps[targetEmail] = list;
                 writeStore('applications', allApps);
                 return { ok: true, data: entry };
-            }
-        },
-
-        /**
-         * Data lowongan pekerjaan & magang.
-         */
-        jobs: {
-            // GANTI DENGAN BACKEND: GET /api/karir/lowongan
-            list: function (filter) {
-                var items = Array.isArray(global.EWF_DUMMY_JOBS) ? global.EWF_DUMMY_JOBS.slice() : [];
-                if (!filter) {
-                    return items;
-                }
-                var q = (filter.q || '').trim().toLowerCase();
-                var tipe = (filter.tipe || '').trim().toLowerCase();
-
-                return items.filter(function (job) {
-                    var cocokTipe = !tipe || job.tipe === tipe;
-                    var teks = (job.judul + ' ' + job.divisi + ' ' + job.lokasi).toLowerCase();
-                    var cocokKata = !q || teks.indexOf(q) !== -1;
-                    return cocokTipe && cocokKata;
-                });
-            },
-
-            // GANTI DENGAN BACKEND: GET /api/karir/lowongan/{slug}
-            detail: function (slug) {
-                var items = Array.isArray(global.EWF_DUMMY_JOBS) ? global.EWF_DUMMY_JOBS : [];
-                for (var i = 0; i < items.length; i++) {
-                    if (items[i].slug === slug) {
-                        return items[i];
-                    }
-                }
-                return null;
             }
         },
 

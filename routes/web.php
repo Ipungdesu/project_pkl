@@ -14,6 +14,7 @@ use App\Http\Controllers\Applicant\JobOpeningController;
 use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\KarirController;
 use App\Http\Controllers\Operator\AuditTrailController;
 use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
 use App\Http\Controllers\Operator\UserController;
@@ -40,9 +41,7 @@ Route::get('/tentang', function () {
 })->name('tentang');
 
 // Rute untuk Halaman Peluang Karir
-Route::get('/peluang-karir', function () {
-    return view('karir');
-})->name('karir');
+Route::get('/peluang-karir', [KarirController::class, 'index'])->name('karir');
 
 // Rute Fitur Otentikasi & Akun Demo
 Route::controller(AuthController::class)->group(function () {
@@ -183,4 +182,4 @@ Route::middleware('auth')->group(function (): void {
 });
 
 // require __DIR__ . '/auth.php';
-require __DIR__ . '/karir.php';
+require __DIR__.'/karir.php';

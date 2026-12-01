@@ -216,7 +216,7 @@
                     Tentang Kami
                 </a>
                 <a href="{{ route('karir') }}"
-                    class="transition-colors duration-200 {{ request()->routeIs('karir') ? 'text-gray-900 font-bold border-b-2 border-orange-500 pb-0.5' : 'text-gray-600 hover:text-orange-600 font-medium' }}">
+                    class="transition-colors duration-200 {{ request()->routeIs('karir', 'lowongan.detail') ? 'text-gray-900 font-bold border-b-2 border-orange-500 pb-0.5' : 'text-gray-600 hover:text-orange-600 font-medium' }}">
                     Peluang Karir
                 </a>
             </div>
@@ -247,7 +247,7 @@
                     Tentang Kami
                 </a>
                 <a href="{{ route('karir') }}"
-                    class="px-3 py-2 rounded-lg transition {{ request()->routeIs('karir') ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-700 hover:bg-gray-50' }}">
+                    class="px-3 py-2 rounded-lg transition {{ request()->routeIs('karir', 'lowongan.detail') ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-700 hover:bg-gray-50' }}">
                     Peluang Karir
                 </a>
                 @include('partials.navbar-user', ['mode' => 'mobile'])
@@ -405,7 +405,7 @@
         window.EWF_CAREER_URLS = {
             beranda: "{{ route('beranda') }}",
             karir: "{{ route('karir') }}",
-            lowonganDetail: "{{ route('lowongan.detail', '__slug__') }}",
+            lowonganDetail: "{{ route('lowongan.detail', ['id' => '__id__']) }}",
             jalur: "{{ route('jalur') }}",
             profilLengkapi: "{{ route('profil.lengkapi') }}",
             profil: "{{ route('profil') }}",
@@ -415,10 +415,10 @@
             register: "{{ route('register') }}"
         };
     </script>
-    <script src="{{ asset('js/career-dummy.js') }}"></script>
     <script src="{{ asset('js/career-mock.js') }}"></script>
     <script src="{{ asset('js/career-auth-bridge.js') }}"></script>
     <script src="{{ asset('js/career-ui.js') }}"></script>
+    <script src="{{ asset('js/career-applications.js') }}"></script>
 </body>
 
 </html>

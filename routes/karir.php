@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\KarirController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -7,17 +8,12 @@ use Illuminate\Support\Facades\Route;
 | Route Fitur Karir (Front-End Mock M1 - M4)
 |--------------------------------------------------------------------------
 | Dipisahkan dari routes/web.php agar mudah di-merge.
-| Halaman M2-M4 saat ini menampilkan placeholder "Segera hadir".
+| Detail dan riwayat M3 terpisah dari placeholder profil M4.
 */
 
-Route::get('/lowongan/{slug}', function (string $slug) {
-    return view('karir.placeholder', [
-        'pageTitle' => 'Detail Lowongan',
-        'badgeText' => 'Milestone 2',
-        'heading' => 'Detail Lowongan',
-        'description' => 'Halaman detail lowongan dan tombol melamar sedang disiapkan.',
-    ]);
-})->name('lowongan.detail');
+Route::get('/lowongan/{id}', [KarirController::class, 'show'])
+    ->whereNumber('id')
+    ->name('lowongan.detail');
 
 Route::get('/pilih-jalur', function () {
     return view('karir.pilih-jalur');
@@ -36,14 +32,7 @@ Route::get('/profil', function () {
     ]);
 })->name('profil');
 
-Route::get('/riwayat-lamaran', function () {
-    return view('karir.placeholder', [
-        'pageTitle' => 'Riwayat Lamaran',
-        'badgeText' => 'Milestone 4',
-        'heading' => 'Riwayat Lamaran',
-        'description' => 'Daftar posisi yang pernah Anda lamar beserta statusnya sedang disiapkan.',
-    ]);
-})->name('lamaran.riwayat');
+Route::get('/riwayat-lamaran', [KarirController::class, 'history'])->name('lamaran.riwayat');
 
 Route::get('/ubah-sandi', function () {
     return view('karir.placeholder', [
