@@ -89,6 +89,16 @@ class AuthenticatedSessionController extends Controller
                 return ['status' => 'email_verification_required', 'user' => $user];
             }
 
+            $loginOtpRoles = config('otp.login_roles', []);
+
+            if (
+                config('otp.login_enabled', true)
+                && is_array($loginOtpRoles)
+                && in_array($user->role, $loginOtpRoles, true)
+            ) {
+                return ['status' => 'login_otp_required', 'user' => $user];
+            }
+
             $activityLogger->record($user, 'auth', 'login_success', $request->ip());
 
             return ['status' => 'authenticated', 'user' => $user];
@@ -118,6 +128,36 @@ class AuthenticatedSessionController extends Controller
             }
 
             return redirect()->route('verifikasi');
+        }
+
+        if ($result['status'] === 'login_otp_required' && $result['user'] !== null) {
+            $user = $result['user'];
+            $request->session()->regenerate();
+            $request->session()->put([
+                'login_2fa_user_id' => $user->getKey(),
+                'login_2fa_expires_at' => now()->addMinutes(10)->timestamp,
+                'login_2fa_remember' => $request->boolean('remember'),
+            ]);
+
+            try {
+                $code = $otpService->issue($user, 'login_2fa');
+            } catch (OtpRateLimitException) {
+                return redirect()->route('login.otp.form')
+                    ->with('otp_delivery_error', 'Silakan gunakan kode yang masih berlaku atau tunggu sebelum meminta kode baru.');
+            }
+
+            if ($deliveryService->send($user, $code, 'login_2fa')) {
+                $activityLogger->record($user, 'auth', 'otp_sent', $request->ip(), [
+                    'purpose' => 'login_2fa',
+                ]);
+            } else {
+                $request->session()->flash(
+                    'otp_delivery_error',
+                    'Email OTP belum dapat dikirim. Silakan coba lagi nanti.',
+                );
+            }
+
+            return redirect()->route('login.otp.form');
         }
 
         if ($result['status'] !== 'authenticated' || $result['user'] === null) {

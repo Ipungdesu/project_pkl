@@ -10,6 +10,7 @@ use App\Http\Controllers\Applicant\JobOpeningController;
 use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\Auth\PasswordOtpController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\AuthController;
@@ -51,7 +52,7 @@ Route::controller(AuthController::class)->group(function () {
 });
 
 Route::post('/register', [RegisteredUserController::class, 'store'])
-    ->middleware(['guest', 'throttle:otp-public'])
+    ->middleware(['guest', 'throttle:5,1', 'throttle:otp-public'])
     ->name('register.store');
 
 Route::get('/verifikasi', [EmailVerificationController::class, 'show'])->name('verifikasi');
@@ -79,7 +80,16 @@ Route::post('/reset-password', [PasswordOtpController::class, 'reset'])
     ->name('password.update');
 
 // Proses Login (POST)
-Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+    ->middleware('throttle:otp-public')
+    ->name('login.store');
+Route::get('/login/verify-otp', [LoginOtpController::class, 'show'])->name('login.otp.form');
+Route::post('/login/verify-otp', [LoginOtpController::class, 'verify'])
+    ->middleware('throttle:otp-public')
+    ->name('login.otp.verify');
+Route::post('/login/verify-otp/resend', [LoginOtpController::class, 'resend'])
+    ->middleware('throttle:otp-public')
+    ->name('login.otp.resend');
 
 // Rute Terautentikasi
 Route::middleware(['auth', 'email.verified'])->group(function (): void {

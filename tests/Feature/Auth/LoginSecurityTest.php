@@ -83,6 +83,8 @@ class LoginSecurityTest extends PostgresFeatureTestCase
 
     public function test_login_redirects_each_role_to_its_dashboard(): void
     {
+        config(['otp.login_enabled' => false]);
+
         foreach ([
             'operator' => 'operator.dashboard',
             'admin' => 'admin.dashboard',
