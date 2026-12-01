@@ -37,7 +37,7 @@ flowchart TD
 - Endpoint publik dibatasi 10 permintaan per menit per IP. Permintaan OTP lupa password memiliki tambahan batas 3 permintaan per 15 menit per email dan IP.
 - OTP dikirim melalui email sinkron. Kode hanya berada di email/pesan runtime; kode tidak disimpan dalam log maupun `activity_logs`.
 - OTP salah saat login menaikkan penghitung kegagalan login. Lima kegagalan mengunci akun selama 15 menit mengikuti lockout login yang ada.
-- Login OTP aktif secara default hanya untuk role `operator` dan `admin`. Atur `OTP_LOGIN_ROLES` untuk daftar role lain, atau set `OTP_LOGIN_ENABLED=false` untuk menonaktifkannya. Nilai `OTP_LOGIN_ROLES` kosong juga menonaktifkan syarat role OTP.
+- Login OTP bersifat opsional dan nonaktif secara default (`OTP_LOGIN_ENABLED=false`, `OTP_LOGIN_ROLES` kosong). Untuk mengaktifkannya, set `OTP_LOGIN_ENABLED=true` dan isi `OTP_LOGIN_ROLES`, misalnya `operator,admin`.
 - Login tertunda disimpan di sesi maksimal 10 menit. Pengguna belum terautentikasi sebelum OTP benar.
 - User lama dengan `email_verified_at` kosong tidak di-backfill. Saat mencoba masuk, mereka harus menyelesaikan verifikasi email.
 
@@ -56,4 +56,4 @@ flowchart TD
 - Batas IP dapat menggabungkan pengguna di jaringan bersama dan tidak menggantikan perlindungan denial-of-service pada infrastruktur.
 - Kesamaan waktu respons reset password tidak dapat dijamin absolut karena perbedaan query, beban, dan jaringan; pesan dan redirect tetap generik.
 - Logout seluruh sesi setelah reset password bergantung pada konfigurasi session store aplikasi; sesi database/shared store dapat dikelola terpusat, sedangkan sesi client-side atau store lokal tidak dapat dicabut lintas perangkat secara andal tanpa mekanisme tambahan.
-- Jika layanan email bermasalah, nonaktifkan sementara login OTP dengan `OTP_LOGIN_ENABLED=false`; lakukan ini hanya melalui konfigurasi deployment yang sesuai, lalu aktifkan kembali setelah email pulih.
+- Jika layanan email bermasalah saat fitur ini diaktifkan, set `OTP_LOGIN_ENABLED=false` melalui konfigurasi deployment. Login OTP tetap dapat diaktifkan kembali setelah email pulih.

@@ -92,7 +92,7 @@ class AuthenticatedSessionController extends Controller
             $loginOtpRoles = config('otp.login_roles', []);
 
             if (
-                config('otp.login_enabled', true)
+                config('otp.login_enabled', false)
                 && is_array($loginOtpRoles)
                 && in_array($user->role, $loginOtpRoles, true)
             ) {

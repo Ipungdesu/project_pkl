@@ -13,6 +13,7 @@ class LoginOtpTest extends PostgresFeatureTestCase
 {
     public function test_operator_login_stays_guest_until_second_factor_is_verified(): void
     {
+        config(['otp.login_enabled' => true, 'otp.login_roles' => ['operator', 'admin']]);
         Mail::fake();
         $user = User::factory()->create(['email' => 'login-otp-operator@example.test']);
         $user->forceFill(['role' => 'operator', 'status' => 'active'])->save();
@@ -61,8 +62,9 @@ class LoginOtpTest extends PostgresFeatureTestCase
             ->toJson());
     }
 
-    public function test_operator_and_admin_require_otp_by_default(): void
+    public function test_operator_and_admin_require_otp_when_enabled_for_their_roles(): void
     {
+        config(['otp.login_enabled' => true, 'otp.login_roles' => ['operator', 'admin']]);
         Mail::fake();
 
         foreach (['operator', 'admin'] as $index => $role) {
@@ -83,8 +85,32 @@ class LoginOtpTest extends PostgresFeatureTestCase
         Mail::assertSentTimes(OtpMail::class, 2);
     }
 
+    public function test_operator_and_admin_login_directly_with_default_otp_settings(): void
+    {
+        config(['otp.login_enabled' => false, 'otp.login_roles' => []]);
+        Mail::fake();
+
+        foreach (['operator', 'admin'] as $index => $role) {
+            $user = User::factory()->create([
+                'email' => 'login-otp-default-'.$role.'-'.$index.'@example.test',
+            ]);
+            $user->forceFill(['role' => $role, 'status' => 'active'])->save();
+
+            $this->post(route('login'), [
+                'email' => $user->email,
+                'password' => 'password',
+            ])->assertRedirect(route($role.'.dashboard'));
+
+            $this->assertAuthenticatedAs($user);
+            $this->post(route('logout'));
+        }
+
+        Mail::assertNothingSent();
+    }
+
     public function test_expired_pending_login_cannot_be_used_to_verify_otp(): void
     {
+        config(['otp.login_enabled' => true, 'otp.login_roles' => ['operator', 'admin']]);
         Mail::fake();
         $user = User::factory()->create(['email' => 'login-otp-expired@example.test']);
         $user->forceFill(['role' => 'operator', 'status' => 'active'])->save();
@@ -107,6 +133,7 @@ class LoginOtpTest extends PostgresFeatureTestCase
 
     public function test_roles_outside_configuration_login_without_otp(): void
     {
+        config(['otp.login_enabled' => true, 'otp.login_roles' => ['operator', 'admin']]);
         Mail::fake();
 
         foreach (['magang', 'karyawan'] as $index => $role) {
@@ -129,7 +156,7 @@ class LoginOtpTest extends PostgresFeatureTestCase
 
     public function test_empty_configured_role_list_disables_login_otp(): void
     {
-        config(['otp.login_roles' => []]);
+        config(['otp.login_enabled' => true, 'otp.login_roles' => []]);
         $user = User::factory()->create(['email' => 'login-otp-disabled@example.test']);
         $user->forceFill(['role' => 'admin', 'status' => 'active'])->save();
 
@@ -143,6 +170,7 @@ class LoginOtpTest extends PostgresFeatureTestCase
 
     public function test_five_wrong_login_otp_attempts_lock_the_account(): void
     {
+        config(['otp.login_enabled' => true, 'otp.login_roles' => ['operator', 'admin']]);
         Mail::fake();
         $this->travelTo('2026-11-30 12:00:00');
         $user = User::factory()->create(['email' => 'login-otp-lock@example.test']);

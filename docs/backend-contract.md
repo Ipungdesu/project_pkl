@@ -17,8 +17,8 @@ Semua form yang mengubah state menggunakan `POST` dan CSRF Laravel. Kode OTP dik
 ### Perilaku
 
 - Registrasi mengunci role di server ke `magang` atau `karyawan` dan mengarahkan pengguna ke verifikasi email. Pengguna belum login sampai OTP benar.
-- Login role yang dikonfigurasi untuk OTP tetap sebagai sesi tantangan, bukan sesi autentikasi, sampai kode valid. Sesi tantangan berakhir dalam 10 menit.
-- Konfigurasi `OTP_LOGIN_ENABLED` default `true`; `OTP_LOGIN_ROLES` default `operator,admin`. Menyetel enabled ke `false` atau daftar role kosong menonaktifkan langkah OTP login.
+- OTP login bersifat opsional dan default nonaktif (`OTP_LOGIN_ENABLED=false`, `OTP_LOGIN_ROLES` kosong), sehingga semua role login langsung setelah kredensial valid.
+- Jika diaktifkan dengan `OTP_LOGIN_ENABLED=true` dan role yang diisi pada `OTP_LOGIN_ROLES`, login untuk role tersebut tetap sebagai sesi tantangan, bukan sesi autentikasi, sampai kode valid. Sesi tantangan berakhir dalam 10 menit.
 - Pengguna lama yang belum memiliki `email_verified_at` tidak diubah massal; login berikutnya mengarahkan mereka ke verifikasi email.
 - Form verifikasi OTP bersama menggunakan field `code`. Kode berumur 10 menit, berlaku sekali, dan maksimal 5 percobaan.
 - Permintaan ulang dibatasi 60 detik dan maksimal 5 kali per jam per user/purpose. Endpoint publik dibatasi per IP.
