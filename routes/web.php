@@ -1,9 +1,13 @@
 <?php
 
 use App\Http\Controllers\Admin\ApplicantManagementController;
+use App\Http\Controllers\Admin\ApplicationController as AdminApplicationController;
 use App\Http\Controllers\Admin\CalonNasabahController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\InternController;
+use App\Http\Controllers\Admin\JobOpeningController as AdminJobOpeningController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Applicant\JobOpeningController;
@@ -165,6 +169,30 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
     Route::middleware('role:admin,operator')->prefix('admin')->name('admin.')->group(function (): void {
         // 1. Beranda Eksekutif (EIS)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+        Route::resource('applications', AdminApplicationController::class)
+            ->only(['index', 'show']);
+        Route::post('/applications/{application}/reveal-nik', [AdminApplicationController::class, 'revealNik'])
+            ->name('applications.reveal-nik');
+        Route::get('/applications/{application}/whatsapp', [AdminApplicationController::class, 'whatsapp'])
+            ->name('applications.whatsapp');
+        Route::post('/applications/{application}/status', [AdminApplicationController::class, 'transition'])
+            ->name('applications.transition');
+        Route::post('/applications/{application}/reject', [AdminApplicationController::class, 'reject'])
+            ->name('applications.reject');
+
+        Route::resource('jobs', AdminJobOpeningController::class)
+            ->except(['show'])
+            ->parameters(['jobs' => 'jobOpening']);
+        Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])
+            ->name('jobs.toggle');
+
+        Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+        Route::get('/interns', [InternController::class, 'index'])->name('interns.index');
+        Route::get('/interns/placements/{placement}/edit', [InternController::class, 'edit'])
+            ->name('interns.placements.edit');
+        Route::put('/interns/placements/{placement}', [InternController::class, 'update'])
+            ->name('interns.placements.update');
 
         // 2. Calon Nasabah
         Route::get('/calon-nasabah', [CalonNasabahController::class, 'index'])->name('calon-nasabah.index');

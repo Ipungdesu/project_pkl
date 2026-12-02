@@ -1,6 +1,6 @@
 @extends('layouts.auth')
 
-@section('title', 'Daftar Akun Demo')
+@section('title', 'Buat Akun')
 
 @section('content')
 <div>
@@ -8,7 +8,7 @@
     <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider text-orange-600 mb-0.5">Buat Akun</span>
     <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mb-1">Daftar Akun</h1>
     <p class="text-xs text-gray-500 mb-2 leading-snug">
-        Daftarkan akun magang atau karyawan untuk melanjutkan.
+        Buat akun magang atau karyawan untuk melanjutkan.
     </p>
 
     <!-- Form Registrasi -->
@@ -65,7 +65,7 @@
 
     <!-- Switcher ke Login -->
     <p class="mt-2 pt-2 border-t border-gray-100 text-xs text-gray-500 text-center sm:text-left">
-        Sudah punya akun demo?
+        Sudah punya akun?
         <a class="font-bold text-orange-600 hover:text-orange-700 hover:underline transition-colors" href="{{ route('login') }}">
             Masuk di sini &rarr;
         </a>

@@ -15,6 +15,8 @@ class LoginSecurityTest extends PostgresFeatureTestCase
             ->assertViewIs('auth.login')
             ->assertSee('name="email"', false)
             ->assertSee('name="password"', false)
+            ->assertSee('Masuk ke Akun')
+            ->assertDontSee('Demo')
             ->assertSee('action="'.route('login').'"', false);
     }
 

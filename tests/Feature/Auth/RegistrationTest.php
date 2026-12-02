@@ -8,6 +8,17 @@ use Tests\Feature\Models\PostgresFeatureTestCase;
 
 class RegistrationTest extends PostgresFeatureTestCase
 {
+    public function test_registration_page_presents_a_regular_account_registration(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertViewIs('auth.register')
+            ->assertSee('Buat Akun')
+            ->assertSee('Buat akun magang atau karyawan')
+            ->assertSee('name="role"', false)
+            ->assertDontSee('Demo');
+    }
+
     public function test_registration_creates_a_magang_user_and_empty_profile(): void
     {
         $response = $this->post(route('register'), [
