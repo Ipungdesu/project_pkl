@@ -1,27 +1,62 @@
 # Backend Contract
 
-## Autentikasi dan OTP
+## Operator portal
 
-Semua form yang mengubah state menggunakan `POST` dan CSRF Laravel. Kode OTP dikirim melalui email dan tidak pernah menjadi bagian dari activity log.
+The operator portal is server-rendered with Blade. Every route under `/operator`
+requires an authenticated user with the `operator` role. Other authenticated
+roles receive `403`; guests are redirected to login.
 
-| Alur | Method dan route | Field request | View |
+### Routes
+
+| Method | Path | Name | Contract |
 | --- | --- | --- | --- |
-| Registrasi | `POST /register` (`register.store`) | `name`, `email`, `role` (`magang` atau `karyawan`), `password`, `password_confirmation` | `auth.register`; setelah berhasil menuju `auth.otp` melalui route `verifikasi` |
-| Verifikasi email | `GET /verifikasi`, `POST /verifikasi` (`email.verification.verify`), `POST /verifikasi/kirim-ulang` (`email.verification.resend`) | `code` (6 digit) | `auth.otp` |
-| Login | `GET /login`, `POST /login` (`login.store`) | `email`, `password`, opsional `remember` | `auth.login` |
-| OTP login | `GET /login/verify-otp` (`login.otp.form`), `POST /login/verify-otp` (`login.otp.verify`), `POST /login/verify-otp/resend` (`login.otp.resend`) | `code` (6 digit) | `auth.otp` |
-| Meminta OTP reset password | `POST /lupa-password` (`password.otp.send`) | `email` | `auth.forgot` |
-| Verifikasi OTP reset | `GET /verify-password-otp` (`password.otp.form`), `POST /verify-password-otp` (`password.otp.verify`), `POST /verify-password-otp/resend` (`password.otp.resend`) | `code` (6 digit) | `auth.otp` |
-| Reset password | `GET /reset-password`, `POST /reset-password` (`password.update`) | `password`, `password_confirmation`, `reset_token` dari sesi/view | `auth.password-reset` |
+| GET | `/operator/dashboard` | `operator.dashboard` | Overview metrics from users, activity logs, applications, job openings, and the latest ETL run. |
+| GET | `/operator/users` | `operator.users.index` | User directory; accepts `search`, `role`, and `status` filters and paginates 10 rows. |
+| POST | `/operator/users/admins` | `operator.users.admins.store` | Creates an admin account. The server forces role `admin` and flashes the generated temporary password once. |
+| GET | `/operator/users/{user}/edit` | `operator.users.edit` | Edit form for admin accounts only. |
+| PUT | `/operator/users/{user}` | `operator.users.update` | Updates an admin's name and email. |
+| PATCH | `/operator/users/{user}/suspend` | `operator.users.suspend` | Suspends an eligible non-operator account. |
+| PATCH | `/operator/users/{user}/activate` | `operator.users.activate` | Reactivates an eligible non-operator account. |
+| POST | `/operator/users/{user}/reset-password` | `operator.users.reset-password` | Issues a new temporary password for an admin and flashes it once. |
+| GET | `/operator/audit` | `operator.audit.index` | Filtered activity log; accepts `time`, `category`, and `search`, paginates 15 rows. |
+| GET | `/operator/audit/export` | `operator.audit.export` | Streams CSV with the same filters, capped at 10,000 rows. |
 
-### Perilaku
+### User directory
 
-- Registrasi mengunci role di server ke `magang` atau `karyawan` dan mengarahkan pengguna ke verifikasi email. Pengguna belum login sampai OTP benar.
-- OTP login bersifat opsional dan default nonaktif (`OTP_LOGIN_ENABLED=false`, `OTP_LOGIN_ROLES` kosong), sehingga semua role login langsung setelah kredensial valid.
-- Jika diaktifkan dengan `OTP_LOGIN_ENABLED=true` dan role yang diisi pada `OTP_LOGIN_ROLES`, login untuk role tersebut tetap sebagai sesi tantangan, bukan sesi autentikasi, sampai kode valid. Sesi tantangan berakhir dalam 10 menit.
-- Pengguna lama yang belum memiliki `email_verified_at` tidak diubah massal; login berikutnya mengarahkan mereka ke verifikasi email.
-- Form verifikasi OTP bersama menggunakan field `code`. Kode berumur 10 menit, berlaku sekali, dan maksimal 5 percobaan.
-- Permintaan ulang dibatasi 60 detik dan maksimal 5 kali per jam per user/purpose. Endpoint publik dibatasi per IP.
-- Reset password tidak mengungkap apakah email terdaftar; setelah OTP benar, token reset hanya berlaku dalam sesi selama 10 menit.
+`search` matches user name and email. `role` accepts `operator`, `admin`,
+`magang`, or `karyawan`. `status` accepts `active`, `suspended`, or `locked`;
+`locked` means an active account whose `locked_until` is in the future.
 
-Rincian ancaman, mitigasi, limit, serta keterbatasan tersedia di [otp-security-design.md](./otp-security-design.md).
+The directory includes the most recent `auth/login_success` timestamp and IP
+address. Operators cannot edit operator accounts or suspend/reactivate their own
+account. Email addresses must remain unique. There is no permanent-delete
+operation.
+
+Admin creation and password reset generate a server-side temporary password.
+The password is hashed in the user record and returned only through a one-time
+flash message; activity-log metadata never contains the password. Database
+sessions for the affected account are deleted when the configured session
+driver is `database`. Other session drivers are not generically revocable by
+this operation.
+
+### Activity log and CSV
+
+The audit page accepts:
+
+- `time`: `all`, `1h`, `today`, or `7d` (defaults to `all`).
+- `category`: `auth`, `security`, `application`, `document`, or `admin`.
+- `search`: action, actor name/email, or IP substring.
+
+Displayed timestamps and time filters use Asia/Jakarta. Actor details are
+resolved from `users`; deleted or absent actors are shown as `Sistem/Anonim`.
+Only whitelisted metadata keys are presented, and Blade output is escaped.
+CSV export applies the same filters and escapes cells beginning with `=`, `+`,
+`-`, or `@` to prevent spreadsheet formula injection. Each export is recorded
+as an `admin/audit_exported` activity log.
+
+### Activity log actions
+
+Account administration records `admin_created`, `admin_updated`,
+`user_suspended`, `user_activated`, and `password_reset_issued` in
+`activity_logs`. Audit exports record `audit_exported`. Passwords and OTP
+secrets must never be placed in activity-log metadata.

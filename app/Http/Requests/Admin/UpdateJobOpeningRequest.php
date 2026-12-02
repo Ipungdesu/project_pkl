@@ -26,6 +26,14 @@ class UpdateJobOpeningRequest extends FormRequest
             'description' => ['required', 'string'],
             'requirements' => ['nullable', 'string'],
             'deadline' => ['nullable', 'date'],
+            'position_count' => ['required', 'integer', 'min:1', 'max:65535'],
+            'image' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+                'dimensions:max_width=4000,max_height=4000',
+            ],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }
