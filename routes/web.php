@@ -169,6 +169,7 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         Route::get('/applications/{application}/whatsapp', [AdminApplicationController::class, 'whatsapp'])
             ->name('applications.whatsapp');
         Route::post('/applications/{application}/status', [AdminApplicationController::class, 'transition'])
+            ->name('applications.transition');
         Route::post('/applications/{application}/transition', [AdminApplicationController::class, 'transition'])
             ->name('applications.transition');
         Route::post('/applications/{application}/reject', [AdminApplicationController::class, 'reject'])
