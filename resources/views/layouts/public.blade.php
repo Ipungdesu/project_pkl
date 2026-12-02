@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'PT Equityworld Futures | Pialang Berjangka Resmi')</title>
+    <script>
+        document.documentElement.classList.add('career-auth-pending');
+    </script>
 
     <!-- Google Font: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,6 +50,31 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+
+        html.career-auth-pending [data-career-auth-slot] {
+            visibility: hidden;
+        }
+
+        @view-transition {
+            navigation: auto;
+        }
+
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+            animation-duration: 180ms;
+            animation-timing-function: ease-out;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            @view-transition {
+                navigation: none;
+            }
+
+            ::view-transition-old(root),
+            ::view-transition-new(root) {
+                animation: none;
+            }
         }
 
         /* ================= ENTRANCE & SCROLL ANIMATIONS ================= */
@@ -222,7 +250,9 @@
             </div>
 
             <!-- Right CTA Button / User Menu (Desktop) -->
-            @include('partials.navbar-user', ['mode' => 'desktop'])
+            <div data-career-auth-slot class="hidden min-h-10 min-w-40 md:flex md:items-center md:justify-end">
+                @include('partials.navbar-user', ['mode' => 'desktop'])
+            </div>
 
             <!-- Mobile Hamburger Button -->
             <button id="mobileMenuBtn" type="button" aria-label="Toggle Navigation"
@@ -250,7 +280,9 @@
                     class="px-3 py-2 rounded-lg transition {{ request()->routeIs('karir', 'lowongan.detail') ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-700 hover:bg-gray-50' }}">
                     Peluang Karir
                 </a>
-                @include('partials.navbar-user', ['mode' => 'mobile'])
+                <div data-career-auth-slot class="min-h-10">
+                    @include('partials.navbar-user', ['mode' => 'mobile'])
+                </div>
             </div>
         </div>
     </header>
@@ -415,10 +447,15 @@
             register: "{{ route('register') }}"
         };
     </script>
-    <script src="{{ asset('js/career-mock.js') }}"></script>
-    <script src="{{ asset('js/career-auth-bridge.js') }}"></script>
-    <script src="{{ asset('js/career-ui.js') }}"></script>
-    <script src="{{ asset('js/career-applications.js') }}"></script>
+    <script defer src="{{ asset('js/career-mock.js') }}"></script>
+    <script defer src="{{ asset('js/career-auth-bridge.js') }}"></script>
+    <script defer src="{{ asset('js/career-ui.js') }}"></script>
+    @if (request()->routeIs('karir', 'lowongan.detail', 'lamaran.riwayat'))
+        <script defer src="{{ asset('js/career-applications.js') }}"></script>
+    @endif
+    @if (request()->routeIs('karir'))
+        <script defer src="{{ asset('js/career-catalog.js') }}"></script>
+    @endif
 </body>
 
 </html>

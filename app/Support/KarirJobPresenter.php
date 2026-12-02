@@ -28,6 +28,10 @@ class KarirJobPresenter
     {
         $deadline = $jobOpening->deadline;
         $requirements = trim((string) $jobOpening->requirements);
+        $publicDisk = Storage::disk('public');
+        $imageUrl = $jobOpening->image_path && $publicDisk->exists($jobOpening->image_path)
+            ? $publicDisk->url($jobOpening->image_path)
+            : null;
 
         return [
             'id' => (int) $jobOpening->getKey(),
@@ -40,9 +44,7 @@ class KarirJobPresenter
             'batasFormatted' => $deadline ? self::formatDate($deadline) : 'Tanpa batas waktu',
             'postedFormatted' => self::formatDate($jobOpening->created_at),
             'isClosed' => $deadline !== null && $deadline->lt(today()),
-            'imageUrl' => $jobOpening->image_path
-                ? Storage::disk('public')->url($jobOpening->image_path)
-                : null,
+            'imageUrl' => $imageUrl,
             'detailUrl' => route('lowongan.detail', ['id' => $jobOpening->getKey()]),
         ];
     }

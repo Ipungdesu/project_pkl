@@ -11,13 +11,20 @@
                 <p class="mt-2 text-sm text-gray-500">Pantau posisi yang telah Anda kirim melalui profil karir.</p>
             </div>
             <div id="ewfApplicationHistory" data-career-history
-                class="space-y-4"
-                aria-live="polite">
-                <div data-career-history-list></div>
+                data-active-jobs-url="{{ route('karir.lowongan.aktif') }}"
+                class="min-h-[28rem] space-y-4"
+                aria-live="polite" aria-busy="true">
+                <div data-career-history-list class="space-y-4">
+                    @for ($skeletonCard = 0; $skeletonCard < 3; $skeletonCard++)
+                        <article aria-hidden="true" class="animate-pulse rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6">
+                            <div class="h-4 w-28 rounded bg-gray-100"></div>
+                            <div class="mt-4 h-6 max-w-md rounded bg-gray-100"></div>
+                            <div class="mt-3 h-3 w-36 rounded bg-gray-100"></div>
+                        </article>
+                    @endfor
+                </div>
+                <p data-career-history-status class="min-h-5 text-xs text-gray-500" role="status" aria-live="polite"></p>
             </div>
         </div>
     </section>
-    <script>
-        window.EWF_ACTIVE_JOB_IDS = {{ Illuminate\Support\Js::from($activeJobIds) }};
-    </script>
 @endsection

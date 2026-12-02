@@ -26,6 +26,18 @@
         return source.charAt(0).toUpperCase();
     }
 
+    function allowedType() {
+        var mock = getMock();
+        if (!mock || !mock.session.get()) {
+            return null;
+        }
+
+        var profile = mock.profile.get() || {};
+        return profile.track === 'magang' || profile.track === 'kerja'
+            ? profile.track
+            : null;
+    }
+
     var EwfCareerAuthBridge = {
         /**
          * Mengembalikan true jika pengguna saat ini berstatus login.
@@ -60,6 +72,8 @@
                 inisial: computeInitials(nama, session.email)
             };
         },
+
+        allowedType: allowedType,
 
         /**
          * Menghapus sesi pengguna aktif dan mengarahkan kembali ke beranda.

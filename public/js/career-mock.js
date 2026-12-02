@@ -45,6 +45,30 @@
         return current && current.email ? String(current.email).trim().toLowerCase() : null;
     }
 
+    function notifyMockChange() {
+        global.dispatchEvent(new CustomEvent('ewf:career-mock-updated'));
+    }
+
+    function dateOnly(date) {
+        return date.toISOString().slice(0, 10);
+    }
+
+    var MINIMUM_PASSWORD_LENGTH = 8;
+    var EWF_PASSWORD_POLICY = Object.freeze({
+        minimumLength: MINIMUM_PASSWORD_LENGTH,
+        checks: Object.freeze({
+            minimumLength: function (password) { return password.length >= MINIMUM_PASSWORD_LENGTH; },
+            uppercase: function (password) { return /[A-Z]/.test(password); },
+            number: function (password) { return /\d/.test(password); },
+            symbol: function (password) { return /[^A-Za-z0-9\s]/.test(password); }
+        }),
+        isDifferentFromCurrent: function (currentPassword, newPassword) {
+            return newPassword !== currentPassword;
+        }
+    });
+
+    global.EWF_PASSWORD_POLICY = EWF_PASSWORD_POLICY;
+
     var EWF_APPLICATION_STATUSES = Object.freeze({
         draft: { label: 'Draft', classes: 'bg-gray-50 text-gray-600 border-gray-200' },
         submitted: { label: 'Menunggu Hasil', classes: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -128,6 +152,26 @@
                     targetEmail
                 );
                 return saved;
+            },
+
+            isComplete: function (email) {
+                var profile = EwfCareerMock.profile.get(email) || {};
+                var bio = profile.bio || {};
+                var isValidNik = /^\d{16}$/.test(String(bio.nik || ''));
+                var education = Array.isArray(profile.edu) ? profile.edu : [];
+                var hasCurrentMagangEducation = profile.track !== 'magang'
+                    || !education.some(function (item) {
+                        var semester = Number(item.semester);
+                        return item.now
+                            && (!item.nim || !Number.isInteger(semester) || semester < 1 || semester > 14);
+                    });
+
+                return profile.selesai === true
+                    && (profile.track === 'magang' || profile.track === 'kerja')
+                    && isValidNik
+                    && !!bio.tempatLahir
+                    && !!bio.alamat
+                    && hasCurrentMagangEducation;
             }
         },
 
@@ -156,6 +200,52 @@
                     }
                 }
                 return null;
+            },
+
+            setStatus: function (jobId, status, email) {
+                var targetEmail = resolveEmail(email);
+                var allowedStatuses = Object.keys(EWF_APPLICATION_STATUSES);
+                if (!targetEmail || allowedStatuses.indexOf(status) === -1) {
+                    return null;
+                }
+
+                var allApps = readStore('applications', {});
+                var list = allApps[targetEmail] || [];
+                var application = list.find(function (item) {
+                    return String(item.jobId) === String(jobId);
+                });
+                if (!application) {
+                    return null;
+                }
+
+                application.status = status;
+                allApps[targetEmail] = list;
+                writeStore('applications', allApps);
+
+                if (status !== 'accepted') {
+                    var allDocuments = readStore('issuedDocuments', {});
+                    allDocuments[targetEmail] = (allDocuments[targetEmail] || []).filter(function (document) {
+                        return String(document.application_id) !== String(jobId);
+                    });
+                    writeStore('issuedDocuments', allDocuments);
+                }
+
+                notifyMockChange();
+                return application;
+            },
+
+            cycleLastStatus: function (email) {
+                var applications = EwfCareerMock.applications.list(email);
+                if (!applications.length) {
+                    return null;
+                }
+
+                var lastApplication = applications[0];
+                var statuses = Object.keys(EWF_APPLICATION_STATUSES);
+                var currentIndex = statuses.indexOf(lastApplication.status);
+                var nextStatus = statuses[(currentIndex + 1 + statuses.length) % statuses.length];
+
+                return EwfCareerMock.applications.setStatus(lastApplication.jobId, nextStatus, email);
             },
 
             // Nanti jadi tabel applications (milik admin) dengan FK ke job_openings.
@@ -189,6 +279,159 @@
             }
         },
 
+        // GANTI DENGAN BACKEND; diterbitkan admin, file disimpan di penyimpanan private.
+        issuedDocuments: {
+            list: function (type, email) {
+                var targetEmail = resolveEmail(email);
+                if (!targetEmail) {
+                    return [];
+                }
+
+                var acceptedApplications = EwfCareerMock.applications.list(targetEmail).filter(function (application) {
+                    return application.status === 'accepted'
+                        && application.snapshot
+                        && application.snapshot.tipe === 'magang';
+                });
+                var acceptedById = {};
+                acceptedApplications.forEach(function (application) {
+                    acceptedById[String(application.jobId)] = application;
+                });
+
+                var allDocuments = readStore('issuedDocuments', {});
+                return (allDocuments[targetEmail] || []).filter(function (document) {
+                    var application = acceptedById[String(document.application_id)];
+                    return document.status === 'issued'
+                        && application
+                        && (!type || document.type === type)
+                        && (document.type !== 'sertifikat'
+                            || (document.placement && document.placement.status === 'completed'));
+                }).map(function (document) {
+                    var application = acceptedById[String(document.application_id)];
+                    return Object.assign({}, document, {
+                        snapshot: application.snapshot
+                    });
+                });
+            },
+
+            hasLoa: function (email) {
+                return EwfCareerMock.issuedDocuments.list('loa', email).length > 0;
+            },
+
+            simulateAcceptance: function (email) {
+                var applications = EwfCareerMock.applications.list(email);
+                var application = applications.find(function (item) {
+                    return item.snapshot
+                        && item.snapshot.tipe === 'magang';
+                });
+                if (!application) {
+                    return { ok: false, reason: 'no_magang_application' };
+                }
+
+                var acceptedApplication = EwfCareerMock.applications.setStatus(
+                    application.jobId,
+                    'accepted',
+                    email
+                );
+                if (!acceptedApplication) {
+                    return { ok: false, reason: 'application_not_found' };
+                }
+
+                var existing = EwfCareerMock.issuedDocuments.list('loa', email).find(function (document) {
+                    return String(document.application_id) === String(application.jobId);
+                });
+                if (existing) {
+                    return { ok: true, document: existing };
+                }
+
+                var startDate = new Date();
+                var endDate = new Date(startDate);
+                endDate.setMonth(endDate.getMonth() + 3);
+                var timestamp = Date.now();
+                var document = {
+                    application_id: application.jobId,
+                    placement_id: application.jobId,
+                    template_id: null,
+                    issued_by: null,
+                    issuer_label: 'Admin (simulasi)',
+                    type: 'loa',
+                    doc_number: 'EWF-LOA/DEMO/' + timestamp,
+                    status: 'issued',
+                    file_path: null,
+                    requested_at: null,
+                    issued_at: new Date().toISOString(),
+                    placement: {
+                        division: null,
+                        mentor_name: null,
+                        start_date: dateOnly(startDate),
+                        end_date: dateOnly(endDate),
+                        status: 'active'
+                    }
+                };
+                var targetEmail = resolveEmail(email);
+                var allDocuments = readStore('issuedDocuments', {});
+                allDocuments[targetEmail] = allDocuments[targetEmail] || [];
+                allDocuments[targetEmail].unshift(document);
+                writeStore('issuedDocuments', allDocuments);
+                notifyMockChange();
+
+                return { ok: true, document: document };
+            },
+
+            simulateCompletion: function (email) {
+                var loa = EwfCareerMock.issuedDocuments.list('loa', email)[0];
+                if (!loa) {
+                    return { ok: false, reason: 'loa_required' };
+                }
+
+                var application = EwfCareerMock.applications.find(loa.application_id, email);
+                if (!application || application.status !== 'accepted') {
+                    return { ok: false, reason: 'accepted_application_required' };
+                }
+
+                var targetEmail = resolveEmail(email);
+                var allDocuments = readStore('issuedDocuments', {});
+                var documents = allDocuments[targetEmail] || [];
+                documents.forEach(function (document) {
+                    if (String(document.application_id) === String(loa.application_id)) {
+                        document.placement = Object.assign({}, document.placement, {
+                            end_date: dateOnly(new Date()),
+                            status: 'completed'
+                        });
+                    }
+                });
+
+                var existingCertificate = documents.find(function (document) {
+                    return String(document.application_id) === String(loa.application_id)
+                        && document.type === 'sertifikat';
+                });
+                if (!existingCertificate) {
+                    documents.unshift({
+                        application_id: loa.application_id,
+                        placement_id: loa.placement_id,
+                        template_id: null,
+                        issued_by: null,
+                        issuer_label: 'Admin (simulasi)',
+                        type: 'sertifikat',
+                        doc_number: 'EWF-SERT/DEMO/' + Date.now(),
+                        status: 'issued',
+                        file_path: null,
+                        requested_at: null,
+                        issued_at: new Date().toISOString(),
+                        placement: Object.assign({}, loa.placement, {
+                            end_date: dateOnly(new Date()),
+                            status: 'completed'
+                        })
+                    });
+                }
+
+                allDocuments[targetEmail] = documents;
+                writeStore('issuedDocuments', allDocuments);
+                notifyMockChange();
+
+                return { ok: true };
+            }
+        },
+
         /**
          * Pesan flash sementara lintas halaman.
          */
@@ -216,7 +459,9 @@
             removeStore('session');
             removeStore('profiles');
             removeStore('applications');
+            removeStore('issuedDocuments');
             removeStore('flash');
+            notifyMockChange();
         }
     };
 
