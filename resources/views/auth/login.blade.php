@@ -1,15 +1,15 @@
 @extends('layouts.auth')
 
-@section('title', 'Masuk')
+@section('title', 'Masuk ke Akun')
 
 @section('content')
     <div>
         <!-- Subtitle & Judul Halaman -->
         <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider text-orange-600 mb-0.5">Selamat
             Datang</span>
-        <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mb-1">Masuk Akun Demo</h1>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mb-1">Masuk ke Akun</h1>
         <p class="text-xs text-gray-500 mb-3 leading-snug">
-            Gunakan akun demo Anda untuk mulai simulasi dan berlatih di pasar berjangka.
+            Masukkan email dan kata sandi akun Anda untuk melanjutkan.
         </p>
 
         <!-- Form Login -->
@@ -50,9 +50,9 @@
 
         <!-- Link ke Registrasi -->
         <p class="mt-3.5 pt-2.5 border-t border-gray-100 text-xs text-gray-500 text-center sm:text-left">
-            Belum punya akun demo?
+            Belum punya akun?
             <a class="font-bold text-orange-600 hover:text-orange-700 hover:underline transition-colors" href="{{ route('register') }}">
-                Daftar akun demo di sini &rarr;
+                Buat akun baru &rarr;
             </a>
         </p>
     </div>

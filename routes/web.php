@@ -13,6 +13,10 @@ use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Applicant\JobOpeningController;
 use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\LoginOtpController;
+use App\Http\Controllers\Auth\PasswordOtpController;
+use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\KarirController;
 use App\Http\Controllers\Operator\AuditTrailController;
@@ -47,14 +51,49 @@ Route::get('/peluang-karir', [KarirController::class, 'index'])->name('karir');
 Route::controller(AuthController::class)->group(function () {
     Route::get('/login', 'login')->name('login');
     Route::get('/register', 'register')->name('register');
-    Route::get('/verifikasi', 'verify')->name('verifikasi');
     Route::get('/pendaftaran-berhasil', 'done')->name('pendaftaran.berhasil');
     Route::get('/lupa-password', 'forgotPassword')->name('lupa-password');
-    Route::get('/reset-password', 'resetPassword')->name('reset-password');
 });
 
+Route::post('/register', [RegisteredUserController::class, 'store'])
+    ->middleware(['guest', 'throttle:5,1', 'throttle:otp-public'])
+    ->name('register.store');
+
+Route::get('/verifikasi', [EmailVerificationController::class, 'show'])->name('verifikasi');
+Route::post('/verifikasi', [EmailVerificationController::class, 'verify'])
+    ->middleware('throttle:otp-public')
+    ->name('email.verification.verify');
+Route::post('/verifikasi/kirim-ulang', [EmailVerificationController::class, 'resend'])
+    ->middleware('throttle:otp-public')
+    ->name('email.verification.resend');
+
+Route::post('/lupa-password', [PasswordOtpController::class, 'send'])
+    ->middleware(['throttle:password-otp', 'throttle:otp-public'])
+    ->name('password.otp.send');
+Route::get('/verify-password-otp', [PasswordOtpController::class, 'showVerify'])
+    ->name('password.otp.form');
+Route::post('/verify-password-otp', [PasswordOtpController::class, 'verify'])
+    ->middleware('throttle:otp-public')
+    ->name('password.otp.verify');
+Route::post('/verify-password-otp/resend', [PasswordOtpController::class, 'resend'])
+    ->middleware('throttle:otp-public')
+    ->name('password.otp.resend');
+Route::get('/reset-password', [PasswordOtpController::class, 'showReset'])->name('reset-password');
+Route::post('/reset-password', [PasswordOtpController::class, 'reset'])
+    ->middleware('throttle:otp-public')
+    ->name('password.update');
+
 // Proses Login (POST)
-Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+    ->middleware('throttle:otp-public')
+    ->name('login.store');
+Route::get('/login/verify-otp', [LoginOtpController::class, 'show'])->name('login.otp.form');
+Route::post('/login/verify-otp', [LoginOtpController::class, 'verify'])
+    ->middleware('throttle:otp-public')
+    ->name('login.otp.verify');
+Route::post('/login/verify-otp/resend', [LoginOtpController::class, 'resend'])
+    ->middleware('throttle:otp-public')
+    ->name('login.otp.resend');
 
 Route::prefix('operator')->name('operator.')->middleware(['auth', 'role:operator'])->group(function (): void {
     Route::get('/dashboard', [OperatorDashboardController::class, 'index'])->name('dashboard');
@@ -71,7 +110,7 @@ Route::prefix('operator')->name('operator.')->middleware(['auth', 'role:operator
 });
 
 // Rute Terautentikasi
-Route::middleware('auth')->group(function (): void {
+Route::middleware(['auth', 'email.verified'])->group(function (): void {
     // Logout
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
@@ -128,11 +167,25 @@ Route::middleware('auth')->group(function (): void {
             ->name('applications.reveal-nik');
         Route::get('/applications/{application}/whatsapp', [AdminApplicationController::class, 'whatsapp'])
             ->name('applications.whatsapp');
+        Route::post('/applications/{application}/status', [AdminApplicationController::class, 'transition'])
+            ->name('applications.transition');
         Route::post('/applications/{application}/transition', [AdminApplicationController::class, 'transition'])
             ->name('applications.transition');
         Route::post('/applications/{application}/reject', [AdminApplicationController::class, 'reject'])
             ->name('applications.reject');
 
+        Route::resource('jobs', AdminJobOpeningController::class)
+            ->except(['show'])
+            ->parameters(['jobs' => 'jobOpening']);
+        Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])
+            ->name('jobs.toggle');
+
+        Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+        Route::get('/interns', [InternController::class, 'index'])->name('interns.index');
+        Route::get('/interns/placements/{placement}/edit', [InternController::class, 'edit'])
+            ->name('interns.placements.edit');
+        Route::put('/interns/placements/{placement}', [InternController::class, 'update'])
+            ->name('interns.placements.update');
         // Lowongan (Khusus Admin)
         Route::middleware('role:admin')->group(function (): void {
             Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])

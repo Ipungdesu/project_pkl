@@ -15,6 +15,8 @@ class LoginSecurityTest extends PostgresFeatureTestCase
             ->assertViewIs('auth.login')
             ->assertSee('name="email"', false)
             ->assertSee('name="password"', false)
+            ->assertSee('Masuk ke Akun')
+            ->assertDontSee('Demo')
             ->assertSee('action="'.route('login').'"', false);
     }
 
@@ -83,6 +85,8 @@ class LoginSecurityTest extends PostgresFeatureTestCase
 
     public function test_login_redirects_each_role_to_its_dashboard(): void
     {
+        config(['otp.login_enabled' => false]);
+
         foreach ([
             'operator' => 'operator.dashboard',
             'admin' => 'admin.dashboard',
