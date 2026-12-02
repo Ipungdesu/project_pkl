@@ -73,10 +73,11 @@
 
         $$('.pw', container).forEach(function (box) {
             var n = box.dataset.n;
+            var confirmationName = n === 'password' ? 'password_confirmation' : 'c' + n;
             box.innerHTML = '<label class="f"><b>Password <em>*</em></b><input name="' + n + '" data-pw type="password" autocomplete="new-password" placeholder="Buat password minimal 8 karakter"><button class="eye" type="button" aria-label="Tampilkan password">' + EYE + '</button><span class="err"></span></label>' +
                 '<div class="meter"><i></i><i></i><i></i><i></i></div><div class="meterl"><span></span></div>' +
                 '<ul class="rules"><li data-r="len">Minimal 8 karakter</li><li data-r="up">Huruf kapital (A–Z)</li><li data-r="num">Angka (0–9)</li><li data-r="sym">Simbol (! @ # $ …)</li></ul>' +
-                '<label class="f"><b>Konfirmasi Password <em>*</em></b><input name="c' + n + '" data-cf type="password" autocomplete="new-password" placeholder="Ulangi password Anda"><button class="eye" type="button" aria-label="Tampilkan password">' + EYE + '</button><span class="err"></span></label>';
+                '<label class="f"><b>Konfirmasi Password <em>*</em></b><input name="' + confirmationName + '" data-cf type="password" autocomplete="new-password" placeholder="Ulangi password Anda"><button class="eye" type="button" aria-label="Tampilkan password">' + EYE + '</button><span class="err"></span></label>';
 
             var pw = $('[data-pw]', box), cf = $('[data-cf]', box);
             if (pw && cf) {
@@ -109,6 +110,9 @@
                 if (!i.hasAttribute('data-cf')) err(i, '');
             });
         });
+        $$('.f select', container).forEach(function (select) {
+            select.addEventListener('change', function () { err(select, ''); });
+        });
 
         // Form Login
         var fl = $('#fLogin', container);
@@ -127,18 +131,18 @@
         var fr = $('#fReg', container);
         if (fr) {
             fr.onsubmit = function (e) {
-                e.preventDefault();
-                var f = e.target, ok = mailErr(f.e);
+                var f = e.target, name = f.elements.namedItem('name'), role = f.elements.namedItem('role');
+                var ok = mailErr(f.elements.namedItem('email'));
+                if (!name.value.trim()) { err(name, 'Nama wajib diisi.'); ok = false; }
+                if (!role.value) { err(role, 'Pilih jenis akun.'); ok = false; }
                 if (!pwOK($('.pw', f))) ok = false;
                 if (!capOK(f)) ok = false;
                 var ag = f.agree.checked;
                 var agErr = $('#agreeErr', f);
                 if (agErr) agErr.style.display = ag ? 'none' : 'block';
                 if (!ag) ok = false;
-                if (ok) {
-                    try { sessionStorage.setItem('ewfMail', f.e.value.trim()); } catch (x) { }
-                    next(f);
-                } else {
+                if (!ok) {
+                    e.preventDefault();
                     var b = $('.f.bad input', f); if (b) b.focus();
                 }
             };
@@ -148,13 +152,8 @@
         var ff = $('#fForgot', container);
         if (ff) {
             ff.onsubmit = function (e) {
-                e.preventDefault();
                 var f = e.target;
-                if (!mailErr(f.e)) return;
-                var fm = $('#fm', container); if (fm) fm.textContent = f.e.value.trim();
-                var sent = $('#sent', container); if (sent) sent.hidden = false;
-                var dr = $('#demoReset', container); if (dr) dr.hidden = false;
-                var fb = $('#fBtn', container); if (fb) fb.textContent = 'KIRIM ULANG';
+                if (!mailErr(f.elements.namedItem('email'))) e.preventDefault();
             };
         }
 
@@ -162,10 +161,14 @@
         var fs = $('#fReset', container);
         if (fs) {
             fs.onsubmit = function (e) {
-                e.preventDefault();
-                if (pwOK($('.pw', e.target))) {
-                    toast('Password berhasil diperbarui. Silakan masuk.');
-                    setTimeout(function () { next(fs); }, 1000);
+                if (fs.hasAttribute('data-server-form')) {
+                    if (!pwOK($('.pw', e.target))) e.preventDefault();
+                } else {
+                    e.preventDefault();
+                    if (pwOK($('.pw', e.target))) {
+                        toast('Password berhasil diperbarui. Silakan masuk.');
+                        setTimeout(function () { next(fs); }, 1000);
+                    }
                 }
             };
         }
@@ -173,56 +176,78 @@
         // Form OTP
         var fo = $('#fOtp', container);
         if (fo) {
-            var os = $$('#otp input', container), tmr, mail = $('#mail', container);
-            try {
-                var sm = sessionStorage.getItem('ewfMail');
-                if (sm && mail) mail.textContent = sm;
-            } catch (x) { }
-            os.forEach(function (i, n) {
-                i.addEventListener('input', function () {
-                    i.value = i.value.replace(/\D/g, '');
-                    var o = $('#otp', container); if (o) o.classList.remove('bad');
-                    var oe = $('#otpErr', container); if (oe) oe.style.display = 'none';
-                    if (i.value && os[n + 1]) os[n + 1].focus();
+            if (fo.hasAttribute('data-server-form')) {
+                var codeInput = fo.elements.namedItem('code');
+                if (codeInput) {
+                    codeInput.addEventListener('input', function () {
+                        codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6);
+                        var error = $('#otpErr', container);
+                        if (error) error.style.display = 'none';
+                    });
+                }
+                fo.onsubmit = function (e) {
+                    if (!codeInput || !/^\d{6}$/.test(codeInput.value)) {
+                        e.preventDefault();
+                        var error = $('#otpErr', container);
+                        if (error) error.style.display = 'block';
+                        if (codeInput) codeInput.focus();
+                    }
+                };
+            } else {
+                var os = $$('#otp input', container), mail = $('#mail', container);
+                try {
+                    var sm = sessionStorage.getItem('ewfMail');
+                    if (sm && mail) mail.textContent = sm;
+                } catch (x) { }
+                os.forEach(function (i, n) {
+                    i.addEventListener('input', function () {
+                        i.value = i.value.replace(/\D/g, '');
+                        var o = $('#otp', container); if (o) o.classList.remove('bad');
+                        var oe = $('#otpErr', container); if (oe) oe.style.display = 'none';
+                        if (i.value && os[n + 1]) os[n + 1].focus();
+                    });
+                    i.addEventListener('keydown', function (e) {
+                        if (e.key === 'Backspace' && !i.value && os[n - 1]) os[n - 1].focus();
+                    });
+                    i.addEventListener('paste', function (e) {
+                        var t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+                        if (!t) return;
+                        e.preventDefault();
+                        t.split('').forEach(function (c, k) { if (os[k]) os[k].value = c; });
+                        if (os[Math.min(t.length, 5)]) os[Math.min(t.length, 5)].focus();
+                    });
                 });
-                i.addEventListener('keydown', function (e) {
-                    if (e.key === 'Backspace' && !i.value && os[n - 1]) os[n - 1].focus();
-                });
-                i.addEventListener('paste', function (e) {
-                    var t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
-                    if (!t) return;
+                fo.onsubmit = function (e) {
                     e.preventDefault();
-                    t.split('').forEach(function (c, k) { if (os[k]) os[k].value = c; });
-                    if (os[Math.min(t.length, 5)]) os[Math.min(t.length, 5)].focus();
-                });
-            });
-            fo.onsubmit = function (e) {
-                e.preventDefault();
-                var full = os.every(function (i) { return i.value; });
-                var o = $('#otp', container); if (o) o.classList.toggle('bad', !full);
-                var oe = $('#otpErr', container); if (oe) oe.style.display = full ? 'none' : 'block';
-                if (full) next(fo);
-            };
-            var rb = $('#resend', container);
-            function startTimer() {
-                var s = 60; clearInterval(tmr);
-                if (!rb) return;
-                rb.disabled = true;
-                rb.textContent = 'Kirim ulang kode (60)';
-                tmr = setInterval(function () {
-                    s--;
-                    if (s <= 0) {
-                        clearInterval(tmr);
-                        rb.disabled = false;
-                        rb.textContent = 'Kirim ulang kode';
+                    var full = os.every(function (i) { return i.value; });
+                    var o = $('#otp', container); if (o) o.classList.toggle('bad', !full);
+                    var oe = $('#otpErr', container); if (oe) oe.style.display = full ? 'none' : 'block';
+                    if (full) next(fo);
+                };
+                var rb = $('#resend', container);
+                if (rb) {
+                    rb.onclick = function () { toast('Kode baru dikirim.'); };
+                }
+            }
+        }
+
+        var serverResendForm = $('#fOtpResend', container);
+        if (serverResendForm) {
+            var resendButton = $('#resend', serverResendForm);
+            var remainingSeconds = resendButton ? Number(resendButton.dataset.cooldown || 0) : 0;
+            if (resendButton && remainingSeconds > 0) {
+                resendButton.disabled = true;
+                resendButton.textContent = 'Kirim ulang kode (' + remainingSeconds + ')';
+                var resendTimer = setInterval(function () {
+                    remainingSeconds--;
+                    if (remainingSeconds <= 0) {
+                        clearInterval(resendTimer);
+                        resendButton.disabled = false;
+                        resendButton.textContent = 'Kirim ulang kode';
                     } else {
-                        rb.textContent = 'Kirim ulang kode (' + s + ')';
+                        resendButton.textContent = 'Kirim ulang kode (' + remainingSeconds + ')';
                     }
                 }, 1000);
-            }
-            if (rb) {
-                rb.onclick = function () { toast('Kode baru dikirim.'); startTimer(); };
-                startTimer();
             }
         }
 

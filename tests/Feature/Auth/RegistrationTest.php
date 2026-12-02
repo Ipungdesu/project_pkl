@@ -8,6 +8,17 @@ use Tests\Feature\Models\PostgresFeatureTestCase;
 
 class RegistrationTest extends PostgresFeatureTestCase
 {
+    public function test_registration_page_presents_a_regular_account_registration(): void
+    {
+        $this->get(route('register'))
+            ->assertOk()
+            ->assertViewIs('auth.register')
+            ->assertSee('Buat Akun')
+            ->assertSee('Buat akun magang atau karyawan')
+            ->assertSee('name="role"', false)
+            ->assertDontSee('Demo');
+    }
+
     public function test_registration_creates_a_magang_user_and_empty_profile(): void
     {
         $response = $this->post(route('register'), [
@@ -20,11 +31,12 @@ class RegistrationTest extends PostgresFeatureTestCase
 
         $user = User::query()->where('email', 'new-intern@example.test')->firstOrFail();
 
-        $response->assertRedirect(route('magang.dashboard'));
+        $response->assertRedirect(route('verifikasi'));
         $this->assertSame('magang', $user->role);
         $this->assertSame('New Intern', $user->profile->full_name);
         $this->assertNull($user->profile->nik_encrypted);
-        $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->email_verified_at);
+        $this->assertGuest();
     }
 
     public function test_registration_creates_a_karyawan_user(): void
@@ -37,8 +49,11 @@ class RegistrationTest extends PostgresFeatureTestCase
             'password_confirmation' => 'strong-password',
         ]);
 
-        $response->assertRedirect(route('karyawan.dashboard'));
-        $this->assertSame('karyawan', User::query()->where('email', 'new-employee@example.test')->firstOrFail()->role);
+        $response->assertRedirect(route('verifikasi'));
+        $user = User::query()->where('email', 'new-employee@example.test')->firstOrFail();
+        $this->assertSame('karyawan', $user->role);
+        $this->assertNull($user->email_verified_at);
+        $this->assertGuest();
     }
 
     public function test_registration_rejects_privileged_or_unknown_roles(): void
