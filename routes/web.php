@@ -169,6 +169,7 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         Route::get('/applications/{application}/whatsapp', [AdminApplicationController::class, 'whatsapp'])
             ->name('applications.whatsapp');
         Route::post('/applications/{application}/status', [AdminApplicationController::class, 'transition'])
+            ->name('applications.status');
         Route::post('/applications/{application}/transition', [AdminApplicationController::class, 'transition'])
             ->name('applications.transition');
         Route::post('/applications/{application}/reject', [AdminApplicationController::class, 'reject'])
@@ -235,4 +236,4 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
 });
 
 // require __DIR__ . '/auth.php';
-require __DIR__ . '/karir.php';
+require __DIR__.'/karir.php';
