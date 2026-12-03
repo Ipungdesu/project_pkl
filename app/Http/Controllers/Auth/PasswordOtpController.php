@@ -62,7 +62,7 @@ class PasswordOtpController extends Controller
             return redirect()->route('password.request');
         }
 
-        return view('auth.verify', [
+        return view('auth.reset', [
             'email' => $request->session()->get('otp_email'),
         ]);
     }
@@ -140,7 +140,7 @@ class PasswordOtpController extends Controller
                 ->withErrors(['email' => 'Verify a current code before resetting your password.']);
         }
 
-        return view('auth.reset');
+        return view('auth.verify');
     }
 
     public function reset(Request $request, AuthActivityLogger $activityLogger): RedirectResponse
