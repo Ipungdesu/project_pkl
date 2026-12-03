@@ -4,7 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'PT Equityworld Futures | Pialang Berjangka Resmi')</title>
+    <script>
+        document.documentElement.classList.add('career-auth-pending');
+    </script>
 
     <!-- Google Font: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,6 +51,31 @@
     <style>
         body {
             font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+
+        html.career-auth-pending [data-career-auth-slot] {
+            visibility: hidden;
+        }
+
+        @view-transition {
+            navigation: auto;
+        }
+
+        ::view-transition-old(root),
+        ::view-transition-new(root) {
+            animation-duration: 180ms;
+            animation-timing-function: ease-out;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            @view-transition {
+                navigation: none;
+            }
+
+            ::view-transition-old(root),
+            ::view-transition-new(root) {
+                animation: none;
+            }
         }
 
         /* ================= ENTRANCE & SCROLL ANIMATIONS ================= */
@@ -216,13 +245,15 @@
                     Tentang Kami
                 </a>
                 <a href="{{ route('karir') }}"
-                    class="transition-colors duration-200 {{ request()->routeIs('karir') ? 'text-gray-900 font-bold border-b-2 border-orange-500 pb-0.5' : 'text-gray-600 hover:text-orange-600 font-medium' }}">
+                    class="transition-colors duration-200 {{ request()->routeIs('karir', 'lowongan.detail') ? 'text-gray-900 font-bold border-b-2 border-orange-500 pb-0.5' : 'text-gray-600 hover:text-orange-600 font-medium' }}">
                     Peluang Karir
                 </a>
             </div>
 
             <!-- Right CTA Button / User Menu (Desktop) -->
-            @include('partials.navbar-user', ['mode' => 'desktop'])
+            <div data-career-auth-slot class="hidden min-h-10 min-w-40 md:flex md:items-center md:justify-end">
+                @include('partials.navbar-user', ['mode' => 'desktop'])
+            </div>
 
             <!-- Mobile Hamburger Button -->
             <button id="mobileMenuBtn" type="button" aria-label="Toggle Navigation"
@@ -247,10 +278,12 @@
                     Tentang Kami
                 </a>
                 <a href="{{ route('karir') }}"
-                    class="px-3 py-2 rounded-lg transition {{ request()->routeIs('karir') ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-700 hover:bg-gray-50' }}">
+                    class="px-3 py-2 rounded-lg transition {{ request()->routeIs('karir', 'lowongan.detail') ? 'bg-orange-50 text-orange-600 font-bold' : 'text-gray-700 hover:bg-gray-50' }}">
                     Peluang Karir
                 </a>
-                @include('partials.navbar-user', ['mode' => 'mobile'])
+                <div data-career-auth-slot class="min-h-10">
+                    @include('partials.navbar-user', ['mode' => 'mobile'])
+                </div>
             </div>
         </div>
     </header>
@@ -400,25 +433,44 @@
         });
     </script>
     <!-- Konfigurasi & Modul Karir (Front-End Mock M1) -->
+    @php
+        $careerAuthUser = auth()->user();
+        $careerAuthData = $careerAuthUser === null ? null : [
+            'nama' => $careerAuthUser->name,
+            'email' => $careerAuthUser->email,
+            'foto' => null,
+            'role' => $careerAuthUser->role,
+        ];
+    @endphp
     <script>
         window.EWF_DEMO_ENABLED = true; // Set false untuk mematikan panel DEMO di pojok kiri bawah
+        window.EWF_CAREER_AUTH_USER = {{ \Illuminate\Support\Js::from($careerAuthData) }};
         window.EWF_CAREER_URLS = {
             beranda: "{{ route('beranda') }}",
             karir: "{{ route('karir') }}",
-            lowonganDetail: "{{ route('lowongan.detail', '__slug__') }}",
+            lowonganDetail: "{{ route('lowongan.detail', ['id' => '__id__']) }}",
             jalur: "{{ route('jalur') }}",
             profilLengkapi: "{{ route('profil.lengkapi') }}",
             profil: "{{ route('profil') }}",
             riwayat: "{{ route('lamaran.riwayat') }}",
             sandi: "{{ route('sandi') }}",
+            trackUpdate: "{{ route('applicant.track.update') }}",
             login: "{{ route('login') }}",
             register: "{{ route('register') }}"
         };
     </script>
-    <script src="{{ asset('js/career-dummy.js') }}"></script>
-    <script src="{{ asset('js/career-mock.js') }}"></script>
-    <script src="{{ asset('js/career-auth-bridge.js') }}"></script>
-    <script src="{{ asset('js/career-ui.js') }}"></script>
+    <form id="ewfLogoutForm" method="POST" action="{{ route('logout') }}" class="hidden">
+        @csrf
+    </form>
+    <script defer src="{{ asset('js/career-mock.js') }}"></script>
+    <script defer src="{{ asset('js/career-auth-bridge.js') }}"></script>
+    <script defer src="{{ asset('js/career-ui.js') }}"></script>
+    @if (request()->routeIs('karir', 'lowongan.detail', 'lamaran.riwayat'))
+        <script defer src="{{ asset('js/career-applications.js') }}"></script>
+    @endif
+    @if (request()->routeIs('karir'))
+        <script defer src="{{ asset('js/career-catalog.js') }}"></script>
+    @endif
 </body>
 
 </html>

@@ -22,5 +22,5 @@
         </div>
     </section>
 
-    <script src="{{ asset('js/career-wizard.js') }}"></script>
+    <script defer src="{{ asset('js/career-wizard.js') }}"></script>
 @endsection

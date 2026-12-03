@@ -62,6 +62,48 @@ class LoginOtpTest extends PostgresFeatureTestCase
             ->toJson());
     }
 
+    public function test_magang_login_with_otp_redirects_to_the_public_landing_page(): void
+    {
+        config(['otp.login_enabled' => true, 'otp.login_roles' => ['magang']]);
+        Mail::fake();
+        $user = User::factory()->create(['email' => 'login-otp-magang@example.test']);
+        $user->forceFill(['role' => 'magang', 'status' => 'active'])->save();
+
+        $this->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('login.otp.form'));
+
+        $mail = Mail::sent(OtpMail::class)->first();
+        $this->assertNotNull($mail);
+
+        $this->post(route('login.otp.verify'), ['code' => $mail->code])
+            ->assertRedirect(route('beranda'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_unassigned_user_login_with_otp_redirects_to_the_public_landing_page(): void
+    {
+        config(['otp.login_enabled' => true, 'otp.login_roles' => [null]]);
+        Mail::fake();
+        $user = User::factory()->create(['email' => 'login-otp-unassigned@example.test']);
+        $user->forceFill(['role' => null, 'status' => 'active'])->save();
+
+        $this->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('login.otp.form'));
+
+        $mail = Mail::sent(OtpMail::class)->first();
+        $this->assertNotNull($mail);
+
+        $this->post(route('login.otp.verify'), ['code' => $mail->code])
+            ->assertRedirect(route('beranda'));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_operator_and_admin_require_otp_when_enabled_for_their_roles(): void
     {
         config(['otp.login_enabled' => true, 'otp.login_roles' => ['operator', 'admin']]);
@@ -136,16 +178,19 @@ class LoginOtpTest extends PostgresFeatureTestCase
         config(['otp.login_enabled' => true, 'otp.login_roles' => ['operator', 'admin']]);
         Mail::fake();
 
-        foreach (['magang', 'karyawan'] as $index => $role) {
+        foreach ([
+            'magang' => 'beranda',
+            'karyawan' => 'beranda',
+        ] as $index => $route) {
             $user = User::factory()->create([
-                'email' => 'login-no-otp-'.$role.'-'.$index.'@example.test',
+                'email' => 'login-no-otp-'.$index.'@example.test',
             ]);
-            $user->forceFill(['role' => $role, 'status' => 'active'])->save();
+            $user->forceFill(['role' => $index, 'status' => 'active'])->save();
 
             $this->post(route('login'), [
                 'email' => $user->email,
                 'password' => 'password',
-            ])->assertRedirect(route($role.'.dashboard'));
+            ])->assertRedirect(route($route));
 
             $this->assertAuthenticatedAs($user);
             $this->post(route('logout'));

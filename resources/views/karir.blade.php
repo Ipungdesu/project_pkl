@@ -43,7 +43,8 @@
                 <!-- Placeholder Banner Foto Eksekutif & Tim Magang (Ganti dengan foto asli) -->
                 <img src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=80"
                     alt="Executive Team & Peserta Program Magang PT Equityworld Futures"
-                    class="w-full h-64 sm:h-80 md:h-[26rem] object-cover opacity-90 group-hover:scale-102 transition duration-700">
+                    class="w-full h-64 sm:h-80 md:h-[26rem] object-cover opacity-90 group-hover:scale-102 transition duration-700"
+                    width="1200" height="600" fetchpriority="high" decoding="async">
 
                 <!-- Overlay Badge Caption -->
                 <div class="absolute inset-0 bg-gradient-to-t from-gray-950 via-transparent to-transparent flex flex-col justify-end p-6 sm:p-8 text-left">
@@ -127,7 +128,7 @@
                         <div class="relative rounded-2xl overflow-hidden h-44 bg-gray-100 border border-gray-100">
                             <img src="https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&w=700&q=80"
                                 alt="Divisi Analisis & Manajemen Risiko"
-                                class="w-full h-full object-cover">
+                                class="w-full h-full object-cover" width="700" height="396" loading="lazy" decoding="async">
                             <div class="absolute bottom-3 left-3 bg-gray-950/80 backdrop-blur-xs text-white text-[10px] font-bold px-3 py-1 rounded-md">
                                 Divisi Analisis & Manajemen Risiko
                             </div>
@@ -191,7 +192,7 @@
                         <div class="relative rounded-2xl overflow-hidden h-44 bg-gray-100 border border-gray-100">
                             <img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=700&q=80"
                                 alt="MBKM Komoditas & Kampus Merdeka"
-                                class="w-full h-full object-cover">
+                                class="w-full h-full object-cover" width="700" height="396" loading="lazy" decoding="async">
                             <div class="absolute bottom-3 left-3 bg-gray-950/80 backdrop-blur-xs text-white text-[10px] font-bold px-3 py-1 rounded-md">
                                 MBKM Komoditas & Kampus Merdeka
                             </div>
@@ -229,6 +230,68 @@
                 </div>
 
             </div>
+        </div>
+    </section>
+
+    <!-- ================= KATALOG LOWONGAN ================= -->
+    <section id="daftar-lowongan" class="relative py-20 bg-gray-50/70 border-t border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="reveal text-center mb-10">
+                <span class="text-orange-500 text-xs font-bold tracking-widest uppercase block mb-1">
+                    Peluang Tersedia
+                </span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
+                    Lowongan <span class="text-orange-500">Terkini</span>
+                </h2>
+                <p class="text-gray-500 text-sm sm:text-base max-w-xl mx-auto mt-2">
+                    Jelajahi posisi kerja dan magang yang sedang dibuka oleh tim kami.
+                </p>
+            </div>
+
+            <form method="GET" action="{{ route('karir') }}#daftar-lowongan"
+                data-career-filter-form
+                class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px_auto] gap-3 items-start">
+                    <div class="ewf-field">
+                        <label for="career-search" class="block text-xs font-bold text-gray-700 mb-1.5">Cari lowongan</label>
+                        <input id="career-search" name="q" type="search" data-career-search value="{{ $filters['q'] ?? '' }}"
+                            maxlength="255" placeholder="Cari berdasarkan judul atau deskripsi"
+                            class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 placeholder:text-gray-400 focus:border-orange-400 focus:outline-none focus:ring-4 focus:ring-orange-100">
+                        @error('q')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="ewf-field">
+                        <label for="career-type" class="block text-xs font-bold text-gray-700 mb-1.5">Tipe lowongan</label>
+                        <select id="career-type" name="tipe" data-career-type
+                            class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-4 focus:ring-orange-100">
+                            <option value="">Semua tipe</option>
+                            <option value="kerja" @selected(old('tipe', $filters['tipe'] ?? '') === 'kerja')>Kerja</option>
+                            <option value="magang" @selected(old('tipe', $filters['tipe'] ?? '') === 'magang')>Magang</option>
+                        </select>
+                        @error('tipe')
+                            <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-5 md:pt-6">
+                        <button type="submit"
+                            class="inline-flex items-center justify-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-bold px-5 py-3 rounded-xl text-sm shadow-md transition cursor-pointer">
+                            Cari Lowongan
+                        </button>
+                        @if (($filters['q'] ?? '') !== '' || ($filters['tipe'] ?? '') !== '')
+                            <a href="{{ route('karir') }}#daftar-lowongan" data-career-catalog-reset
+                                class="inline-flex items-center justify-center bg-white hover:bg-orange-50/60 border border-gray-200 text-gray-800 font-bold px-4 py-3 rounded-xl text-sm transition">
+                                Hapus Filter
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </form>
+
+            <div data-career-catalog aria-busy="false" class="transition-opacity duration-150">
+                @include('karir._katalog')
+            </div>
+            <p data-career-catalog-error class="min-h-5 pt-1 text-xs text-rose-600" role="status" aria-live="polite"></p>
         </div>
     </section>
 
@@ -295,4 +358,3 @@
         </div>
     </section>
 @endsection
-

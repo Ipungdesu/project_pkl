@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Tests\Feature\Models\PostgresFeatureTestCase;
 
 class RegistrationTest extends PostgresFeatureTestCase
@@ -14,17 +15,17 @@ class RegistrationTest extends PostgresFeatureTestCase
             ->assertOk()
             ->assertViewIs('auth.register')
             ->assertSee('Buat Akun')
-            ->assertSee('Buat akun magang atau karyawan')
-            ->assertSee('name="role"', false)
+            ->assertSee('Buat akun terlebih dahulu')
+            ->assertDontSee('name="role"', false)
             ->assertDontSee('Demo');
     }
 
-    public function test_registration_creates_a_magang_user_and_empty_profile(): void
+    public function test_registration_creates_an_applicant_without_requesting_a_role(): void
     {
+        Mail::fake();
         $response = $this->post(route('register'), [
             'name' => 'New Intern',
             'email' => 'new-intern@example.test',
-            'role' => 'magang',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
         ]);
@@ -32,53 +33,36 @@ class RegistrationTest extends PostgresFeatureTestCase
         $user = User::query()->where('email', 'new-intern@example.test')->firstOrFail();
 
         $response->assertRedirect(route('verifikasi'));
-        $this->assertSame('magang', $user->role);
+        $this->assertNull($user->role);
         $this->assertSame('New Intern', $user->profile->full_name);
         $this->assertNull($user->profile->nik_encrypted);
         $this->assertNull($user->email_verified_at);
         $this->assertGuest();
     }
 
-    public function test_registration_creates_a_karyawan_user(): void
+    public function test_registration_ignores_a_client_supplied_role(): void
     {
+        Mail::fake();
         $response = $this->post(route('register'), [
-            'name' => 'New Employee',
-            'email' => 'new-employee@example.test',
-            'role' => 'karyawan',
+            'name' => 'Forged Role',
+            'email' => 'forged-role@example.test',
+            'role' => 'admin',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
         ]);
 
         $response->assertRedirect(route('verifikasi'));
-        $user = User::query()->where('email', 'new-employee@example.test')->firstOrFail();
-        $this->assertSame('karyawan', $user->role);
-        $this->assertNull($user->email_verified_at);
+        $user = User::query()->where('email', 'forged-role@example.test')->firstOrFail();
+        $this->assertNull($user->role);
         $this->assertGuest();
-    }
-
-    public function test_registration_rejects_privileged_or_unknown_roles(): void
-    {
-        foreach (['admin', 'operator', 'unknown'] as $index => $role) {
-            $email = 'invalid-role-'.$index.'@example.test';
-
-            $this->post(route('register'), [
-                'name' => 'Invalid Role',
-                'email' => $email,
-                'role' => $role,
-                'password' => 'strong-password',
-                'password_confirmation' => 'strong-password',
-            ])->assertSessionHasErrors('role');
-
-            $this->assertDatabaseMissing('users', ['email' => $email]);
-        }
     }
 
     public function test_registration_password_is_hashed(): void
     {
+        Mail::fake();
         $this->post(route('register'), [
             'name' => 'Password Test',
             'email' => 'password-test@example.test',
-            'role' => 'karyawan',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
         ]);

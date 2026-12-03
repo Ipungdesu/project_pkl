@@ -1,6 +1,6 @@
 @extends('layouts.public')
 
-@section('title', 'Profil Resume | PT Equityworld Futures')
+@section('title', 'Profil Pelamar | PT Equityworld Futures')
 
 @section('content')
     <section class="relative w-full pt-32 lg:pt-36 pb-20 min-h-[82vh] bg-gray-50/50">
@@ -11,10 +11,10 @@
                     <span>Kelengkapan Pelamar</span>
                 </div>
                 <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
-                    Profil <span class="text-orange-500">Resume</span>
+                    Profil <span class="text-orange-500">Pelamar</span>
                 </h1>
                 <p class="text-sm sm:text-base text-gray-500 mt-2">
-                    Lengkapi data diri dan dokumen pendukung Anda satu kali untuk melamar semua posisi yang sesuai.
+                    Lengkapi data diri dan dokumen pendukungmu satu kali untuk melamar posisi yang sesuai.
                 </p>
             </div>
 
@@ -22,5 +22,5 @@
         </div>
     </section>
 
-    <script src="{{ asset('js/career-wizard.js') }}"></script>
+    <script defer src="{{ asset('js/career-wizard.js') }}"></script>
 @endsection

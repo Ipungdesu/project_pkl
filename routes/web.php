@@ -18,6 +18,7 @@ use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\Auth\PasswordOtpController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\KarirController;
 use App\Http\Controllers\Operator\AuditTrailController;
 use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
 use App\Http\Controllers\Operator\UserController;
@@ -44,9 +45,7 @@ Route::get('/tentang', function () {
 })->name('tentang');
 
 // Rute untuk Halaman Peluang Karir
-Route::get('/peluang-karir', function () {
-    return view('karir');
-})->name('karir');
+Route::get('/peluang-karir', [KarirController::class, 'index'])->name('karir');
 
 // Rute Fitur Otentikasi & Akun Demo
 Route::controller(AuthController::class)->group(function () {
@@ -138,6 +137,9 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         abort(403);
     })->name('dashboard');
 
+    Route::post('/pelamar/jalur', [ProfileController::class, 'updateTrack'])
+        ->name('applicant.track.update');
+
     // Pelamar (Magang & Karyawan)
     Route::middleware('role:magang,karyawan')->prefix('pelamar')->name('applicant.')->group(function (): void {
         Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -169,8 +171,8 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         Route::get('/applications/{application}/whatsapp', [AdminApplicationController::class, 'whatsapp'])
             ->name('applications.whatsapp');
         Route::post('/applications/{application}/status', [AdminApplicationController::class, 'transition'])
-        Route::post('/applications/{application}/transition', [AdminApplicationController::class, 'transition'])
             ->name('applications.transition');
+        Route::post('/applications/{application}/transition', [AdminApplicationController::class, 'transition']);
         Route::post('/applications/{application}/reject', [AdminApplicationController::class, 'reject'])
             ->name('applications.reject');
 
@@ -235,4 +237,4 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
 });
 
 // require __DIR__ . '/auth.php';
-require __DIR__ . '/karir.php';
+require __DIR__.'/karir.php';
