@@ -7,9 +7,11 @@ use App\Models\ActivityLog;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -26,6 +28,34 @@ class ProfileController extends Controller
             'internDetail' => $user->internDetail,
             'isMagang' => $user->isMagang(),
         ]);
+    }
+
+    public function updateTrack(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User && in_array($user->role, [null, 'magang', 'karyawan'], true),
+            403,
+        );
+
+        $validated = $request->validate([
+            'track' => ['required', Rule::in(['magang', 'kerja'])],
+        ], [
+            'track.required' => 'Jalur karir wajib dipilih.',
+            'track.in' => 'Pilih jalur magang atau kerja.',
+        ]);
+
+        if ($user->hasCompleteApplicantProfile() || $user->applications()->exists()) {
+            return response()->json([
+                'message' => 'Jalur tidak dapat diubah setelah profil lengkap atau lamaran dikirim.',
+            ], 409);
+        }
+
+        $user->forceFill([
+            'role' => $validated['track'] === 'magang' ? 'magang' : 'karyawan',
+        ])->save();
+
+        return response()->json(['status' => 'updated']);
     }
 
     public function update(Request $request): RedirectResponse

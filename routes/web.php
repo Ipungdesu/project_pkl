@@ -137,6 +137,9 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         abort(403);
     })->name('dashboard');
 
+    Route::post('/pelamar/jalur', [ProfileController::class, 'updateTrack'])
+        ->name('applicant.track.update');
+
     // Pelamar (Magang & Karyawan)
     Route::middleware('role:magang,karyawan')->prefix('pelamar')->name('applicant.')->group(function (): void {
         Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');

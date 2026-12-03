@@ -97,7 +97,7 @@ class EmailVerificationController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route($this->dashboardRoute($user));
+        return redirect()->route($this->authenticatedLandingRoute($user));
     }
 
     public function resend(
@@ -152,12 +152,12 @@ class EmailVerificationController extends Controller
         return mb_substr($localPart, 0, 1).'***@'.$domain;
     }
 
-    private function dashboardRoute(User $user): string
+    private function authenticatedLandingRoute(User $user): string
     {
         return match ($user->role) {
             'operator' => 'operator.dashboard',
             'admin' => 'admin.dashboard',
-            'magang' => 'magang.dashboard',
+            null, 'magang', 'karyawan' => 'beranda',
             default => 'karyawan.dashboard',
         };
     }

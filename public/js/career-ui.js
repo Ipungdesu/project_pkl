@@ -553,9 +553,8 @@
         var logoutBtn = e.target.closest('[data-ewf-logout]');
         if (logoutBtn) {
             var bridge = getBridge();
-            var urls = getUrls();
             if (bridge) {
-                bridge.logout(urls.beranda || '/');
+                bridge.logout();
             }
         }
     });

@@ -18,7 +18,6 @@ class EmailVerificationTest extends PostgresFeatureTestCase
         $response = $this->post(route('register.store'), [
             'name' => 'New Intern',
             'email' => 'verification-registration@example.test',
-            'role' => 'magang',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
         ]);
@@ -27,6 +26,7 @@ class EmailVerificationTest extends PostgresFeatureTestCase
         $code = '';
 
         $response->assertRedirect(route('verifikasi'));
+        $this->assertNull($user->role);
         $this->assertNull($user->email_verified_at);
         $this->assertGuest();
         $this->assertSame(0, $otp->attempts);
@@ -56,7 +56,6 @@ class EmailVerificationTest extends PostgresFeatureTestCase
         $this->post(route('register.store'), [
             'name' => 'Verified Intern',
             'email' => 'verification-success@example.test',
-            'role' => 'magang',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
         ]);
@@ -65,10 +64,17 @@ class EmailVerificationTest extends PostgresFeatureTestCase
         $this->assertNotNull($mail);
 
         $this->post(route('email.verification.verify'), ['code' => $mail->code])
-            ->assertRedirect(route('magang.dashboard'));
+            ->assertRedirect(route('beranda'));
 
         $this->assertNotNull($user->fresh()->email_verified_at);
         $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->fresh()->role);
+        $this->get(route('beranda'))
+            ->assertOk()
+            ->assertSee($user->name, false)
+            ->assertSee($user->email, false)
+            ->assertSee('action="'.route('logout').'"', false)
+            ->assertSee('name="_token"', false);
         $this->assertSame(1, ActivityLog::query()
             ->where('user_id', $user->id)
             ->where('action', 'email_verified')

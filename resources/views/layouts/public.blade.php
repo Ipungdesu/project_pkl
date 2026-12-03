@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'PT Equityworld Futures | Pialang Berjangka Resmi')</title>
     <script>
         document.documentElement.classList.add('career-auth-pending');
@@ -432,8 +433,18 @@
         });
     </script>
     <!-- Konfigurasi & Modul Karir (Front-End Mock M1) -->
+    @php
+        $careerAuthUser = auth()->user();
+        $careerAuthData = $careerAuthUser === null ? null : [
+            'nama' => $careerAuthUser->name,
+            'email' => $careerAuthUser->email,
+            'foto' => null,
+            'role' => $careerAuthUser->role,
+        ];
+    @endphp
     <script>
         window.EWF_DEMO_ENABLED = true; // Set false untuk mematikan panel DEMO di pojok kiri bawah
+        window.EWF_CAREER_AUTH_USER = {{ \Illuminate\Support\Js::from($careerAuthData) }};
         window.EWF_CAREER_URLS = {
             beranda: "{{ route('beranda') }}",
             karir: "{{ route('karir') }}",
@@ -443,10 +454,14 @@
             profil: "{{ route('profil') }}",
             riwayat: "{{ route('lamaran.riwayat') }}",
             sandi: "{{ route('sandi') }}",
+            trackUpdate: "{{ route('applicant.track.update') }}",
             login: "{{ route('login') }}",
             register: "{{ route('register') }}"
         };
     </script>
+    <form id="ewfLogoutForm" method="POST" action="{{ route('logout') }}" class="hidden">
+        @csrf
+    </form>
     <script defer src="{{ asset('js/career-mock.js') }}"></script>
     <script defer src="{{ asset('js/career-auth-bridge.js') }}"></script>
     <script defer src="{{ asset('js/career-ui.js') }}"></script>

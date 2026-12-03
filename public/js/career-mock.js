@@ -41,6 +41,10 @@
         if (email) {
             return String(email).trim().toLowerCase();
         }
+        var authUser = global.EWF_CAREER_AUTH_USER;
+        if (authUser && authUser.email) {
+            return String(authUser.email).trim().toLowerCase();
+        }
         var current = readStore('session', null);
         return current && current.email ? String(current.email).trim().toLowerCase() : null;
     }

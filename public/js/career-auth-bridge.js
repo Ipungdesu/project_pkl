@@ -2,9 +2,6 @@
  * ============================================================================
  * AUTH BRIDGE - PENGHUBUNG STATUS LOGIN UNTUK HALAMAN KARIR & NAVBAR
  * ============================================================================
- * SAAT MERGE: ganti isi bridge ini dengan data auth asli (mis. @auth + data
- * user Laravel). Jangan ubah halaman lain.
- *
  * Semua halaman karir dan komponen navbar HANYA memakai modul ini untuk
  * mengetahui apakah pelamar sedang masuk, mengambil data profil ringkas,
  * dan melakukan keluar (logout).
@@ -17,6 +14,15 @@
         return global.EwfCareerMock || null;
     }
 
+    function getAuthUser() {
+        return global.EWF_CAREER_AUTH_USER || null;
+    }
+
+    function getMockSession() {
+        var mock = getMock();
+        return mock ? mock.session.get() : null;
+    }
+
     function computeInitials(nama, email) {
         var source = (nama || email || 'P').trim();
         var parts = source.split(/\s+/).filter(Boolean);
@@ -27,12 +33,19 @@
     }
 
     function allowedType() {
-        var mock = getMock();
-        if (!mock || !mock.session.get()) {
-            return null;
+        var user = getAuthUser();
+        if (user) {
+            if (user.role === 'magang') {
+                return 'magang';
+            }
+
+            return user.role === 'karyawan' ? 'kerja' : null;
         }
 
-        var profile = mock.profile.get() || {};
+        var mock = getMock();
+        var session = getMockSession();
+        var profile = mock && session ? mock.profile.get(session.email) || {} : {};
+
         return profile.track === 'magang' || profile.track === 'kerja'
             ? profile.track
             : null;
@@ -41,24 +54,30 @@
     var EwfCareerAuthBridge = {
         /**
          * Mengembalikan true jika pengguna saat ini berstatus login.
-         * SAAT MERGE: ganti isi bridge ini dengan data auth asli (mis. @auth + data user Laravel). Jangan ubah halaman lain.
          */
         isLoggedIn: function () {
-            var mock = getMock();
-            return !!(mock && mock.session.get());
+            return !!getAuthUser() || !!getMockSession();
         },
 
         /**
          * Mengembalikan objek user { nama, email, foto, inisial } atau null jika belum login.
-         * SAAT MERGE: ganti isi bridge ini dengan data auth asli (mis. @auth + data user Laravel). Jangan ubah halaman lain.
          */
         user: function () {
-            var mock = getMock();
-            if (!mock) {
-                return null;
+            var user = getAuthUser();
+            if (user) {
+                var name = user.nama || user.email.split('@')[0];
+
+                return {
+                    nama: name,
+                    email: user.email,
+                    foto: user.foto || null,
+                    inisial: computeInitials(name, user.email)
+                };
             }
-            var session = mock.session.get();
-            if (!session) {
+
+            var mock = getMock();
+            var session = getMockSession();
+            if (!mock || !session) {
                 return null;
             }
             var profile = mock.profile.get(session.email) || {};
@@ -77,16 +96,25 @@
 
         /**
          * Menghapus sesi pengguna aktif dan mengarahkan kembali ke beranda.
-         * SAAT MERGE: ganti isi bridge ini dengan data auth asli (mis. @auth + data user Laravel). Jangan ubah halaman lain.
          */
-        logout: function (redirectUrl) {
+        logout: function () {
+            if (getAuthUser()) {
+                var logoutForm = global.document.getElementById('ewfLogoutForm');
+                if (!logoutForm) {
+                    throw new Error('Form logout Laravel tidak tersedia.');
+                }
+
+                logoutForm.submit();
+
+                return;
+            }
+
             var mock = getMock();
-            if (mock) {
-                mock.session.clear();
+            if (!mock) {
+                throw new Error('Sesi karir tidak tersedia.');
             }
-            if (redirectUrl) {
-                global.location.href = redirectUrl;
-            }
+            mock.session.clear();
+            global.location.href = (global.EWF_CAREER_URLS || {}).beranda || '/';
         }
     };
 

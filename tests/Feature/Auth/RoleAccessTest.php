@@ -33,6 +33,19 @@ class RoleAccessTest extends PostgresFeatureTestCase
         }
     }
 
+    public function test_user_without_a_role_cannot_access_applicant_dashboards(): void
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['role' => null, 'status' => 'active'])->save();
+
+        $this->actingAs($user)
+            ->get(route('magang.dashboard'))
+            ->assertForbidden();
+
+        $this->get(route('karyawan.dashboard'))
+            ->assertForbidden();
+    }
+
     public function test_dashboard_pages_include_logout_and_security_headers(): void
     {
         $operator = User::factory()->create();

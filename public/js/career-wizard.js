@@ -190,7 +190,7 @@
             '  </div>' +
             '  <div class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-gray-100">' +
             '    <p class="text-xs text-gray-500">Data draft yang sudah Anda isi sebelumnya akan tetap tersimpan jika Anda mengganti jalur.</p>' +
-            '    <button type="button" id="ewfBtnPilihAkun" class="' + ui.buttonClass('primary') + ' w-full sm:w-auto" ' + (selected ? '' : 'disabled') + '>Pilih Akun &rarr;</button>' +
+            '    <button type="button" id="ewfBtnPilihAkun" class="' + ui.buttonClass('primary') + ' w-full sm:w-auto" ' + (selected ? '' : 'disabled') + '>Pilih Jalur &amp; Lanjutkan &rarr;</button>' +
             '  </div>' +
             '</div>';
 
@@ -220,11 +220,48 @@
             if (currentStep >= newKeys.length) {
                 currentStep = 0;
             }
-            mock.profile.saveDraft({
+            var savedProfile = mock.profile.saveDraft({
                 track: selected,
                 step: currentStep
             });
-            global.location.href = urls.profilLengkapi || '/profil/lengkapi';
+            if (!savedProfile) {
+                ui.toast('Pilihan jalur belum tersimpan. Silakan coba kembali.');
+                return;
+            }
+
+            var csrfMeta = doc.querySelector('meta[name="csrf-token"]');
+            if (!csrfMeta || !urls.trackUpdate) {
+                ui.toast('Fitur penyimpanan jalur belum tersedia. Muat ulang halaman dan coba kembali.');
+                return;
+            }
+
+            btn.disabled = true;
+            fetch(urls.trackUpdate, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfMeta.content
+                },
+                body: JSON.stringify({ track: selected })
+            }).then(function (response) {
+                if (response.ok) {
+                    global.location.href = urls.profilLengkapi || '/profil/lengkapi';
+                    return;
+                }
+
+                return response.json().then(function (data) {
+                    var validationMessage = data.errors && data.errors.track && data.errors.track[0];
+                    throw new Error(validationMessage || data.message || 'Pilihan jalur tidak dapat disimpan.');
+                }, function () {
+                    throw new Error('Pilihan jalur tidak dapat disimpan. Silakan coba kembali.');
+                });
+            }).catch(function (error) {
+                btn.disabled = false;
+                console.error('Career track update failed.', error);
+                ui.toast(error.message || 'Pilihan jalur tidak dapat disimpan. Silakan coba kembali.');
+            });
         });
     }
 
