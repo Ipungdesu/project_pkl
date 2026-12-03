@@ -11,6 +11,26 @@ use Tests\Feature\Models\PostgresFeatureTestCase;
 
 class AdminPanelTest extends PostgresFeatureTestCase
 {
+    public function test_admin_and_operator_can_open_applications_index_after_login(): void
+    {
+        config(['otp.login_enabled' => false, 'otp.login_roles' => []]);
+
+        foreach (['admin', 'operator'] as $index => $role) {
+            $user = User::factory()->create([
+                'email' => "application-index-{$role}-{$index}@example.test",
+            ]);
+            $user->forceFill(['role' => $role, 'status' => 'active'])->save();
+
+            $this->post(route('login'), [
+                'email' => $user->email,
+                'password' => 'password',
+            ])->assertRedirect(route($role.'.dashboard'));
+
+            $this->get(route('admin.applications.index'))->assertOk();
+            $this->post(route('logout'));
+        }
+    }
+
     public function test_admin_routes_are_forbidden_for_magangs_and_karyawans_but_allowed_for_admin_and_operator(): void
     {
         $admin = $this->userWithRole('admin');

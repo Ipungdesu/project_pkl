@@ -4,12 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuthActivityLogger;
+use App\Services\OtpDeliveryService;
+use App\Services\OtpService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
@@ -20,34 +21,50 @@ class RegisteredUserController extends Controller
         return view('auth.register');
     }
 
-    public function store(Request $request): RedirectResponse
-    {
+    public function store(
+        Request $request,
+        OtpService $otpService,
+        OtpDeliveryService $deliveryService,
+        AuthActivityLogger $activityLogger,
+    ): RedirectResponse {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', Rule::in(['magang', 'karyawan'])],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
         $user = DB::transaction(function () use ($validated): User {
-            $user = User::create([
+            $user = (new User)->forceFill([
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
-            ]);
-            $user->forceFill([
-                'role' => $validated['role'],
+                'role' => null,
                 'status' => 'active',
-            ])->save();
+            ]);
+            $user->save();
             $user->profile()->create(['full_name' => $validated['name']]);
 
             return $user;
         });
 
         event(new Registered($user));
-        Auth::login($user);
-        $request->session()->regenerate();
 
-        return redirect()->route($user->isMagang() ? 'magang.dashboard' : 'karyawan.dashboard');
+        $request->session()->regenerate();
+        $request->session()->put('email_verification_user_id', $user->getKey());
+
+        $code = $otpService->issue($user, 'email_verify');
+
+        if ($deliveryService->send($user, $code, 'email_verify')) {
+            $activityLogger->record($user, 'auth', 'otp_sent', $request->ip(), [
+                'purpose' => 'email_verify',
+            ]);
+        } else {
+            $request->session()->flash(
+                'otp_delivery_error',
+                'Email verifikasi belum dapat dikirim. Silakan coba lagi nanti.',
+            );
+        }
+
+        return redirect()->route('verifikasi');
     }
 }
