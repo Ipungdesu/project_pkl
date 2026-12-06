@@ -18,6 +18,7 @@ use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\Auth\PasswordOtpController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\KarirController;
 use App\Http\Controllers\Operator\AuditTrailController;
 use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
 use App\Http\Controllers\Operator\UserController;
@@ -44,9 +45,7 @@ Route::get('/tentang', function () {
 })->name('tentang');
 
 // Rute untuk Halaman Peluang Karir
-Route::get('/peluang-karir', function () {
-    return view('karir');
-})->name('karir');
+Route::get('/peluang-karir', [KarirController::class, 'index'])->name('karir');
 
 // Rute Fitur Otentikasi & Akun Demo
 Route::controller(AuthController::class)->group(function () {
