@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\InternPlacement;
 use App\Models\IssuedDocument;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use Throwable;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CertificateController extends Controller
 {
@@ -17,195 +21,366 @@ class CertificateController extends Controller
      */
     public function index(Request $request): View
     {
-        $statusTab = $request->input('tab', 'semua');
-        $search = $request->input('search');
+        $this->authorizePanel($request->user());
 
-        $metrics = [
-            'total_terbit' => 248,
-            'terbit_month' => '+24 Bln Ini',
-            'siap_terbit' => 36,
-            'sedang_berjalan' => 142,
-            'kelulusan_rate' => '94.8%',
-            'ip_avg' => 'IP: 3.82',
+        $filters = $request->validate([
+            'tab' => ['nullable', 'in:semua,siap,terbit,revoked'],
+            'search' => ['nullable', 'string', 'max:255'],
+            'duration' => ['nullable', 'in:all,3,6'],
+        ]);
+
+        $statusTab = $filters['tab'] ?? 'semua';
+        $search = trim((string) ($filters['search'] ?? ''));
+        $duration = $filters['duration'] ?? 'all';
+
+        $baseQuery = IssuedDocument::query()->where('type', 'sertifikat');
+
+        $counts = [
+            'semua' => (clone $baseQuery)->count(),
+            'siap' => (clone $baseQuery)->where('status', 'requested')->count(),
+            'terbit' => (clone $baseQuery)->where('status', 'issued')->count(),
+            'revoked' => (clone $baseQuery)->where('status', 'revoked')->count(),
         ];
 
-        $certificates = collect();
-        $isUsingFallback = false;
+        $totalPlacements = InternPlacement::query()->count();
+        $activePlacements = InternPlacement::query()->where('status', 'active')->count();
+        $completedPlacements = InternPlacement::query()->where('status', 'completed')->count();
+        $issuedThisMonth = (clone $baseQuery)
+            ->where('status', 'issued')
+            ->whereBetween('issued_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->count();
 
-        try {
-            $query = IssuedDocument::query()
-                ->where('type', 'sertifikat')
-                ->with(['placement.application.applicant.profile', 'placement.application.applicant.internDetail']);
+        $metrics = [
+            'total_terbit' => $counts['terbit'],
+            'terbit_month' => '+'.$issuedThisMonth.' Bln Ini',
+            'siap_terbit' => $counts['siap'],
+            'sedang_berjalan' => $activePlacements,
+            'kelulusan_rate' => $totalPlacements > 0
+                ? number_format(($completedPlacements / $totalPlacements) * 100, 1).'%'
+                : '0.0%',
+            'total_placements' => $totalPlacements,
+        ];
 
-            if ($statusTab === 'siap') {
-                $query->where('status', 'requested');
-            } elseif ($statusTab === 'terbit') {
-                $query->where('status', 'issued');
-            }
+        $certificates = $this->filteredCertificatesQuery($statusTab, $search, $duration)
+            ->with([
+                'placement.application.applicant.profile',
+                'placement.application.applicant.internDetail',
+                'issuer:id,name',
+            ])
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
 
-            $docs = $query->latest('id')->take(10)->get();
-
-            if ($docs->isNotEmpty()) {
-                $certificates = $docs;
-                $metrics['total_terbit'] = IssuedDocument::where('type', 'sertifikat')->where('status', 'issued')->count() ?: $metrics['total_terbit'];
-                $metrics['siap_terbit'] = IssuedDocument::where('type', 'sertifikat')->where('status', 'requested')->count() ?: $metrics['siap_terbit'];
-            } else {
-                $isUsingFallback = true;
-            }
-        } catch (Throwable) {
-            $isUsingFallback = true;
-        }
-
-        if ($isUsingFallback) {
-            $certificates = collect([
-                (object) [
-                    'id' => 1,
-                    'placement_id' => 10,
-                    'name' => 'Dimas Aditya, S.E.',
-                    'nim' => 'NIM: 2006528910',
-                    'university' => 'Universitas Indonesia',
-                    'division' => 'Riset Pasar & Derivatif',
-                    'duration' => '6 Bulan',
-                    'progress' => '100%',
-                    'score' => 'A (94.0)',
-                    'score_label' => 'Sangat Baik',
-                    'mentor' => 'Mentor: Aris Munandar, S.E.',
-                    'cert_number' => 'Draft: EWF-CERT-0941',
-                    'status' => 'requested',
-                    'status_label' => 'Siap Terbit',
-                    'initials' => 'DA',
-                ],
-                (object) [
-                    'id' => 2,
-                    'placement_id' => 11,
-                    'name' => 'Nabila Syahrani',
-                    'nim' => 'NIM: 2401928472',
-                    'university' => 'Binus University',
-                    'division' => 'Financial Analysis & FX',
-                    'duration' => '6 Bulan',
-                    'progress' => '100%',
-                    'score' => 'A (96.5)',
-                    'score_label' => 'Cum Laude',
-                    'mentor' => 'Mentor: Hendra Gunawan, WPB',
-                    'cert_number' => 'Draft: EWF-CERT-0942',
-                    'status' => 'requested',
-                    'status_label' => 'Siap Terbit',
-                    'initials' => 'NS',
-                ],
-                (object) [
-                    'id' => 3,
-                    'placement_id' => 12,
-                    'name' => 'Fajar Ramadhan',
-                    'nim' => 'NIM: 0230019018',
-                    'university' => 'Univ. Trisakti',
-                    'division' => 'Akuntansi & Kliring Keuangan',
-                    'duration' => '3 Bulan',
-                    'progress' => '100%',
-                    'score' => 'A- (89.0)',
-                    'score_label' => 'Baik Sekali',
-                    'mentor' => 'Mentor: Siti Nurhaliza, M.Ak',
-                    'cert_number' => 'EWF-CERT/2024/0142',
-                    'status' => 'issued',
-                    'status_label' => 'Diterbitkan',
-                    'initials' => 'FR',
-                ],
-                (object) [
-                    'id' => 4,
-                    'placement_id' => 13,
-                    'name' => 'Jessica Tanuwidjaja',
-                    'nim' => 'NIM: 20/458291/HK/2290',
-                    'university' => 'Universitas Gadjah Mada',
-                    'division' => 'Legal Compliance & Bappebti',
-                    'duration' => 'Bulan 5/6',
-                    'progress' => '83%',
-                    'score' => 'B+ (86.0)',
-                    'score_label' => 'Sementara',
-                    'mentor' => 'Mentor: Dr. Wahyu Utomo, S.H.',
-                    'cert_number' => 'Belum Digenerasi',
-                    'status' => 'in_progress',
-                    'status_label' => 'Sedang Berjalan',
-                    'initials' => 'JT',
-                ],
-                (object) [
-                    'id' => 5,
-                    'placement_id' => 14,
-                    'name' => 'Kevin Sanjaya',
-                    'nim' => 'NIM: 18220045',
-                    'university' => 'Institut Teknologi Bandung',
-                    'division' => 'Algorithmic Trading & IT Ops',
-                    'duration' => '6 Bulan',
-                    'progress' => '100%',
-                    'score' => 'A (95.0)',
-                    'score_label' => 'WPB Rec',
-                    'mentor' => 'Mentor: Budi Hartono, M.T.',
-                    'cert_number' => 'Draft: EWF-CERT-0943',
-                    'status' => 'requested',
-                    'status_label' => 'Siap Terbit',
-                    'initials' => 'KS',
-                ],
-                (object) [
-                    'id' => 6,
-                    'placement_id' => 15,
-                    'name' => 'Amanda Putri',
-                    'nim' => 'NIM: 6052001192',
-                    'university' => 'Univ. Katolik Parahyangan',
-                    'division' => 'Ekonomi & Riset Komoditi Emas',
-                    'duration' => '3 Bulan',
-                    'progress' => '100%',
-                    'score' => 'A (91.5)',
-                    'score_label' => 'Sangat Memuaskan',
-                    'mentor' => 'Mentor: Aris Munandar, S.E.',
-                    'cert_number' => 'EWF-CERT/2024/0138',
-                    'status' => 'issued',
-                    'status_label' => 'Diterbitkan',
-                    'initials' => 'AP',
-                ],
-            ]);
-        }
+        $availablePlacements = InternPlacement::query()
+            ->with([
+                'application.applicant.profile',
+                'application.applicant.internDetail',
+            ])
+            ->whereIn('status', ['active', 'completed'])
+            ->whereDoesntHave('issuedDocuments', function (Builder $query): void {
+                $query->where('type', 'sertifikat')
+                    ->whereIn('status', ['requested', 'issued']);
+            })
+            ->latest('id')
+            ->get();
 
         return view('admin.sertifikat', [
             'metrics' => $metrics,
+            'counts' => $counts,
             'certificates' => $certificates,
+            'availablePlacements' => $availablePlacements,
             'statusTab' => $statusTab,
             'search' => $search,
-            'isUsingFallback' => $isUsingFallback,
+            'duration' => $duration,
         ]);
+    }
+
+    /**
+     * Buat pengajuan / draft sertifikat baru dari data penempatan magang.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $this->authorizePanel($request->user());
+
+        $validated = $request->validate([
+            'placement_id' => ['required', 'integer', 'exists:intern_placements,id'],
+            'issue_now' => ['nullable', 'boolean'],
+        ]);
+
+        $placement = InternPlacement::query()->findOrFail($validated['placement_id']);
+
+        $alreadyExists = IssuedDocument::query()
+            ->where('placement_id', $placement->getKey())
+            ->where('type', 'sertifikat')
+            ->whereIn('status', ['requested', 'issued'])
+            ->exists();
+
+        if ($alreadyExists) {
+            return back()->with('error', 'Peserta magang ini sudah memiliki sertifikat aktif atau sedang menunggu penerbitan.');
+        }
+
+        $issueNow = $request->boolean('issue_now');
+
+        $doc = DB::transaction(function () use ($request, $placement, $issueNow): IssuedDocument {
+            $doc = IssuedDocument::create([
+                'placement_id' => $placement->getKey(),
+                'issued_by' => $issueNow ? $request->user()?->getKey() : null,
+                'type' => 'sertifikat',
+                'status' => $issueNow ? 'issued' : 'requested',
+                'requested_at' => now(),
+                'issued_at' => $issueNow ? now() : null,
+            ]);
+
+            if ($issueNow) {
+                $docNumber = $this->generateCertificateNumber($doc->id);
+                $doc->forceFill(['doc_number' => $docNumber])->save();
+            }
+
+            ActivityLog::create([
+                'user_id' => $request->user()?->getKey(),
+                'category' => 'compliance',
+                'action' => $issueNow ? 'certificate_issued' : 'certificate_requested',
+                'entity_type' => 'issued_documents',
+                'entity_id' => $doc->getKey(),
+                'ip_address' => $request->ip(),
+                'metadata' => [
+                    'placement_id' => $placement->getKey(),
+                    'doc_number' => $doc->doc_number,
+                ],
+            ]);
+
+            return $doc;
+        });
+
+        $message = $issueNow
+            ? "Sertifikat resmi {$doc->doc_number} berhasil dibuat dan diterbitkan."
+            : 'Draft sertifikat berhasil ditambahkan ke daftar Siap Diterbitkan.';
+
+        return redirect()->route('admin.sertifikat.index')->with('success', $message);
     }
 
     /**
      * Terbitkan sertifikat digital resmi untuk peserta magang.
      */
-    public function issue(Request $request, int $id): RedirectResponse
+    public function issue(Request $request, IssuedDocument $issuedDocument): RedirectResponse
     {
-        try {
-            $doc = IssuedDocument::find($id);
-            if ($doc) {
-                $docNumber = 'EWF-CERT/'.date('Y').'/'.str_pad((string) $doc->id, 4, '0', STR_PAD_LEFT);
-                $doc->update([
+        $this->authorizePanel($request->user());
+        abort_if($issuedDocument->type !== 'sertifikat', 404);
+
+        if ($issuedDocument->status === 'issued') {
+            return back()->with('error', 'Sertifikat ini sudah diterbitkan sebelumnya.');
+        }
+
+        if ($issuedDocument->status === 'revoked') {
+            return back()->with('error', 'Sertifikat yang sudah dicabut tidak dapat diterbitkan ulang.');
+        }
+
+        $docNumber = DB::transaction(function () use ($request, $issuedDocument): string {
+            $locked = IssuedDocument::query()->lockForUpdate()->findOrFail($issuedDocument->getKey());
+            $docNumber = $locked->doc_number ?: $this->generateCertificateNumber($locked->id);
+
+            $locked->forceFill([
+                'status' => 'issued',
+                'doc_number' => $docNumber,
+                'issued_by' => $request->user()?->getKey(),
+                'issued_at' => now(),
+            ])->save();
+
+            ActivityLog::create([
+                'user_id' => $request->user()?->getKey(),
+                'category' => 'compliance',
+                'action' => 'certificate_issued',
+                'entity_type' => 'issued_documents',
+                'entity_id' => $locked->getKey(),
+                'ip_address' => $request->ip(),
+                'metadata' => ['doc_number' => $docNumber],
+            ]);
+
+            return $docNumber;
+        });
+
+        return back()->with('success', "Sertifikat resmi {$docNumber} berhasil diterbitkan.");
+    }
+
+    /**
+     * Terbitkan seluruh sertifikat berstatus Siap Terbit secara bersamaan.
+     */
+    public function issueAll(Request $request): RedirectResponse
+    {
+        $this->authorizePanel($request->user());
+
+        $issuedCount = DB::transaction(function () use ($request): int {
+            $pendingDocs = IssuedDocument::query()
+                ->where('type', 'sertifikat')
+                ->where('status', 'requested')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($pendingDocs as $doc) {
+                $docNumber = $doc->doc_number ?: $this->generateCertificateNumber($doc->id);
+
+                $doc->forceFill([
                     'status' => 'issued',
                     'doc_number' => $docNumber,
                     'issued_by' => $request->user()?->getKey(),
                     'issued_at' => now(),
+                ])->save();
+
+                ActivityLog::create([
+                    'user_id' => $request->user()?->getKey(),
+                    'category' => 'compliance',
+                    'action' => 'certificate_issued',
+                    'entity_type' => 'issued_documents',
+                    'entity_id' => $doc->getKey(),
+                    'ip_address' => $request->ip(),
+                    'metadata' => ['doc_number' => $docNumber, 'batch' => true],
                 ]);
-
-                try {
-                    ActivityLog::create([
-                        'user_id' => $request->user()?->getKey(),
-                        'category' => 'compliance',
-                        'action' => 'certificate_issued',
-                        'entity_type' => 'issued_documents',
-                        'entity_id' => $doc->id,
-                        'ip_address' => $request->ip(),
-                        'details' => ['doc_number' => $docNumber],
-                    ]);
-                } catch (Throwable) {
-                }
-
-                return back()->with('status', "Sertifikat resmi {$docNumber} berhasil diterbitkan.");
             }
-        } catch (Throwable) {
+
+            return $pendingDocs->count();
+        });
+
+        if ($issuedCount === 0) {
+            return back()->with('error', 'Tidak ada sertifikat berstatus Siap Terbit untuk diterbitkan.');
         }
 
-        return back()->with('status', 'Sertifikat resmi EWF-CERT-'.rand(1000, 9999).' berhasil diterbitkan.');
+        return back()->with('success', "{$issuedCount} sertifikat resmi berhasil diterbitkan.");
+    }
+
+    /**
+     * Tampilkan halaman cetak / simpan PDF e-sertifikat resmi.
+     */
+    public function print(Request $request, IssuedDocument $issuedDocument): View
+    {
+        $this->authorizePanel($request->user());
+        abort_if($issuedDocument->type !== 'sertifikat', 404);
+
+        $issuedDocument->load([
+            'placement.application.applicant.profile',
+            'placement.application.applicant.internDetail',
+            'issuer:id,name',
+        ]);
+
+        return view('admin.sertifikat-print', [
+            'certificate' => $issuedDocument,
+        ]);
+    }
+
+    /**
+     * Ekspor rekap data sertifikat ke format CSV (kompatibel Excel).
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorizePanel($request->user());
+
+        $statusTab = (string) $request->input('tab', 'semua');
+        $search = trim((string) $request->input('search', ''));
+        $duration = (string) $request->input('duration', 'all');
+
+        $rows = $this->filteredCertificatesQuery($statusTab, $search, $duration)
+            ->with([
+                'placement.application.applicant.profile',
+                'placement.application.applicant.internDetail',
+                'issuer:id,name',
+            ])
+            ->latest('id')
+            ->get();
+
+        $filename = 'rekap-sertifikat-magang-'.now()->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'No. Sertifikat',
+                'Nama Peserta',
+                'NIM',
+                'Universitas',
+                'Divisi',
+                'Mentor',
+                'Tanggal Mulai',
+                'Tanggal Selesai',
+                'Status',
+                'Tanggal Terbit',
+                'Diterbitkan Oleh',
+            ]);
+
+            foreach ($rows as $doc) {
+                $applicant = $doc->placement?->application?->applicant;
+                $profile = $applicant?->profile;
+                $internDetail = $applicant?->internDetail;
+
+                fputcsv($handle, [
+                    $doc->doc_number ?? 'Draft #'.$doc->id,
+                    $profile?->full_name ?? $applicant?->name ?? 'Peserta Magang',
+                    $internDetail?->student_id_number ?? '-',
+                    $internDetail?->university ?? '-',
+                    $doc->placement?->division ?? '-',
+                    $doc->placement?->mentor_name ?? '-',
+                    $doc->placement?->start_date?->format('Y-m-d') ?? '-',
+                    $doc->placement?->end_date?->format('Y-m-d') ?? '-',
+                    $doc->status,
+                    $doc->issued_at?->format('Y-m-d H:i') ?? '-',
+                    $doc->issuer?->name ?? '-',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    private function filteredCertificatesQuery(string $statusTab, string $search, string $duration): Builder
+    {
+        return IssuedDocument::query()
+            ->where('type', 'sertifikat')
+            ->when($statusTab === 'siap', fn (Builder $query) => $query->where('status', 'requested'))
+            ->when($statusTab === 'terbit', fn (Builder $query) => $query->where('status', 'issued'))
+            ->when($statusTab === 'revoked', fn (Builder $query) => $query->where('status', 'revoked'))
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $subQuery) use ($search): void {
+                    $subQuery->where('doc_number', 'ilike', "%{$search}%")
+                        ->orWhereHas('placement', function (Builder $placementQuery) use ($search): void {
+                            $placementQuery->where('division', 'ilike', "%{$search}%")
+                                ->orWhere('mentor_name', 'ilike', "%{$search}%")
+                                ->orWhereHas('application.applicant', function (Builder $applicantQuery) use ($search): void {
+                                    $applicantQuery->where('name', 'ilike', "%{$search}%")
+                                        ->orWhere('email', 'ilike', "%{$search}%")
+                                        ->orWhereHas('profile', fn (Builder $profileQuery) => $profileQuery->where('full_name', 'ilike', "%{$search}%"))
+                                        ->orWhereHas('internDetail', fn (Builder $detailQuery) => $detailQuery
+                                            ->where('student_id_number', 'ilike', "%{$search}%")
+                                            ->orWhere('university', 'ilike', "%{$search}%"));
+                                });
+                        });
+                });
+            })
+            ->when(in_array($duration, ['3', '6'], true), function (Builder $query) use ($duration): void {
+                $months = (int) $duration;
+                $query->whereHas('placement', function (Builder $placementQuery) use ($months): void {
+                    $placementQuery->whereNotNull('start_date')
+                        ->whereNotNull('end_date');
+
+                    if ($months === 3) {
+                        $placementQuery->whereRaw('(end_date - start_date) <= 120');
+                    } else {
+                        $placementQuery->whereRaw('(end_date - start_date) > 120');
+                    }
+                });
+            });
+    }
+
+    private function generateCertificateNumber(int $id): string
+    {
+        return 'EWF-CERT/'.date('Y').'/'.str_pad((string) $id, 4, '0', STR_PAD_LEFT);
+    }
+
+    private function authorizePanel(?User $user): void
+    {
+        abort_unless($user && ($user->isAdmin() || $user->isOperator()), 403);
     }
 }

@@ -207,8 +207,13 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
 
         // 4. Sertifikat
         Route::get('/sertifikat', [CertificateController::class, 'index'])->name('sertifikat.index');
-        Route::post('/sertifikat/{id}/terbitkan', [CertificateController::class, 'issue'])
+        Route::post('/sertifikat', [CertificateController::class, 'store'])->name('sertifikat.store');
+        Route::get('/sertifikat/export', [CertificateController::class, 'export'])->name('sertifikat.export');
+        Route::post('/sertifikat/terbitkan-semua', [CertificateController::class, 'issueAll'])->name('sertifikat.issue-all');
+        Route::post('/sertifikat/{issuedDocument}/terbitkan', [CertificateController::class, 'issue'])
             ->name('sertifikat.issue');
+        Route::get('/sertifikat/{issuedDocument}/cetak', [CertificateController::class, 'print'])
+            ->name('sertifikat.print');
 
         // 5. Pengaturan Akun & Profil
         Route::get('/pengaturan', [SettingController::class, 'index'])->name('pengaturan.index');
