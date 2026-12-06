@@ -57,3 +57,18 @@ flowchart TD
 - Kesamaan waktu respons reset password tidak dapat dijamin absolut karena perbedaan query, beban, dan jaringan; pesan dan redirect tetap generik.
 - Logout seluruh sesi setelah reset password bergantung pada konfigurasi session store aplikasi; sesi database/shared store dapat dikelola terpusat, sedangkan sesi client-side atau store lokal tidak dapat dicabut lintas perangkat secara andal tanpa mekanisme tambahan.
 - Jika layanan email bermasalah saat fitur ini diaktifkan, set `OTP_LOGIN_ENABLED=false` melalui konfigurasi deployment. Login OTP tetap dapat diaktifkan kembali setelah email pulih.
+
+## Setup email (Brevo)
+
+1. Daftarkan sender dan pastikan statusnya sudah terverifikasi di Brevo.
+2. Buka **Settings > SMTP & API > SMTP** untuk mengambil login SMTP, lalu buat SMTP key. Gunakan login SMTP sebagai `MAIL_USERNAME` dan SMTP key sebagai `MAIL_PASSWORD` (bukan API key).
+3. Isi `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, dan `MAIL_FROM_ADDRESS` di `.env`. Gunakan host `smtp-relay.brevo.com` dan port `587`; `MAIL_FROM_ADDRESS` harus sama dengan sender yang diverifikasi. Jangan menaruh kredensial dalam dokumentasi atau commit `.env`.
+4. Jalankan `php artisan config:clear`, lalu uji dengan `php artisan mail:check alamat-penerima`. Periksa hasil pengiriman di **Transactional > Logs** pada Brevo.
+
+Troubleshooting:
+
+- **535:** pastikan login SMTP dan SMTP key benar; jangan gunakan API key.
+- **Timeout:** koneksi keluar pada port 587 mungkin diblokir jaringan atau hosting.
+- **Email masuk spam:** hindari sender dari alamat Gmail/Yahoo gratis; gunakan sender domain yang sudah diverifikasi.
+
+Jangan commit `.env`. Bagikan kredensial kepada rekan hanya melalui jalur privat yang disetujui, bukan repository, issue, atau chat publik.

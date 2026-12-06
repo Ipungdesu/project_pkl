@@ -56,3 +56,7 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Email OTP
+
+Panduan konfigurasi SMTP untuk email OTP tersedia di [Setup email (Brevo)](docs/otp-security-design.md#setup-email-brevo).
