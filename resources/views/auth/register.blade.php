@@ -8,7 +8,7 @@
     <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider text-orange-600 mb-0.5">Buat Akun</span>
     <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mb-1">Daftar Akun</h1>
     <p class="text-xs text-gray-500 mb-2 leading-snug">
-        Buat akun magang atau karyawan untuk melanjutkan.
+        Buat akun terlebih dahulu, lalu lengkapi profil dan pilih jalur karir Anda.
     </p>
 
     <!-- Form Registrasi -->
@@ -28,16 +28,6 @@
                 <span class="err">@error('email'){{ $message }}@enderror</span>
             </label>
         </div>
-
-        <label class="f @error('role') bad @enderror">
-            <b>Jenis Akun <em>*</em></b>
-            <select name="role" class="w-full h-[2.45rem] rounded-[0.65rem] border border-gray-300 bg-white px-3 text-xs font-medium text-gray-800 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100 @error('role') border-rose-400 bg-rose-50 @enderror">
-                <option value="">Pilih jenis akun</option>
-                <option value="magang" @selected(old('role') === 'magang')>Magang</option>
-                <option value="karyawan" @selected(old('role') === 'karyawan')>Karyawan</option>
-            </select>
-            <span class="err">@error('role'){{ $message }}@enderror</span>
-        </label>
 
         <!-- Dynamic Password Box (Password, Meter, Rules, Confirm Password) -->
         <div class="pw" data-n="password"></div>

@@ -29,6 +29,7 @@
     }
 
     var toastTimer = null;
+    var modalReturnFocus = null;
 
     var EwfCareerUI = {
         /**
@@ -72,7 +73,7 @@
         /**
          * Menutup modal aktif (jika ada dan diperbolehkan).
          */
-        closeModal: function (force) {
+        closeModal: function (force, restoreFocus) {
             var existing = doc.getElementById('ewfCareerModalOverlay');
             if (existing) {
                 if (!force && existing.getAttribute('data-ewf-locked') === 'true') {
@@ -81,6 +82,10 @@
                 existing.remove();
             }
             doc.body.classList.remove('overflow-hidden');
+            if (restoreFocus !== false && modalReturnFocus && modalReturnFocus.isConnected) {
+                modalReturnFocus.focus();
+            }
+            modalReturnFocus = null;
         },
 
         /**
@@ -90,7 +95,9 @@
         modal: function (opts) {
             opts = opts || {};
             var closable = opts.closable !== false;
-            EwfCareerUI.closeModal(true);
+            var returnFocus = opts.returnFocusTo || doc.activeElement;
+            EwfCareerUI.closeModal(true, false);
+            modalReturnFocus = returnFocus && returnFocus !== doc.body ? returnFocus : null;
 
             var overlay = doc.createElement('div');
             overlay.id = 'ewfCareerModalOverlay';
@@ -151,6 +158,26 @@
             overlay.addEventListener('mousedown', function (e) {
                 if (e.target === overlay && closable) {
                     EwfCareerUI.closeModal();
+                }
+            });
+            overlay.addEventListener('keydown', function (e) {
+                if (e.key !== 'Tab') {
+                    return;
+                }
+
+                var focusable = overlay.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+                if (!focusable.length) {
+                    return;
+                }
+
+                var first = focusable[0];
+                var last = focusable[focusable.length - 1];
+                if (e.shiftKey && doc.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && doc.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
                 }
             });
 
@@ -217,12 +244,11 @@
             if (!bridge || !mock || !bridge.isLoggedIn()) return;
 
             var path = (global.location && global.location.pathname) || '';
-            if (path.indexOf('/pilih-jalur') === 0 || path.indexOf('/profil/lengkapi') === 0) {
+            if (path.indexOf('/pilih-jalur') === 0 || path.indexOf('/profil/lengkapi') === 0 || path.indexOf('/profil') === 0 || path.indexOf('/ubah-sandi') === 0 || path.indexOf('/lowongan/') === 0) {
                 return;
             }
 
-            var profile = mock.profile.get() || {};
-            if (!profile.selesai) {
+            if (!mock.profile.isComplete()) {
                 EwfCareerUI.promptCompleteProfile({ required: true });
             }
         },
@@ -306,6 +332,9 @@
             var bridge = getBridge();
             var urls = getUrls();
             if (!bridge) return;
+            var markNavbarReady = function () {
+                doc.documentElement.classList.remove('career-auth-pending');
+            };
 
             var loggedIn = bridge.isLoggedIn();
             var user = loggedIn ? bridge.user() : null;
@@ -326,6 +355,7 @@
                     mobileAuth.classList.add('hidden');
                     mobileAuth.innerHTML = '';
                 }
+                markNavbarReady();
                 return;
             }
 
@@ -377,6 +407,7 @@
                     '  <button type="button" data-ewf-logout class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">Log Out</button>' +
                     '</div>';
             }
+            markNavbarReady();
         },
 
         /**
@@ -392,14 +423,24 @@
             if (!bridge || !mock) return;
 
             var loggedIn = bridge.isLoggedIn();
+            var hasApplications = loggedIn && mock.applications.list().length > 0;
+            var hasLoa = loggedIn && mock.issuedDocuments && mock.issuedDocuments.hasLoa();
+            var demoActions = loggedIn && bridge.allowedType() === 'magang'
+                ? '<button type="button" data-demo-action="accept-magang" class="max-w-full whitespace-normal rounded-lg bg-emerald-700 px-2.5 py-1.5 text-left font-semibold transition hover:bg-emerald-600">Simulasikan: lamaran magang diterima (LoA terbit)</button>' +
+                  '<button type="button" data-demo-action="complete-magang" ' + (hasLoa ? '' : 'disabled') + ' class="max-w-full whitespace-normal rounded-lg bg-blue-700 px-2.5 py-1.5 text-left font-semibold transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">Simulasikan: magang selesai (sertifikat terbit)</button>'
+                : '';
             var panel = doc.createElement('div');
             panel.id = 'ewfDemoPanel';
-            panel.className = 'fixed left-4 bottom-4 z-[60] bg-slate-900/95 backdrop-blur-md text-white rounded-2xl px-3 py-2 flex flex-wrap items-center gap-2 text-xs shadow-xl border border-slate-700/80';
+            panel.className = 'fixed bottom-4 left-4 z-[90] flex max-h-[45vh] max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2 overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900/95 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md';
             panel.innerHTML =
                 '<span class="font-extrabold text-orange-400 tracking-wider px-1">DEMO</span>' +
                 (loggedIn
                     ? '<button type="button" data-demo-action="logout" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-semibold transition cursor-pointer">Log out</button>'
                     : '<button type="button" data-demo-action="login" class="px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 font-semibold transition cursor-pointer">Simulasikan login</button>') +
+                (hasApplications
+                    ? '<button type="button" data-demo-action="cycle-status" class="max-w-full whitespace-normal rounded-lg bg-violet-700 px-2.5 py-1.5 text-left font-semibold transition hover:bg-violet-600">Ubah status lamaran terakhir</button>'
+                    : '') +
+                demoActions +
                 '<button type="button" data-demo-action="reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-gray-200 font-semibold transition cursor-pointer">Reset data</button>';
 
             panel.addEventListener('click', function (e) {
@@ -412,6 +453,7 @@
                         email: 'pelamar@ewf-surabaya.id',
                         nama: 'Budi Santoso'
                     });
+                    global.dispatchEvent(new CustomEvent('ewf:career-mock-updated'));
                     EwfCareerUI.initNavbar();
                     EwfCareerUI.initDemoPanel();
                     EwfCareerUI.toast('Simulasi login aktif sebagai Budi Santoso.');
@@ -421,10 +463,53 @@
 
                 if (action === 'logout') {
                     bridge.logout();
+                    global.dispatchEvent(new CustomEvent('ewf:career-mock-updated'));
                     EwfCareerUI.closeModal(true);
                     EwfCareerUI.initNavbar();
                     EwfCareerUI.initDemoPanel();
                     EwfCareerUI.toast('Sesi simulasi telah keluar.');
+                    return;
+                }
+
+                if (action === 'accept-magang') {
+                    if (bridge.allowedType() !== 'magang') {
+                        return;
+                    }
+                    var acceptance = mock.issuedDocuments.simulateAcceptance();
+                    if (!acceptance.ok) {
+                        EwfCareerUI.toast(acceptance.reason === 'no_magang_application'
+                            ? 'Lamar satu lowongan Magang dulu.'
+                            : 'Lamaran belum dapat diperbarui.');
+                        return;
+                    }
+                    EwfCareerUI.initDemoPanel();
+                    EwfCareerUI.toast('Lamaran magang diterima. LoA demo diterbitkan.');
+                    return;
+                }
+
+                if (action === 'complete-magang') {
+                    if (bridge.allowedType() !== 'magang' || !hasLoa) {
+                        return;
+                    }
+                    var completion = mock.issuedDocuments.simulateCompletion();
+                    if (!completion.ok) {
+                        EwfCareerUI.toast('LoA harus tersedia sebelum simulasi penyelesaian magang.');
+                        return;
+                    }
+                    EwfCareerUI.initDemoPanel();
+                    EwfCareerUI.toast('Masa magang selesai. Sertifikat demo diterbitkan.');
+                    return;
+                }
+
+                if (action === 'cycle-status') {
+                    var updatedApplication = mock.applications.cycleLastStatus();
+                    if (!updatedApplication) {
+                        EwfCareerUI.toast('Belum ada lamaran untuk diperbarui.');
+                        return;
+                    }
+                    EwfCareerUI.initDemoPanel();
+                    var status = (global.EWF_APPLICATION_STATUSES || {})[updatedApplication.status];
+                    EwfCareerUI.toast('Status lamaran terakhir: ' + (status ? status.label : 'Tidak tersedia') + '.');
                     return;
                 }
 
@@ -468,9 +553,8 @@
         var logoutBtn = e.target.closest('[data-ewf-logout]');
         if (logoutBtn) {
             var bridge = getBridge();
-            var urls = getUrls();
             if (bridge) {
-                bridge.logout(urls.beranda || '/');
+                bridge.logout();
             }
         }
     });

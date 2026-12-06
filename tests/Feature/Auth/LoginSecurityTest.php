@@ -67,7 +67,7 @@ class LoginSecurityTest extends PostgresFeatureTestCase
         $this->post(route('login'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('magang.dashboard'));
+        ])->assertRedirect(route('beranda'));
 
         $user->refresh();
         $this->assertSame(0, (int) $user->failed_login_count);
@@ -83,15 +83,15 @@ class LoginSecurityTest extends PostgresFeatureTestCase
             ->value('ip_address'));
     }
 
-    public function test_login_redirects_each_role_to_its_dashboard(): void
+    public function test_login_redirects_each_role_to_its_expected_landing_page(): void
     {
         config(['otp.login_enabled' => false]);
 
         foreach ([
             'operator' => 'operator.dashboard',
             'admin' => 'admin.dashboard',
-            'magang' => 'magang.dashboard',
-            'karyawan' => 'karyawan.dashboard',
+            'magang' => 'beranda',
+            'karyawan' => 'beranda',
         ] as $index => $route) {
             $user = User::factory()->create(['email' => 'redirect-'.$index.'@example.test']);
             $user->forceFill(['role' => $index, 'status' => 'active'])->save();
@@ -103,6 +103,20 @@ class LoginSecurityTest extends PostgresFeatureTestCase
 
             $this->post(route('logout'));
         }
+    }
+
+    public function test_login_redirects_user_without_a_role_to_the_public_landing_page(): void
+    {
+        config(['otp.login_enabled' => false]);
+        $user = User::factory()->create(['email' => 'unassigned-role@example.test']);
+        $user->forceFill(['role' => null, 'status' => 'active'])->save();
+
+        $this->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('beranda'));
+
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_suspended_users_cannot_login_even_with_valid_credentials(): void
