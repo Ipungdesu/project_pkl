@@ -1,0 +1,54 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\MailCheck;
+use Illuminate\Support\Facades\Mail;
+use RuntimeException;
+use Tests\TestCase;
+
+class MailCheckCommandTest extends TestCase
+{
+    public function test_valid_address_receives_plain_text_email_and_output_shows_mailer_and_host(): void
+    {
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => 'smtp-relay.brevo.com',
+        ]);
+        Mail::fake();
+
+        $this->artisan('mail:check', ['to' => 'recipient@example.test'])
+            ->expectsOutput('Mailer: smtp')
+            ->expectsOutput('Host: smtp-relay.brevo.com')
+            ->doesntExpectOutputToContain('MAIL_USERNAME')
+            ->doesntExpectOutputToContain('MAIL_PASSWORD')
+            ->assertExitCode(0);
+
+        Mail::assertSent(MailCheck::class, 'recipient@example.test');
+        Mail::sent(MailCheck::class)->first()->assertSeeInText('Email uji dari aplikasi.');
+    }
+
+    public function test_invalid_address_is_rejected_without_sending_email(): void
+    {
+        Mail::fake();
+
+        $this->artisan('mail:check', ['to' => 'not-an-email'])
+            ->expectsOutput('Alamat email tujuan tidak valid.')
+            ->assertExitCode(1);
+
+        Mail::assertNothingSent();
+    }
+
+    public function test_transport_failure_does_not_expose_exception_details(): void
+    {
+        Mail::shouldReceive('to')
+            ->once()
+            ->with('recipient@example.test')
+            ->andThrow(new RuntimeException('Sensitive transport details'));
+
+        $this->artisan('mail:check', ['to' => 'recipient@example.test'])
+            ->expectsOutput('Email uji gagal dikirim. Detail disembunyikan untuk keamanan.')
+            ->doesntExpectOutputToContain('Sensitive transport details')
+            ->assertExitCode(1);
+    }
+}
