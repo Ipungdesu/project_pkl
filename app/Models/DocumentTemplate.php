@@ -20,4 +20,16 @@ class DocumentTemplate extends Model
     {
         return $this->hasMany(IssuedDocument::class, 'template_id');
     }
+
+    /**
+     * Decode konfigurasi template berbasis JSON (background, ttd, kota).
+     *
+     * @return array<string, mixed>
+     */
+    public function config(): array
+    {
+        $decoded = json_decode((string) $this->html_template, true);
+
+        return is_array($decoded) ? $decoded : [];
+    }
 }

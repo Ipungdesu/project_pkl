@@ -69,6 +69,15 @@
         : 'Periode Program Magang';
 
     $issuedDateText = ($certificate->issued_at ?? now())->locale('id')->translatedFormat('d F Y');
+
+    $templateConfig = $certificate->template?->config() ?? [];
+    $bgUrl = ! empty($templateConfig['background_path'])
+        ? \Illuminate\Support\Facades\Storage::disk('public')->url($templateConfig['background_path'])
+        : asset('assets/Template Sertifikat.jpeg');
+    $ttdUrl = ! empty($templateConfig['signature_path'])
+        ? \Illuminate\Support\Facades\Storage::disk('public')->url($templateConfig['signature_path'])
+        : asset('assets/ttd.png');
+    $city = $templateConfig['city'] ?? 'Surabaya';
 @endphp
 <body class="min-h-screen bg-slate-100 py-6 px-4 flex flex-col items-center justify-center gap-5">
     <!-- Toolbar Aksi (Disembunyikan saat cetak / simpan PDF) -->
@@ -78,6 +87,9 @@
             <span class="text-gray-300">|</span>
             <span class="text-xs font-semibold px-2.5 py-1 rounded-full {{ $certificate->status === 'issued' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
                 {{ $certificate->status === 'issued' ? 'Resmi Diterbitkan ('.$certificate->doc_number.')' : 'Pratinjau Draft' }}
+            </span>
+            <span class="text-xs text-gray-500">
+                Template: <strong class="text-gray-800">{{ $certificate->template?->name ?? 'Default EWF' }}</strong>
             </span>
         </div>
         <button onclick="window.print()" type="button" class="inline-flex items-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white px-5 py-2 text-sm font-semibold shadow-sm cursor-pointer border-0">
@@ -89,7 +101,7 @@
     <div class="cert-wrapper flex items-center justify-center w-full">
         <div class="cert-canvas rounded-xl shadow-2xl select-none">
             <!-- Gambar Template Dasar -->
-            <img src="{{ asset('assets/Template Sertifikat.jpeg') }}"
+            <img src="{{ $bgUrl }}"
                  alt="Template Sertifikat Magang PT Equityworld Futures"
                  class="absolute inset-0 w-full h-full object-cover pointer-events-none">
 
@@ -123,12 +135,12 @@
                  style="top: 73.6%;">
                 <span class="font-semibold text-[#0f172a]"
                       style="font-size: clamp(10px, 1.35vw, 16px);">
-                    Surabaya, {{ $issuedDateText }}
+                    {{ $city }}, {{ $issuedDateText }}
                 </span>
             </div>
 
             <!-- 4. Tanda Tangan Digital Mentor -->
-            <img src="{{ asset('assets/ttd.png') }}"
+            <img src="{{ $ttdUrl }}"
                  alt="Tanda Tangan Mentor"
                  class="absolute left-1/2 -translate-x-1/2 object-contain pointer-events-none"
                  style="top: 79.5%; height: 18%; mix-blend-mode: multiply;">

@@ -29,6 +29,10 @@
                         <span class="material-symbols-outlined text-[18px] text-stone">download</span>
                         <span>Unduh Rekap (CSV)</span>
                     </a>
+                    <button onclick="document.getElementById('templateModal').showModal()" class="inline-flex items-center gap-space-xs px-space-md h-11 rounded-lg bg-surface-container-lowest text-on-surface font-button-md text-button-md shadow-sm hover:bg-cream-light transition-all border border-gray-200 cursor-pointer" type="button">
+                        <span class="material-symbols-outlined text-[18px] text-link">style</span>
+                        <span>Kelola Template ({{ $templates->count() + 1 }})</span>
+                    </button>
                     <button onclick="document.getElementById('createCertificateModal').showModal()" class="inline-flex items-center gap-space-xs px-space-md h-11 rounded-lg bg-link text-canvas font-button-md text-button-md shadow-md shadow-link/20 hover:bg-primary-deep transition-all border-0 cursor-pointer" type="button">
                         <span class="material-symbols-outlined text-[18px]">add_circle</span>
                         <span>Buat Sertifikat Baru</span>
@@ -288,9 +292,14 @@
                                         </div>
                                     </td>
                                     <td class="py-space-md px-space-md">
-                                        <span class="font-code-md text-caption px-2 py-1 rounded bg-cream-deeper text-secondary font-medium">
-                                            {{ $cert->doc_number ?? 'Draft #'.$cert->id }}
-                                        </span>
+                                        <div class="flex flex-col gap-1">
+                                            <span class="font-code-md text-caption px-2 py-1 rounded bg-cream-deeper text-secondary font-medium w-fit">
+                                                {{ $cert->doc_number ?? 'Draft #'.$cert->id }}
+                                            </span>
+                                            <span class="font-caption text-[11px] text-stone">
+                                                Template: {{ $cert->template?->name ?? 'Default EWF' }}
+                                            </span>
+                                        </div>
                                     </td>
                                     <td class="py-space-md px-space-md">
                                         @if ($cert->status === 'issued')
@@ -419,6 +428,16 @@
                     </select>
                 </div>
 
+                <div>
+                    <label for="template_id" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1.5">Template Sertifikat</label>
+                    <select id="template_id" name="template_id" class="w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 focus:border-ewf-orange focus:outline-none">
+                        <option value="">Template Default EWF</option>
+                        @foreach ($activeTemplates as $tpl)
+                            <option value="{{ $tpl->id }}">{{ $tpl->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <label class="flex items-start gap-2.5 rounded-xl border border-gray-200 bg-gray-50 p-3.5 cursor-pointer">
                     <input type="checkbox" name="issue_now" value="1" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-ewf-orange focus:ring-ewf-orange">
                     <span class="text-sm text-gray-700">
@@ -440,5 +459,104 @@
             @endif
         </div>
     </form>
+</dialog>
+
+<!-- Modal Kelola Template Sertifikat -->
+<dialog id="templateModal" class="rounded-2xl border border-gray-200 bg-white p-0 shadow-2xl backdrop:bg-black/40 w-full max-w-2xl m-auto">
+    <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+        <div>
+            <h2 class="text-lg font-bold text-gray-900">Kelola Template Sertifikat</h2>
+            <p class="text-xs text-gray-500 mt-0.5">Unggah desain template sertifikat dan tanda tangan baru untuk digunakan saat membuat sertifikat.</p>
+        </div>
+        <button type="button" onclick="document.getElementById('templateModal').close()" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 border-0 bg-transparent cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+    </div>
+
+    <div class="p-6 flex flex-col gap-6 max-h-[75vh] overflow-y-auto">
+        <!-- Form Upload Template Baru -->
+        <form method="POST" action="{{ route('admin.sertifikat.templates.store') }}" enctype="multipart/form-data" class="rounded-xl border border-orange-100 bg-orange-50/40 p-4 flex flex-col gap-3.5">
+            @csrf
+            <h3 class="text-sm font-bold text-gray-900">Tambah Template Baru</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="tpl_name" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Nama Template *</label>
+                    <input id="tpl_name" name="name" type="text" required placeholder="Contoh: Sertifikat Magang 2027" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-ewf-orange focus:outline-none">
+                </div>
+                <div>
+                    <label for="tpl_city" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Kota Terbit</label>
+                    <input id="tpl_city" name="city" type="text" value="Surabaya" placeholder="Surabaya" class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-ewf-orange focus:outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="tpl_bg" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Gambar Background (JPG/PNG) *</label>
+                    <input id="tpl_bg" name="background_image" type="file" accept="image/jpeg,image/png,image/webp" required class="w-full text-xs text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-orange-700 hover:file:bg-orange-200">
+                </div>
+                <div>
+                    <label for="tpl_ttd" class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-1">Gambar TTD (Opsional, PNG)</label>
+                    <input id="tpl_ttd" name="signature_image" type="file" accept="image/png,image/webp,image/jpeg" class="w-full text-xs text-gray-700 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-gray-700 hover:file:bg-gray-200">
+                </div>
+            </div>
+            <div class="flex justify-end pt-1">
+                <button type="submit" class="rounded-xl bg-link px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-primary-deep border-0 cursor-pointer">
+                    Simpan Template
+                </button>
+            </div>
+        </form>
+
+        <!-- Daftar Template Tersedia -->
+        <div class="flex flex-col gap-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500">Daftar Template Tersedia</h3>
+
+            <!-- Default Template -->
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3">
+                <div class="flex items-center gap-3">
+                    <img src="{{ asset('assets/Template Sertifikat.jpeg') }}" alt="Default EWF" class="h-12 w-16 rounded-lg object-cover border border-gray-200">
+                    <div>
+                        <p class="text-sm font-bold text-gray-900">Template Default EWF</p>
+                        <p class="text-xs text-gray-500">Template bawaan sistem • Kota: Surabaya</p>
+                    </div>
+                </div>
+                <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Bawaan Aktif</span>
+            </div>
+
+            @foreach ($templates as $tpl)
+                @php
+                    $cfg = $tpl->config();
+                    $thumbUrl = ! empty($cfg['background_path'])
+                        ? \Illuminate\Support\Facades\Storage::disk('public')->url($cfg['background_path'])
+                        : asset('assets/Template Sertifikat.jpeg');
+                @endphp
+                <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="{{ $thumbUrl }}" alt="{{ $tpl->name }}" class="h-12 w-16 rounded-lg object-cover border border-gray-200 shrink-0">
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-gray-900 truncate">{{ $tpl->name }}</p>
+                            <p class="text-xs text-gray-500">
+                                Kota: {{ $cfg['city'] ?? 'Surabaya' }} • {{ ! empty($cfg['signature_path']) ? 'TTD Custom' : 'TTD Default' }}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <form method="POST" action="{{ route('admin.sertifikat.templates.toggle', $tpl) }}" class="inline">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="rounded-lg px-2.5 py-1 text-xs font-semibold border cursor-pointer {{ $tpl->is_active ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border-gray-200 bg-gray-100 text-gray-600 hover:bg-gray-200' }}">
+                                {{ $tpl->is_active ? 'Aktif' : 'Nonaktif' }}
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('admin.sertifikat.templates.destroy', $tpl) }}" class="inline" onsubmit="return confirm('Hapus template ini? Sertifikat yang memakai template ini akan otomatis kembali ke Template Default.');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer">
+                                Hapus
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
 </dialog>
 @endsection

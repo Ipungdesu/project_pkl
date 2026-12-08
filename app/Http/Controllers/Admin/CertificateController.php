@@ -4,15 +4,21 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\DocumentTemplate;
 use App\Models\InternPlacement;
 use App\Models\IssuedDocument;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class CertificateController extends Controller
 {
@@ -66,6 +72,7 @@ class CertificateController extends Controller
                 'placement.application.applicant.profile',
                 'placement.application.applicant.internDetail',
                 'issuer:id,name',
+                'template:id,name',
             ])
             ->latest('id')
             ->paginate(15)
@@ -84,11 +91,18 @@ class CertificateController extends Controller
             ->latest('id')
             ->get();
 
+        $templates = DocumentTemplate::query()
+            ->where('type', 'sertifikat')
+            ->latest('id')
+            ->get();
+
         return view('admin.sertifikat', [
             'metrics' => $metrics,
             'counts' => $counts,
             'certificates' => $certificates,
             'availablePlacements' => $availablePlacements,
+            'templates' => $templates,
+            'activeTemplates' => $templates->where('is_active', true)->values(),
             'statusTab' => $statusTab,
             'search' => $search,
             'duration' => $duration,
@@ -104,6 +118,11 @@ class CertificateController extends Controller
 
         $validated = $request->validate([
             'placement_id' => ['required', 'integer', 'exists:intern_placements,id'],
+            'template_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('document_templates', 'id')->where(fn ($q) => $q->where('type', 'sertifikat')),
+            ],
             'issue_now' => ['nullable', 'boolean'],
         ]);
 
@@ -120,10 +139,12 @@ class CertificateController extends Controller
         }
 
         $issueNow = $request->boolean('issue_now');
+        $templateId = $validated['template_id'] ?? null;
 
-        $doc = DB::transaction(function () use ($request, $placement, $issueNow): IssuedDocument {
+        $doc = DB::transaction(function () use ($request, $placement, $templateId, $issueNow): IssuedDocument {
             $doc = IssuedDocument::create([
                 'placement_id' => $placement->getKey(),
+                'template_id' => $templateId,
                 'issued_by' => $issueNow ? $request->user()?->getKey() : null,
                 'type' => 'sertifikat',
                 'status' => $issueNow ? 'issued' : 'requested',
@@ -145,6 +166,7 @@ class CertificateController extends Controller
                 'ip_address' => $request->ip(),
                 'metadata' => [
                     'placement_id' => $placement->getKey(),
+                    'template_id' => $templateId,
                     'doc_number' => $doc->doc_number,
                 ],
             ]);
@@ -157,6 +179,127 @@ class CertificateController extends Controller
             : 'Draft sertifikat berhasil ditambahkan ke daftar Siap Diterbitkan.';
 
         return redirect()->route('admin.sertifikat.index')->with('success', $message);
+    }
+
+    /**
+     * Simpan template sertifikat baru berbasis gambar background & TTD opsional.
+     */
+    public function storeTemplate(Request $request): RedirectResponse
+    {
+        $this->authorizePanel($request->user());
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'background_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'signature_image' => ['nullable', 'image', 'mimes:png,webp,jpg,jpeg', 'max:4096'],
+            'city' => ['nullable', 'string', 'max:60'],
+        ]);
+
+        $backgroundFile = $validated['background_image'];
+        if (! $backgroundFile instanceof UploadedFile) {
+            throw new RuntimeException('Gambar template sertifikat wajib diunggah.');
+        }
+
+        $backgroundPath = $backgroundFile->storePublicly('certificate-templates', 'public');
+        if (! is_string($backgroundPath)) {
+            throw new RuntimeException('Gambar template gagal disimpan.');
+        }
+
+        $signaturePath = null;
+        if (($validated['signature_image'] ?? null) instanceof UploadedFile) {
+            $storedSig = $validated['signature_image']->storePublicly('certificate-templates', 'public');
+            $signaturePath = is_string($storedSig) ? $storedSig : null;
+        }
+
+        $config = [
+            'mode' => 'image_overlay',
+            'background_path' => $backgroundPath,
+            'signature_path' => $signaturePath,
+            'city' => trim((string) ($validated['city'] ?? '')) ?: 'Surabaya',
+        ];
+
+        try {
+            $template = DB::transaction(function () use ($request, $validated, $config): DocumentTemplate {
+                $template = DocumentTemplate::create([
+                    'type' => 'sertifikat',
+                    'name' => trim($validated['name']),
+                    'html_template' => json_encode($config, JSON_THROW_ON_ERROR),
+                    'is_active' => true,
+                ]);
+
+                ActivityLog::create([
+                    'user_id' => $request->user()?->getKey(),
+                    'category' => 'compliance',
+                    'action' => 'certificate_template_created',
+                    'entity_type' => 'document_templates',
+                    'entity_id' => $template->getKey(),
+                    'ip_address' => $request->ip(),
+                    'metadata' => ['name' => $template->name],
+                ]);
+
+                return $template;
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('public')->delete($backgroundPath);
+            if ($signaturePath !== null) {
+                Storage::disk('public')->delete($signaturePath);
+            }
+
+            throw $exception;
+        }
+
+        return redirect()->route('admin.sertifikat.index')
+            ->with('success', "Template sertifikat \"{$template->name}\" berhasil ditambahkan.");
+    }
+
+    /**
+     * Aktifkan atau nonaktifkan template sertifikat.
+     */
+    public function toggleTemplate(Request $request, DocumentTemplate $template): RedirectResponse
+    {
+        $this->authorizePanel($request->user());
+        abort_if($template->type !== 'sertifikat', 404);
+
+        $template->forceFill(['is_active' => ! $template->is_active])->save();
+
+        $statusLabel = $template->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        return back()->with('success', "Template \"{$template->name}\" berhasil {$statusLabel}.");
+    }
+
+    /**
+     * Hapus template sertifikat custom (sertifikat lama otomatis kembali ke default).
+     */
+    public function destroyTemplate(Request $request, DocumentTemplate $template): RedirectResponse
+    {
+        $this->authorizePanel($request->user());
+        abort_if($template->type !== 'sertifikat', 404);
+
+        $config = $template->config();
+        $name = $template->name;
+
+        DB::transaction(function () use ($request, $template, $name): void {
+            $template->delete();
+
+            ActivityLog::create([
+                'user_id' => $request->user()?->getKey(),
+                'category' => 'compliance',
+                'action' => 'certificate_template_deleted',
+                'entity_type' => 'document_templates',
+                'entity_id' => $template->getKey(),
+                'ip_address' => $request->ip(),
+                'metadata' => ['name' => $name],
+            ]);
+        });
+
+        foreach (['background_path', 'signature_path'] as $key) {
+            $path = $config[$key] ?? null;
+            if (is_string($path) && $path !== '') {
+                Storage::disk('public')->delete($path);
+            }
+        }
+
+        return back()->with('success', "Template \"{$name}\" berhasil dihapus.");
     }
 
     /**
@@ -259,6 +402,7 @@ class CertificateController extends Controller
             'placement.application.applicant.profile',
             'placement.application.applicant.internDetail',
             'issuer:id,name',
+            'template',
         ]);
 
         return view('admin.sertifikat-print', [

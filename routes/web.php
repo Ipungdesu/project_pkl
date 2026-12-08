@@ -211,6 +211,11 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         Route::post('/sertifikat', [CertificateController::class, 'store'])->name('sertifikat.store');
         Route::get('/sertifikat/export', [CertificateController::class, 'export'])->name('sertifikat.export');
         Route::post('/sertifikat/terbitkan-semua', [CertificateController::class, 'issueAll'])->name('sertifikat.issue-all');
+        Route::post('/sertifikat/template', [CertificateController::class, 'storeTemplate'])->name('sertifikat.templates.store');
+        Route::patch('/sertifikat/template/{template}/toggle', [CertificateController::class, 'toggleTemplate'])
+            ->name('sertifikat.templates.toggle');
+        Route::delete('/sertifikat/template/{template}', [CertificateController::class, 'destroyTemplate'])
+            ->name('sertifikat.templates.destroy');
         Route::post('/sertifikat/{issuedDocument}/terbitkan', [CertificateController::class, 'issue'])
             ->name('sertifikat.issue');
         Route::get('/sertifikat/{issuedDocument}/cetak', [CertificateController::class, 'print'])
