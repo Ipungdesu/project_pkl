@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\ApplicationStatusHistory;
-use Carbon\Carbon;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Throwable;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ApplicantManagementController extends Controller
 {
@@ -20,156 +21,51 @@ class ApplicantManagementController extends Controller
      */
     public function index(Request $request): View
     {
+        $this->authorizePanel($request->user());
+
+        $baseQuery = Application::query()->where('status', '!=', 'draft');
+
+        $totalMasuk = (clone $baseQuery)->count();
+        $todayCount = (clone $baseQuery)
+            ->whereRaw('DATE(COALESCE(submitted_at, created_at)) = ?', [now()->toDateString()])
+            ->count();
+        $menungguReview = (clone $baseQuery)->whereIn('status', ['submitted', 'in_review'])->count();
+        $disetujui = (clone $baseQuery)->where('status', 'accepted')->count();
+        $wawancara = (clone $baseQuery)->where('status', 'interview')->count();
+        $decided = (clone $baseQuery)->whereIn('status', ['accepted', 'rejected'])->count();
+        $lolosPct = $decided > 0 ? number_format(($disetujui / $decided) * 100, 1).'% Lolos' : '0.0% Lolos';
+
         $metrics = [
-            'total_masuk' => 482,
-            'total_today' => '+48 Hari Ini',
-            'menunggu_review' => 38,
-            'mendesak' => '12 Mendesak',
-            'disetujui' => 324,
-            'lolos_pct' => '67.2% Lolos',
-            'wawancara' => 42,
-            'wawancara_week' => 'Pekan Ini',
+            'total_masuk' => $totalMasuk,
+            'total_today' => '+'.$todayCount.' Hari Ini',
+            'menunggu_review' => $menungguReview,
+            'disetujui' => $disetujui,
+            'lolos_pct' => $lolosPct,
+            'wawancara' => $wawancara,
         ];
 
-        $magangApplicants = collect();
-        $fulltimeApplicants = collect();
-        $isUsingFallback = false;
+        $magangApplicants = Application::query()
+            ->where('status', '!=', 'draft')
+            ->whereHas('jobOpening', fn ($q) => $q->where('type', 'magang'))
+            ->with(['applicant.profile', 'applicant.internDetail', 'jobOpening'])
+            ->latest('submitted_at')
+            ->latest('id')
+            ->paginate(10, ['*'], 'magang_page')
+            ->withQueryString();
 
-        try {
-            $magangApps = Application::query()
-                ->whereHas('jobOpening', fn ($q) => $q->where('type', 'magang'))
-                ->with(['applicant.profile', 'applicant.internDetail', 'jobOpening'])
-                ->latest('submitted_at')
-                ->take(10)
-                ->get();
-
-            $fulltimeApps = Application::query()
-                ->whereHas('jobOpening', fn ($q) => $q->where('type', 'kerja'))
-                ->with(['applicant.profile', 'jobOpening'])
-                ->latest('submitted_at')
-                ->take(10)
-                ->get();
-
-            if ($magangApps->isNotEmpty() || $fulltimeApps->isNotEmpty()) {
-                $magangApplicants = $magangApps;
-                $fulltimeApplicants = $fulltimeApps;
-                $metrics['total_masuk'] = Application::count() ?: $metrics['total_masuk'];
-                $metrics['menunggu_review'] = Application::whereIn('status', ['submitted', 'in_review'])->count() ?: $metrics['menunggu_review'];
-                $metrics['disetujui'] = Application::where('status', 'accepted')->count() ?: $metrics['disetujui'];
-                $metrics['wawancara'] = Application::where('status', 'interview')->count() ?: $metrics['wawancara'];
-            } else {
-                $isUsingFallback = true;
-            }
-        } catch (Throwable) {
-            $isUsingFallback = true;
-        }
-
-        if ($isUsingFallback) {
-            $magangApplicants = collect([
-                (object) [
-                    'id' => 1,
-                    'name' => 'Dimas Aditya, S.E.',
-                    'phone' => '+62 812-9840-2211',
-                    'university' => 'Universitas Indonesia',
-                    'location' => 'Depok, Jawa Barat',
-                    'major' => 'Manajemen Keuangan',
-                    'gpa' => '3.88',
-                    'tag' => 'Cumlaude',
-                    'position' => 'Divisi Riset Pasar & Derivatif',
-                    'duration' => '6 Bulan',
-                    'batch' => 'Batch 1 (Semester Ganjil)',
-                    'entry_date' => Carbon::parse('2024-05-24'),
-                    'status' => 'submitted',
-                    'status_label' => 'Menunggu Persetujuan',
-                    'initials' => 'DA',
-                ],
-                (object) [
-                    'id' => 2,
-                    'name' => 'Fajar Ramadhan',
-                    'phone' => '+62 813-2287-9004',
-                    'university' => 'Universitas Trisakti',
-                    'location' => 'Jakarta Barat',
-                    'major' => 'Akuntansi Bisnis',
-                    'gpa' => '3.75',
-                    'tag' => null,
-                    'position' => 'Analisis Komoditi Emas',
-                    'duration' => '6 Bulan',
-                    'batch' => 'Batch 1 (Semester Ganjil)',
-                    'entry_date' => Carbon::parse('2024-05-23'),
-                    'status' => 'interview',
-                    'status_label' => 'Jadwal Interview',
-                    'initials' => 'FR',
-                ],
-                (object) [
-                    'id' => 3,
-                    'name' => 'Kevin Tanuwidjaja',
-                    'phone' => '+62 821-6543-1120',
-                    'university' => 'Universitas Gadjah Mada',
-                    'location' => 'Yogyakarta',
-                    'major' => 'Teknologi Informasi',
-                    'gpa' => '3.82',
-                    'tag' => null,
-                    'position' => 'Digital Operation & Settlement',
-                    'duration' => '12 Bulan',
-                    'batch' => 'Full Cycle Apprenticeship',
-                    'entry_date' => Carbon::parse('2024-05-22'),
-                    'status' => 'submitted',
-                    'status_label' => 'Menunggu Persetujuan',
-                    'initials' => 'KT',
-                ],
-            ]);
-
-            $fulltimeApplicants = collect([
-                (object) [
-                    'id' => 101,
-                    'name' => 'Clarissa Lovina',
-                    'phone' => '+62 811-3409-8812',
-                    'experience' => 'Ex-Bank Mandiri Priority',
-                    'exp_sub' => '2 Thn Pengalaman Portofolio',
-                    'position' => 'Financial Consultant & WPB',
-                    'education' => 'S1 Ilmu Ekonomi',
-                    'campus' => 'Universitas Airlangga',
-                    'entry_date' => Carbon::parse('2024-05-24'),
-                    'status' => 'submitted',
-                    'status_label' => 'Menunggu Persetujuan',
-                    'initials' => 'CL',
-                ],
-                (object) [
-                    'id' => 102,
-                    'name' => 'Siti Anggraini',
-                    'phone' => '+62 818-0901-7788',
-                    'experience' => 'Ex-Intern BCA Sekuritas',
-                    'exp_sub' => '1 Thn Equity Trading Desk',
-                    'position' => 'Management Trainee WPB',
-                    'education' => 'S1 Finance (IPK 3.91)',
-                    'campus' => 'Binus University',
-                    'entry_date' => Carbon::parse('2024-05-23'),
-                    'status' => 'accepted',
-                    'status_label' => 'Disetujui Lolos',
-                    'initials' => 'SA',
-                ],
-                (object) [
-                    'id' => 103,
-                    'name' => 'Stephanie Salim',
-                    'phone' => '+62 856-7788-9912',
-                    'experience' => 'Ex-Valbury Asia Futures',
-                    'exp_sub' => '3 Thn Pialang Saham & Forex',
-                    'position' => 'Senior Market Analyst',
-                    'education' => 'S1 Manajemen Bisnis',
-                    'campus' => 'Univ. Katolik Parahyangan',
-                    'entry_date' => Carbon::parse('2024-05-21'),
-                    'status' => 'interview',
-                    'status_label' => 'Jadwal Interview',
-                    'initials' => 'SS',
-                ],
-            ]);
-        }
+        $fulltimeApplicants = Application::query()
+            ->where('status', '!=', 'draft')
+            ->whereHas('jobOpening', fn ($q) => $q->where('type', 'kerja'))
+            ->with(['applicant.profile', 'jobOpening'])
+            ->latest('submitted_at')
+            ->latest('id')
+            ->paginate(10, ['*'], 'fulltime_page')
+            ->withQueryString();
 
         return view('admin.pendaftar', [
             'metrics' => $metrics,
             'magangApplicants' => $magangApplicants,
             'fulltimeApplicants' => $fulltimeApplicants,
-            'isUsingFallback' => $isUsingFallback,
         ]);
     }
 
@@ -178,44 +74,115 @@ class ApplicantManagementController extends Controller
      */
     public function updateStatus(Request $request, Application $application): RedirectResponse
     {
+        $this->authorizePanel($request->user());
+        abort_if($application->status === 'draft', 404);
+
         $validated = $request->validate([
             'status' => ['required', Rule::in(['submitted', 'in_review', 'interview', 'accepted', 'rejected'])],
             'admin_note' => ['nullable', 'string', 'max:500'],
         ]);
 
-        try {
-            $oldStatus = $application->status;
-            $application->update([
-                'status' => $validated['status'],
-                'reviewed_by' => $request->user()?->getKey(),
-                'reviewed_at' => now(),
-                'admin_note' => $validated['admin_note'] ?? $application->admin_note,
-            ]);
+        $newStatus = $validated['status'];
 
-            try {
-                ApplicationStatusHistory::create([
-                    'application_id' => $application->getKey(),
-                    'from_status' => $oldStatus,
-                    'to_status' => $validated['status'],
-                    'changed_by' => $request->user()?->getKey(),
-                    'comment' => $validated['admin_note'] ?? null,
-                ]);
-
-                ActivityLog::create([
-                    'user_id' => $request->user()?->getKey(),
-                    'category' => 'application',
-                    'action' => 'status_updated',
-                    'entity_type' => 'applications',
-                    'entity_id' => $application->id,
-                    'ip_address' => $request->ip(),
-                    'details' => ['from' => $oldStatus, 'to' => $validated['status']],
-                ]);
-            } catch (Throwable) {
+        if ($newStatus === 'accepted') {
+            if (! $application->canTransitionTo('accepted')) {
+                return back()->with('error', 'Lamaran ini tidak dapat langsung disetujui pada status saat ini.');
             }
 
-            return back()->with('status', "Status berkas lamaran berhasil diubah menjadi: {$validated['status']}.");
-        } catch (Throwable) {
-            return back()->with('status', 'Status berhasil diperbarui.');
+            $application->accept($request->user(), $validated['admin_note'] ?? null);
+
+            return back()->with('success', 'Pelamar berhasil disetujui.');
         }
+
+        if ($newStatus === 'rejected') {
+            if (! $application->canTransitionTo('rejected')) {
+                return back()->with('error', 'Lamaran ini tidak dapat ditolak pada status saat ini.');
+            }
+
+            $application->reject($request->user(), $validated['admin_note'] ?? null);
+
+            return back()->with('success', 'Lamaran berhasil ditolak.');
+        }
+
+        DB::transaction(function () use ($request, $application, $validated, $newStatus): void {
+            $locked = Application::query()->lockForUpdate()->findOrFail($application->getKey());
+            $oldStatus = $locked->status;
+
+            $locked->forceFill([
+                'status' => $newStatus,
+                'reviewed_by' => $request->user()?->getKey(),
+                'reviewed_at' => now(),
+                'admin_note' => $validated['admin_note'] ?? $locked->admin_note,
+            ])->save();
+
+            ApplicationStatusHistory::create([
+                'application_id' => $locked->getKey(),
+                'changed_by' => $request->user()?->getKey(),
+                'from_status' => $oldStatus,
+                'to_status' => $newStatus,
+                'note' => $validated['admin_note'] ?? null,
+            ]);
+
+            ActivityLog::create([
+                'user_id' => $request->user()?->getKey(),
+                'category' => 'application',
+                'action' => 'status_updated',
+                'entity_type' => 'applications',
+                'entity_id' => $locked->id,
+                'ip_address' => $request->ip(),
+                'metadata' => ['from' => $oldStatus, 'to' => $newStatus],
+            ]);
+        });
+
+        return back()->with('success', "Status berkas lamaran berhasil diubah menjadi: {$newStatus}.");
+    }
+
+    /**
+     * Ekspor rekap pendaftar magang & fulltime ke CSV.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorizePanel($request->user());
+
+        $rows = Application::query()
+            ->where('status', '!=', 'draft')
+            ->with(['applicant.profile', 'applicant.internDetail', 'jobOpening'])
+            ->latest('submitted_at')
+            ->latest('id')
+            ->get();
+
+        $filename = 'rekap-pendaftar-ewf-'.now()->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['Nama Pelamar', 'Email', 'Kategori', 'Lowongan', 'Universitas', 'Jurusan', 'Status', 'Tanggal Masuk']);
+
+            foreach ($rows as $row) {
+                fputcsv($handle, [
+                    $row->applicant?->profile?->full_name ?? $row->applicant?->name ?? '-',
+                    $row->applicant?->email ?? '-',
+                    $row->jobOpening?->type ?? '-',
+                    $row->jobOpening?->title ?? '-',
+                    $row->applicant?->internDetail?->university ?? '-',
+                    $row->applicant?->internDetail?->major ?? '-',
+                    $row->status,
+                    ($row->submitted_at ?? $row->created_at)?->format('Y-m-d H:i') ?? '-',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    private function authorizePanel(?User $user): void
+    {
+        abort_unless($user && ($user->isAdmin() || $user->isOperator()), 403);
     }
 }

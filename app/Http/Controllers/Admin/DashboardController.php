@@ -6,9 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\CalonNasabah;
+use App\Models\DashboardDailyStat;
+use App\Models\EtlRun;
 use App\Models\IssuedDocument;
+use App\Models\JobOpening;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class DashboardController extends Controller
@@ -18,133 +26,238 @@ class DashboardController extends Controller
      */
     public function index(Request $request): View
     {
+        $this->authorizePanel($request->user());
+
+        $filters = $request->validate([
+            'type' => ['nullable', 'in:all,magang,kerja'],
+            'period' => ['nullable', 'in:7,30,90'],
+            'drill_job_id' => ['nullable', 'integer', 'exists:job_openings,id'],
+            'drill_status' => ['nullable', 'in:all,submitted,in_review,interview,accepted,rejected'],
+        ]);
+
+        $typeFilter = $filters['type'] ?? 'all';
+        $periodDays = (int) ($filters['period'] ?? 30);
+        $drillJobId = isset($filters['drill_job_id']) ? (int) $filters['drill_job_id'] : null;
+        $drillStatus = $filters['drill_status'] ?? 'all';
+
+        $startDate = now()->subDays($periodDays)->startOfDay();
+
+        // 1. KPI Real dari Basis Data
+        $appsBaseQuery = Application::query()
+            ->where('status', '!=', 'draft')
+            ->when($typeFilter !== 'all', fn (Builder $q) => $q->whereHas('jobOpening', fn (Builder $jq) => $jq->where('type', $typeFilter)));
+
+        $totalPelamar = (clone $appsBaseQuery)->count();
+        $pelamarToday = (clone $appsBaseQuery)
+            ->whereRaw('DATE(COALESCE(submitted_at, created_at)) = ?', [now()->toDateString()])
+            ->count();
+        $pelamarPending = (clone $appsBaseQuery)
+            ->whereIn('status', ['submitted', 'in_review'])
+            ->count();
+        $acceptedCount = (clone $appsBaseQuery)->where('status', 'accepted')->count();
+        $decidedCount = (clone $appsBaseQuery)->whereIn('status', ['accepted', 'rejected'])->count();
+        $conversionRate = $decidedCount > 0 ? round(($acceptedCount / $decidedCount) * 100, 1) : 0.0;
+
+        $totalNasabah = 0;
+        $nasabahToday = 0;
+        try {
+            $totalNasabah = CalonNasabah::query()->count();
+            $nasabahToday = CalonNasabah::query()->whereDate('created_at', now()->toDateString())->count();
+        } catch (Throwable) {
+            // Tabel calon_nasabahs opsional jika belum dimigrasi
+        }
+
+        $totalSertifikat = IssuedDocument::query()
+            ->where('type', 'sertifikat')
+            ->where('status', 'issued')
+            ->count();
+        $sertifikatReady = IssuedDocument::query()
+            ->where('type', 'sertifikat')
+            ->where('status', 'requested')
+            ->count();
+
+        // 2. Data ETL & BI (dashboard_daily_stats + etl_runs)
+        $latestEtlRun = EtlRun::query()
+            ->latest('started_at')
+            ->first(['id', 'status', 'started_at', 'finished_at', 'rows_loaded', 'error_message']);
+
+        $etlStatsQuery = DashboardDailyStat::query()
+            ->where('stat_date', '>=', $startDate->toDateString())
+            ->when($typeFilter !== 'all', fn (Builder $q) => $q->where('type', $typeFilter));
+
+        $avgReviewDays = (clone $etlStatsQuery)->whereNotNull('avg_review_days')->avg('avg_review_days');
+
         $kpi = [
-            'total_pelamar' => 482,
-            'pelamar_growth' => '+22.4% MoM',
-            'pelamar_today' => '+48 Hari Ini',
-            'total_nasabah' => 1248,
-            'nasabah_growth' => '+14.6% MoM',
-            'nasabah_today' => '+84 Akun Baru',
-            'total_sertifikat' => 96,
-            'sertifikat_ready' => 14,
-            'sla_efficiency' => '89.2%',
-            'sla_note' => '+3.4 Hari',
+            'total_pelamar' => $totalPelamar,
+            'pelamar_today' => '+'.$pelamarToday.' Hari Ini',
+            'pelamar_pending' => $pelamarPending,
+            'total_nasabah' => $totalNasabah,
+            'nasabah_today' => '+'.$nasabahToday.' Hari Ini',
+            'total_sertifikat' => $totalSertifikat,
+            'sertifikat_ready' => $sertifikatReady,
+            'conversion_rate' => number_format($conversionRate, 1).'%',
+            'conversion_numeric' => $conversionRate,
+            'avg_review_days' => $avgReviewDays !== null ? number_format((float) $avgReviewDays, 1).' Hari' : '0.0 Hari',
         ];
 
-        $pendingReviews = [];
-        $recentActivities = [];
+        // Agregasi Timeline Harian untuk Grafik Tren BI
+        $timelineRows = (clone $etlStatsQuery)
+            ->selectRaw('stat_date, SUM(submitted) as total_submitted, SUM(accepted) as total_accepted, SUM(rejected) as total_rejected')
+            ->groupBy('stat_date')
+            ->orderBy('stat_date')
+            ->get();
 
-        try {
-            $realAppCount = Application::count();
-            if ($realAppCount > 0) {
-                $kpi['total_pelamar'] = $realAppCount;
-            }
+        // Agregasi Per Lowongan untuk Tabel BI + Drilldown Trigger
+        $jobBreakdown = (clone $etlStatsQuery)
+            ->with('jobOpening:id,title,type,is_active')
+            ->selectRaw('job_opening_id, type, SUM(submitted) as total_submitted, SUM(accepted) as total_accepted, SUM(rejected) as total_rejected, AVG(avg_review_days) as avg_days')
+            ->groupBy('job_opening_id', 'type')
+            ->orderByDesc('total_submitted')
+            ->get();
 
-            $realNasabahCount = CalonNasabah::count();
-            if ($realNasabahCount > 0) {
-                $kpi['total_nasabah'] = $realNasabahCount;
-            }
+        // Komposisi Pipeline Nyata (Donut Chart)
+        $magangCount = Application::query()
+            ->where('status', '!=', 'draft')
+            ->whereHas('jobOpening', fn (Builder $q) => $q->where('type', 'magang'))
+            ->count();
+        $kerjaCount = Application::query()
+            ->where('status', '!=', 'draft')
+            ->whereHas('jobOpening', fn (Builder $q) => $q->where('type', 'kerja'))
+            ->count();
+        $totalAllType = $magangCount + $kerjaCount;
 
-            $realCertCount = IssuedDocument::where('type', 'sertifikat')->count();
-            if ($realCertCount > 0) {
-                $kpi['total_sertifikat'] = $realCertCount;
-            }
+        $composition = [
+            'total' => $totalAllType,
+            'magang_count' => $magangCount,
+            'magang_pct' => $totalAllType > 0 ? round(($magangCount / $totalAllType) * 100, 1) : 0,
+            'kerja_count' => $kerjaCount,
+            'kerja_pct' => $totalAllType > 0 ? round(($kerjaCount / $totalAllType) * 100, 1) : 0,
+        ];
 
-            $dbPending = Application::query()
-                ->whereIn('status', ['submitted', 'in_review'])
-                ->with(['applicant.profile', 'jobOpening'])
-                ->latest('submitted_at')
-                ->take(4)
-                ->get();
+        // 3. Drilldown Detail Pelamar sesuai filter aktif
+        $selectedDrillJob = $drillJobId ? JobOpening::query()->find($drillJobId, ['id', 'title', 'type']) : null;
 
-            if ($dbPending->isNotEmpty()) {
-                $pendingReviews = $dbPending;
-            }
+        $drilldownApplications = Application::query()
+            ->with(['applicant:id,name,email', 'applicant.profile:id,user_id,full_name', 'applicant.internDetail:id,user_id,university', 'jobOpening:id,title,type'])
+            ->where('status', '!=', 'draft')
+            ->whereRaw('COALESCE(submitted_at, created_at) >= ?', [$startDate])
+            ->when($typeFilter !== 'all', fn (Builder $q) => $q->whereHas('jobOpening', fn (Builder $jq) => $jq->where('type', $typeFilter)))
+            ->when($drillJobId !== null, fn (Builder $q) => $q->where('job_opening_id', $drillJobId))
+            ->when($drillStatus !== 'all', fn (Builder $q) => $q->where('status', $drillStatus))
+            ->latest('submitted_at')
+            ->latest('id')
+            ->take(12)
+            ->get();
 
-            $dbLogs = ActivityLog::latest('id')->take(4)->get();
-            if ($dbLogs->isNotEmpty()) {
-                $recentActivities = $dbLogs;
-            }
-        } catch (Throwable) {
-            // Gunakan fallback data jika database offline / belum dimigrasi
+        // 4. Antrean Review & Live Audit Log Real
+        $pendingReviews = Application::query()
+            ->whereIn('status', ['submitted', 'in_review'])
+            ->with(['applicant:id,name,email', 'applicant.profile:id,user_id,full_name', 'applicant.internDetail:id,user_id,university', 'jobOpening:id,title,type'])
+            ->latest('submitted_at')
+            ->latest('id')
+            ->take(5)
+            ->get();
+
+        $recentActivities = ActivityLog::query()
+            ->with('user:id,name')
+            ->latest('id')
+            ->take(5)
+            ->get();
+
+        return view('admin.dashboard', [
+            'kpi' => $kpi,
+            'latestEtlRun' => $latestEtlRun,
+            'timelineRows' => $timelineRows,
+            'jobBreakdown' => $jobBreakdown,
+            'composition' => $composition,
+            'drilldownApplications' => $drilldownApplications,
+            'selectedDrillJob' => $selectedDrillJob,
+            'pendingReviews' => $pendingReviews,
+            'recentActivities' => $recentActivities,
+            'typeFilter' => $typeFilter,
+            'periodDays' => $periodDays,
+            'drillJobId' => $drillJobId,
+            'drillStatus' => $drillStatus,
+        ]);
+    }
+
+    /**
+     * Jalankan proses ETL secara manual dari Dashboard SIE.
+     */
+    public function runEtl(Request $request): RedirectResponse
+    {
+        $this->authorizePanel($request->user());
+
+        $exitCode = Artisan::call('etl:run', ['--days' => 90]);
+
+        ActivityLog::create([
+            'user_id' => $request->user()?->getKey(),
+            'category' => 'admin',
+            'action' => 'etl_executed',
+            'entity_type' => 'etl_runs',
+            'ip_address' => $request->ip(),
+            'metadata' => ['exit_code' => $exitCode],
+        ]);
+
+        if ($exitCode !== 0) {
+            return back()->with('error', 'Proses ETL gagal dijalankan. Periksa tabel etl_runs untuk detailnya.');
         }
 
-        // Fallback pendaftar untuk preview UI jika belum ada data transaksi
-        if (empty($pendingReviews) || (is_countable($pendingReviews) && count($pendingReviews) === 0)) {
-            $pendingReviews = [
-                (object) [
-                    'id' => 1,
-                    'name' => 'Dimas Aditya',
-                    'email' => 'dimas.a@student.ui.ac.id',
-                    'position' => 'Research Analyst Intern',
-                    'institution' => 'Universitas Indonesia',
-                    'initial' => 'D',
-                    'badge_class' => 'bg-surface-container text-charcoal',
-                ],
-                (object) [
-                    'id' => 2,
-                    'name' => 'Clarissa Lovina',
-                    'email' => 'clarissa.lov@binus.ac.id',
-                    'position' => 'FC Representative',
-                    'institution' => 'BINUS University',
-                    'initial' => 'C',
-                    'badge_class' => 'bg-cream-deeper text-secondary',
-                ],
-                (object) [
-                    'id' => 3,
-                    'name' => 'Fajar Ramadhan',
-                    'email' => 'fajar.r@ugm.ac.id',
-                    'position' => 'Legal & Compliance Intern',
-                    'institution' => 'Universitas Gadjah Mada',
-                    'initial' => 'F',
-                    'badge_class' => 'bg-surface-container text-charcoal',
-                ],
-                (object) [
-                    'id' => 4,
-                    'name' => 'Siti Anggraini',
-                    'email' => 'siti.a@unpad.ac.id',
-                    'position' => 'WPB Trainee',
-                    'institution' => 'Universitas Padjadjaran',
-                    'initial' => 'S',
-                    'badge_class' => 'bg-cream-deeper text-secondary',
-                ],
-            ];
-        }
+        return back()->with('success', 'Proses ETL SIE berhasil dijalankan dan tabel ringkasan telah diperbarui.');
+    }
 
-        // Fallback log aktivitas untuk preview UI jika belum ada log
-        if (empty($recentActivities) || (is_countable($recentActivities) && count($recentActivities) === 0)) {
-            $recentActivities = [
-                (object) [
-                    'title' => 'Verifikasi Akun Nasabah ID #CN-8849',
-                    'time' => '14:28',
-                    'desc' => 'Oleh Compliance Officer (WPB-0192) - Status: Approved',
-                    'icon' => 'verified_user',
-                    'bg' => 'bg-cream text-secondary',
-                ],
-                (object) [
-                    'title' => 'Penerbitan Sertifikat Magang #EWF-V-089',
-                    'time' => '14:15',
-                    'desc' => 'Tervalidasi Digital Signature Kadiv HRD & Mentor Utama',
-                    'icon' => 'qr_code_2',
-                    'bg' => 'bg-cream-deeper text-primary-deep',
-                ],
-                (object) [
-                    'title' => 'Laporan Harian ke Kliring Berjangka (KBI)',
-                    'time' => '13:50',
-                    'desc' => 'Batch sinkronisasi SPTN & posisi keuangan broker selesai',
-                    'icon' => 'cloud_sync',
-                    'bg' => 'bg-surface-container text-charcoal',
-                ],
-                (object) [
-                    'title' => 'Super Admin Login (MFA Valid)',
-                    'time' => '13:30',
-                    'desc' => 'IP: 103.28.14.92 (Cyber 2 Tower Network Node)',
-                    'icon' => 'key',
-                    'bg' => 'bg-cream text-secondary',
-                ],
-            ];
-        }
+    /**
+     * Ekspor laporan SIE (agregasi BI & rincian pelamar) dalam format CSV.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorizePanel($request->user());
 
-        return view('admin.dashboard', compact('kpi', 'pendingReviews', 'recentActivities'));
+        $typeFilter = (string) $request->input('type', 'all');
+        $periodDays = in_array((int) $request->input('period', 30), [7, 30, 90], true) ? (int) $request->input('period', 30) : 30;
+        $startDate = now()->subDays($periodDays)->startOfDay();
+
+        $stats = DashboardDailyStat::query()
+            ->with('jobOpening:id,title,type')
+            ->where('stat_date', '>=', $startDate->toDateString())
+            ->when(in_array($typeFilter, ['magang', 'kerja'], true), fn (Builder $q) => $q->where('type', $typeFilter))
+            ->orderByDesc('stat_date')
+            ->get();
+
+        $filename = 'laporan-sie-ewf-'.now()->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($stats, $periodDays, $typeFilter): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['Laporan Sistem Informasi Eksekutif (SIE) - PT Equityworld Futures']);
+            fputcsv($handle, ['Periode', "{$periodDays} Hari Terakhir", 'Kategori', strtoupper($typeFilter), 'Diekspor Pada', now()->format('Y-m-d H:i:s')]);
+            fputcsv($handle, []);
+            fputcsv($handle, ['Tanggal Statistik', 'Lowongan', 'Tipe', 'Masuk (Submitted)', 'Diterima (Accepted)', 'Ditolak (Rejected)', 'Rata-rata Review (Hari)']);
+
+            foreach ($stats as $row) {
+                fputcsv($handle, [
+                    $row->stat_date?->format('Y-m-d') ?? '-',
+                    $row->jobOpening?->title ?? 'Lowongan #'.$row->job_opening_id,
+                    ucfirst($row->type),
+                    $row->submitted,
+                    $row->accepted,
+                    $row->rejected,
+                    $row->avg_review_days ?? '-',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    private function authorizePanel(?User $user): void
+    {
+        abort_unless($user && ($user->isAdmin() || $user->isOperator()), 403);
     }
 }

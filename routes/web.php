@@ -161,6 +161,8 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
     Route::middleware('role:admin,operator')->prefix('admin')->name('admin.')->group(function (): void {
         // 1. Beranda Eksekutif (EIS)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::post('/dashboard/etl', [DashboardController::class, 'runEtl'])->name('dashboard.etl');
+        Route::get('/dashboard/export', [DashboardController::class, 'export'])->name('dashboard.export');
 
         Route::get('/application', fn () => redirect()->route('admin.applications.index'))
             ->name('application.index');
@@ -199,10 +201,12 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
 
         // 2. Calon Nasabah
         Route::get('/calon-nasabah', [CalonNasabahController::class, 'index'])->name('calon-nasabah.index');
+        Route::get('/calon-nasabah/export', [CalonNasabahController::class, 'export'])->name('calon-nasabah.export');
         Route::post('/calon-nasabah', [CalonNasabahController::class, 'store'])->name('calon-nasabah.store');
 
         // 3. Pendaftar Magang & Fulltime
         Route::get('/pendaftar', [ApplicantManagementController::class, 'index'])->name('pendaftar.index');
+        Route::get('/pendaftar/export', [ApplicantManagementController::class, 'export'])->name('pendaftar.export');
         Route::patch('/pendaftar/{application}/status', [ApplicantManagementController::class, 'updateStatus'])
             ->name('pendaftar.update-status');
 

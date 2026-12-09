@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CalonNasabah;
-use Carbon\Carbon;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Throwable;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CalonNasabahController extends Controller
 {
@@ -18,97 +18,39 @@ class CalonNasabahController extends Controller
      */
     public function index(Request $request): View
     {
-        $search = $request->input('search');
-        $sort = $request->input('sort', 'terbaru');
+        $this->authorizePanel($request->user());
 
-        $calonNasabahs = collect();
-        $isUsingFallback = false;
+        $search = trim((string) $request->input('search', ''));
+        $sort = (string) $request->input('sort', 'terbaru');
 
-        try {
-            $query = CalonNasabah::query();
+        $query = CalonNasabah::query();
 
-            if (! empty($search)) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('nama', 'ilike', "%{$search}%")
-                        ->orWhere('telepon', 'like', "%{$search}%");
-                });
-            }
-
-            match ($sort) {
-                'terlama' => $query->orderBy('tanggal_registrasi', 'asc')->orderBy('id', 'asc'),
-                'abjad' => $query->orderBy('nama', 'asc'),
-                default => $query->orderBy('tanggal_registrasi', 'desc')->orderBy('id', 'desc'),
-            };
-
-            $calonNasabahs = $query->paginate(15)->withQueryString();
-
-            if ($calonNasabahs->total() === 0 && empty($search)) {
-                $isUsingFallback = true;
-            }
-        } catch (Throwable) {
-            $isUsingFallback = true;
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('nama', 'ilike', "%{$search}%")
+                    ->orWhere('telepon', 'ilike', "%{$search}%");
+            });
         }
 
-        if ($isUsingFallback) {
-            $calonNasabahs = collect([
-                (object) [
-                    'id' => 1,
-                    'nama' => 'Hendra Wijaya, S.E.',
-                    'telepon' => '+62 812-8891-2301',
-                    'tanggal_registrasi' => Carbon::parse('2024-05-18'),
-                    'status' => 'Prioritas',
-                    'initials' => 'HW',
-                ],
-                (object) [
-                    'id' => 2,
-                    'nama' => 'Dr. Maya Sartika, Sp.A',
-                    'telepon' => '+62 811-3409-8812',
-                    'tanggal_registrasi' => Carbon::parse('2024-05-12'),
-                    'status' => 'Reguler',
-                    'initials' => 'MS',
-                ],
-                (object) [
-                    'id' => 3,
-                    'nama' => 'Bambang Prakoso',
-                    'telepon' => '+62 813-2287-9004',
-                    'tanggal_registrasi' => Carbon::parse('2024-05-09'),
-                    'status' => 'Reguler',
-                    'initials' => 'BP',
-                ],
-                (object) [
-                    'id' => 4,
-                    'nama' => 'Kevin Tanuwidjaja',
-                    'telepon' => '+62 818-0901-7788',
-                    'tanggal_registrasi' => Carbon::parse('2024-05-05'),
-                    'status' => 'Prioritas',
-                    'initials' => 'KT',
-                ],
-                (object) [
-                    'id' => 5,
-                    'nama' => 'Stephanie Salim',
-                    'telepon' => '+62 821-6543-1120',
-                    'tanggal_registrasi' => Carbon::parse('2024-04-28'),
-                    'status' => 'Reguler',
-                    'initials' => 'SS',
-                ],
-                (object) [
-                    'id' => 6,
-                    'nama' => 'Ahmad Fauzi, S.T.',
-                    'telepon' => '+62 856-7788-9912',
-                    'tanggal_registrasi' => Carbon::parse('2024-04-21'),
-                    'status' => 'Reguler',
-                    'initials' => 'AF',
-                ],
-            ]);
-        }
+        match ($sort) {
+            'terlama' => $query->orderBy('tanggal_registrasi', 'asc')->orderBy('id', 'asc'),
+            'abjad' => $query->orderBy('nama', 'asc'),
+            default => $query->orderBy('tanggal_registrasi', 'desc')->orderBy('id', 'desc'),
+        };
+
+        $calonNasabahs = $query->paginate(15)->withQueryString();
+
+        $totalStats = CalonNasabah::query()->count();
+        $newCount = CalonNasabah::query()
+            ->whereBetween('tanggal_registrasi', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
+            ->count();
 
         return view('admin.calon-nasabah', [
             'calonNasabahs' => $calonNasabahs,
-            'isUsingFallback' => $isUsingFallback,
             'search' => $search,
             'sort' => $sort,
-            'totalStats' => 1192,
-            'newCount' => 84,
+            'totalStats' => $totalStats,
+            'newCount' => $newCount,
         ]);
     }
 
@@ -117,6 +59,8 @@ class CalonNasabahController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $this->authorizePanel($request->user());
+
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:255'],
             'telepon' => ['required', 'string', 'max:50'],
@@ -124,34 +68,81 @@ class CalonNasabahController extends Controller
             'status' => ['nullable', 'string', 'max:50'],
         ]);
 
-        try {
-            $nasabah = CalonNasabah::create([
-                'nama' => $validated['nama'],
-                'telepon' => $validated['telepon'],
-                'tanggal_registrasi' => $validated['tanggal'],
-                'status' => $validated['status'] ?? 'Reguler',
-                'created_by' => $request->user()?->getKey(),
-            ]);
+        $nasabah = CalonNasabah::create([
+            'nama' => $validated['nama'],
+            'telepon' => $validated['telepon'],
+            'tanggal_registrasi' => $validated['tanggal'],
+            'status' => $validated['status'] ?? 'Reguler',
+            'created_by' => $request->user()?->getKey(),
+        ]);
 
-            try {
-                ActivityLog::create([
-                    'user_id' => $request->user()?->getKey(),
-                    'category' => 'compliance',
-                    'action' => 'calon_nasabah_created',
-                    'entity_type' => 'calon_nasabahs',
-                    'entity_id' => $nasabah->id,
-                    'ip_address' => $request->ip(),
-                    'details' => ['nama' => $nasabah->nama, 'telepon' => $nasabah->telepon],
-                ]);
-            } catch (Throwable) {
-                // Ignore activity log failure if table not configured
+        ActivityLog::create([
+            'user_id' => $request->user()?->getKey(),
+            'category' => 'compliance',
+            'action' => 'calon_nasabah_created',
+            'entity_type' => 'calon_nasabahs',
+            'entity_id' => $nasabah->id,
+            'ip_address' => $request->ip(),
+            'metadata' => ['nama' => $nasabah->nama, 'telepon' => $nasabah->telepon],
+        ]);
+
+        return redirect()->route('admin.calon-nasabah.index')
+            ->with('success', "Data calon nasabah {$nasabah->nama} berhasil didaftarkan ke sistem EWF.");
+    }
+
+    /**
+     * Ekspor data calon nasabah ke CSV.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorizePanel($request->user());
+
+        $search = trim((string) $request->input('search', ''));
+        $sort = (string) $request->input('sort', 'terbaru');
+
+        $query = CalonNasabah::query();
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('nama', 'ilike', "%{$search}%")
+                    ->orWhere('telepon', 'ilike', "%{$search}%");
+            });
+        }
+
+        match ($sort) {
+            'terlama' => $query->orderBy('tanggal_registrasi', 'asc')->orderBy('id', 'asc'),
+            'abjad' => $query->orderBy('nama', 'asc'),
+            default => $query->orderBy('tanggal_registrasi', 'desc')->orderBy('id', 'desc'),
+        };
+
+        $rows = $query->get();
+        $filename = 'calon-nasabah-ewf-'.now()->format('Y-m-d').'.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
             }
 
-            return redirect()->route('admin.calon-nasabah.index')
-                ->with('status', "Data calon nasabah {$nasabah->nama} berhasil didaftarkan ke sistem EWF.");
-        } catch (Throwable $e) {
-            return redirect()->route('admin.calon-nasabah.index')
-                ->with('status', 'Calon Nasabah berhasil dicatat (Mode Demo / Offline).');
-        }
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, ['Nama Calon Nasabah', 'No. Telepon', 'Tanggal Registrasi', 'Status']);
+
+            foreach ($rows as $row) {
+                fputcsv($handle, [
+                    $row->nama,
+                    $row->telepon,
+                    $row->tanggal_registrasi?->format('Y-m-d') ?? '-',
+                    $row->status ?? 'Reguler',
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    private function authorizePanel(?User $user): void
+    {
+        abort_unless($user && ($user->isAdmin() || $user->isOperator()), 403);
     }
 }

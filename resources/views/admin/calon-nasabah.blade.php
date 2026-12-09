@@ -108,10 +108,10 @@
                             <span class="material-symbols-outlined text-stone absolute right-2.5 top-3 text-[18px] pointer-events-none">expand_more</span>
                         </div>
                     </form>
-                    <button onclick="alert('Mengunduh data Calon Nasabah EWF dalam format CSV...')" class="h-11 px-space-md bg-surface-container-lowest hover:bg-cream-deeper text-ink rounded-lg font-button-md text-button-md transition-colors shadow-sm flex items-center gap-1.5 cursor-pointer border-0">
+                    <a href="{{ route('admin.calon-nasabah.export', ['search' => $search, 'sort' => $sort]) }}" class="no-underline h-11 px-space-md bg-surface-container-lowest hover:bg-cream-deeper text-ink rounded-lg font-button-md text-button-md transition-colors shadow-sm flex items-center gap-1.5">
                         <span class="material-symbols-outlined text-[18px] text-stone">download</span>
                         <span>Ekspor CSV/Excel</span>
-                    </button>
+                    </a>
                     <a class="h-11 px-space-md bg-link hover:bg-primary-deep text-on-primary rounded-lg font-button-md text-button-md transition-colors shadow-sm flex items-center gap-1.5 no-underline" href="#form-entri-calon">
                         <span class="material-symbols-outlined text-[18px]">person_add</span>
                         <span>+ Tambah Calon Nasabah</span>
@@ -173,25 +173,14 @@
                 <!-- Clean Pagination Footer -->
                 <div class="p-space-md bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-space-sm">
                     <span class="font-caption text-caption text-slate">
-                        Menampilkan <span class="font-semibold text-on-surface">1 - {{ count($calonNasabahs) }}</span> dari <span class="font-semibold text-on-surface">{{ number_format($totalStats) }}</span> calon nasabah EWF
+                        @if ($calonNasabahs->total() > 0)
+                            Menampilkan <span class="font-semibold text-on-surface">{{ $calonNasabahs->firstItem() }} - {{ $calonNasabahs->lastItem() }}</span> dari <span class="font-semibold text-on-surface">{{ number_format($calonNasabahs->total()) }}</span> calon nasabah EWF
+                        @else
+                            Menampilkan 0 calon nasabah
+                        @endif
                     </span>
-                    <div class="flex items-center gap-space-xs">
-                        <button class="px-space-sm py-space-xs rounded bg-surface-container-lowest text-stone hover:text-on-surface font-body-sm text-body-sm shadow-sm transition-colors disabled:opacity-50" disabled="">
-                            Sebelumnya
-                        </button>
-                        <button class="w-8 h-8 rounded bg-link text-on-primary font-body-sm-medium text-body-sm-medium flex items-center justify-center">
-                            1
-                        </button>
-                        <button class="w-8 h-8 rounded bg-surface-container-lowest hover:bg-cream-deeper text-on-surface font-body-sm text-body-sm flex items-center justify-center transition-colors">
-                            2
-                        </button>
-                        <button class="w-8 h-8 rounded bg-surface-container-lowest hover:bg-cream-deeper text-on-surface font-body-sm text-body-sm flex items-center justify-center transition-colors">
-                            3
-                        </button>
-                        <span class="text-stone px-1">...</span>
-                        <button class="px-space-sm py-space-xs rounded bg-surface-container-lowest text-on-surface hover:bg-cream-deeper font-body-sm text-body-sm shadow-sm transition-colors">
-                            Berikutnya
-                        </button>
+                    <div>
+                        {{ $calonNasabahs->links() }}
                     </div>
                 </div>
             </div>
