@@ -142,6 +142,17 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
             ->assertSee(route('register'));
     }
 
+    public function test_career_catalog_renders_the_result_count_for_search_results(): void
+    {
+        $title = 'Career catalog '.Str::uuid();
+        $this->createOpening('magang', $title);
+
+        $this->get(route('karir', ['q' => $title]))
+            ->assertOk()
+            ->assertSee('data-career-result-count>1</span', false)
+            ->assertSee($title);
+    }
+
     public function test_applicant_can_create_only_one_application_for_an_opening(): void
     {
         $applicant = $this->createApplicant('magang');

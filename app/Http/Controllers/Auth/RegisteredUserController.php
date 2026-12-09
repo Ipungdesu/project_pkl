@@ -29,9 +29,28 @@ class RegisteredUserController extends Controller
     ): RedirectResponse {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
         ]);
+
+        $existingUser = User::query()->where('email', $validated['email'])->first();
+
+        if (
+            $existingUser !== null
+            && $existingUser->role === null
+            && $existingUser->status === 'active'
+            && $existingUser->email_verified_at === null
+        ) {
+            $request->session()->regenerate();
+            $request->session()->put('email_verification_user_id', $existingUser->getKey());
+
+            return redirect()->route('verifikasi')
+                ->with('status', 'Akun ini sudah dibuat, tetapi email belum diverifikasi. Masukkan kode atau minta kode baru.');
+        }
+
+        $validated = array_merge($validated, $request->validate([
+            'email' => ['unique:users,email'],
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ]));
 
         $user = DB::transaction(function () use ($validated): User {
             $user = (new User)->forceFill([

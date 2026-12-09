@@ -70,4 +70,48 @@ class RegistrationTest extends PostgresFeatureTestCase
         $user = User::query()->where('email', 'password-test@example.test')->firstOrFail();
         $this->assertTrue(Hash::check('strong-password', $user->password));
     }
+
+    public function test_registration_resumes_verification_for_an_existing_unverified_applicant(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create([
+            'email' => 'pending-registration@example.test',
+            'email_verified_at' => null,
+            'role' => null,
+            'status' => 'active',
+        ]);
+        $originalPassword = $user->password;
+
+        $this->post(route('register'), [
+            'name' => 'Pending Applicant',
+            'email' => $user->email,
+            'password' => 'another-strong-password',
+            'password_confirmation' => 'another-strong-password',
+        ])
+            ->assertRedirect(route('verifikasi'))
+            ->assertSessionHas('status', 'Akun ini sudah dibuat, tetapi email belum diverifikasi. Masukkan kode atau minta kode baru.')
+            ->assertSessionHas('email_verification_user_id', $user->getKey());
+
+        $this->assertSame($originalPassword, $user->fresh()->password);
+        Mail::assertNothingSent();
+    }
+
+    public function test_registration_still_rejects_an_existing_verified_email(): void
+    {
+        Mail::fake();
+        User::factory()->create([
+            'email' => 'verified-registration@example.test',
+            'email_verified_at' => now(),
+            'role' => null,
+        ]);
+
+        $this->post(route('register'), [
+            'name' => 'Duplicate Applicant',
+            'email' => 'verified-registration@example.test',
+            'password' => 'strong-password',
+            'password_confirmation' => 'strong-password',
+        ])->assertSessionHasErrors('email');
+
+        Mail::assertNothingSent();
+    }
 }

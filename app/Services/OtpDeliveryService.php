@@ -21,6 +21,8 @@ class OtpDeliveryService
                 'user_id' => $user->getKey(),
                 'purpose' => $purpose,
                 'exception' => $exception::class,
+                'code' => $exception->getCode(),
+                'unauthorized_ip' => str_contains(strtolower($exception->getMessage()), 'unauthorized ip'),
             ]);
 
             return false;
