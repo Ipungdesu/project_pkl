@@ -171,7 +171,7 @@
     <div class="h-1.5 w-full bg-gradient-to-r from-ewf-amber via-ewf-orange to-red-600"></div>
 
     <header class="sticky top-0 z-40 border-b border-gray-100 bg-white/95 shadow-[0_2px_12px_rgba(0,0,0,0.03)] backdrop-blur-md">
-        <div class="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto flex min-h-20 max-w-[1920px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <a href="{{ route('admin.dashboard') }}" class="group flex shrink-0 items-center gap-3">
                 <span class="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-tr from-ewf-orange-hover via-ewf-orange to-amber-400 p-0.5 shadow-sm transition-transform group-hover:scale-105">
                     <span class="flex h-full w-full items-center justify-center rounded-full bg-white text-ewf-orange">
@@ -179,12 +179,12 @@
                     </span>
                 </span>
                 <span class="flex flex-col">
-                    <span class="text-sm font-bold leading-tight tracking-tight text-gray-900 sm:text-base">PT Equityworld Futures</span>
+                    <span class="text-sm font-bold leading-tight tracking-tight text-gray-900 sm:text-base">EWF Career</span>
                     <span class="text-[11px] font-bold uppercase tracking-widest text-ewf-orange">Panel Admin</span>
                 </span>
             </a>
 
-            <nav class="hidden items-center gap-1 rounded-full border border-gray-100 bg-gray-50/80 p-1.5 text-xs font-medium xl:text-sm lg:flex" aria-label="Navigasi admin">
+            <nav class="hidden min-w-0 flex-1 flex-wrap items-center gap-1 rounded-full border border-gray-100 bg-gray-50/80 p-1.5 text-xs font-medium 2xl:flex xl:text-sm" aria-label="Navigasi admin">
                 <a href="{{ route('admin.dashboard') }}" @class([
                     'whitespace-nowrap rounded-full px-3.5 py-2 transition-colors',
                     'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.dashboard'),
@@ -200,11 +200,38 @@
                     'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.pendaftar.*'),
                     'text-gray-600 hover:text-ewf-orange' => ! request()->routeIs('admin.pendaftar.*'),
                 ])>Pendaftar</a>
+                <a href="{{ route('admin.applications.index') }}" @class([
+                    'whitespace-nowrap rounded-full px-3.5 py-2 transition-colors',
+                    'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.applications.*'),
+                    'text-gray-600 hover:text-ewf-orange' => ! request()->routeIs('admin.applications.*'),
+                ])>Log Lamaran</a>
                 <a href="{{ route('admin.jobs.index') }}" @class([
                     'whitespace-nowrap rounded-full px-3.5 py-2 transition-colors',
                     'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.jobs.*'),
                     'text-gray-600 hover:text-ewf-orange' => ! request()->routeIs('admin.jobs.*'),
                 ])>Kelola Lowongan</a>
+                <details class="group relative">
+                    <summary @class([
+                        'flex cursor-pointer list-none items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 transition-colors',
+                        'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.employees.*', 'admin.interns.*'),
+                        'text-gray-600 hover:text-ewf-orange' => ! request()->routeIs('admin.employees.*', 'admin.interns.*'),
+                    ])>
+                        <span>Anggota</span>
+                        <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
+                    </summary>
+                    <div class="absolute left-0 top-full z-50 mt-2 flex min-w-40 flex-col gap-1 rounded-xl border border-gray-100 bg-white p-2 shadow-lg">
+                        <a href="{{ route('admin.employees.index') }}" @class([
+                            'rounded-lg px-3 py-2 transition-colors',
+                            'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.employees.*'),
+                            'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.employees.*'),
+                        ])>Karyawan</a>
+                        <a href="{{ route('admin.interns.index') }}" @class([
+                            'rounded-lg px-3 py-2 transition-colors',
+                            'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.interns.*'),
+                            'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.interns.*'),
+                        ])>Magang</a>
+                    </div>
+                </details>
                 <a href="{{ route('admin.sertifikat.index') }}" @class([
                     'whitespace-nowrap rounded-full px-3.5 py-2 transition-colors',
                     'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.sertifikat.*'),
@@ -222,7 +249,7 @@
                 </a>
             </nav>
 
-            <div class="flex items-center gap-3 sm:gap-4">
+            <div class="flex shrink-0 items-center gap-3 sm:gap-4">
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="flex items-center gap-1.5 rounded-full border border-red-200 px-3.5 py-1.5 text-xs font-semibold text-red-600 shadow-sm transition-colors hover:bg-red-50 sm:text-sm">
@@ -230,17 +257,68 @@
                         <span>Logout</span>
                     </button>
                 </form>
-                <details class="relative lg:hidden">
+                <details class="relative 2xl:hidden">
                     <summary class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-gray-200 text-gray-700 hover:bg-gray-50" aria-label="Buka menu navigasi">
                         <span class="material-symbols-outlined">menu</span>
                     </summary>
-                    <nav class="absolute right-0 top-12 z-50 flex w-64 flex-col gap-1 rounded-xl border border-gray-100 bg-white p-2 shadow-lg" aria-label="Navigasi admin mobile">
-                        <a href="{{ route('admin.dashboard') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Dashboard</a>
-                        <a href="{{ route('admin.calon-nasabah.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Calon Nasabah</a>
-                        <a href="{{ route('admin.pendaftar.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Pendaftar</a>
-                        <a href="{{ route('admin.jobs.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Kelola Lowongan</a>
-                        <a href="{{ route('admin.sertifikat.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Sertifikat</a>
-                        <a href="{{ route('admin.pengaturan.index') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Pengaturan</a>
+                    <nav class="absolute right-0 top-12 z-50 flex max-h-[calc(100vh-7rem)] w-64 flex-col gap-1 overflow-y-auto rounded-xl border border-gray-100 bg-white p-2 shadow-lg" aria-label="Navigasi admin mobile">
+                        <a href="{{ route('admin.dashboard') }}" @class([
+                            'rounded-lg px-3 py-2 text-sm',
+                            'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.dashboard'),
+                            'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.dashboard'),
+                        ])>Dashboard</a>
+                        <a href="{{ route('admin.calon-nasabah.index') }}" @class([
+                            'rounded-lg px-3 py-2 text-sm',
+                            'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.calon-nasabah.*'),
+                            'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.calon-nasabah.*'),
+                        ])>Calon Nasabah</a>
+                        <a href="{{ route('admin.pendaftar.index') }}" @class([
+                            'rounded-lg px-3 py-2 text-sm',
+                            'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.pendaftar.*'),
+                            'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.pendaftar.*'),
+                        ])>Pendaftar</a>
+                        <a href="{{ route('admin.applications.index') }}" @class([
+                            'rounded-lg px-3 py-2 text-sm',
+                            'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.applications.*'),
+                            'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.applications.*'),
+                        ])>Lamaran</a>
+                        <a href="{{ route('admin.jobs.index') }}" @class([
+                            'rounded-lg px-3 py-2 text-sm',
+                            'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.jobs.*'),
+                            'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.jobs.*'),
+                        ])>Kelola Lowongan</a>
+                        <details class="rounded-lg" @if (request()->routeIs('admin.employees.*', 'admin.interns.*')) open @endif>
+                            <summary @class([
+                                'flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors',
+                                'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.employees.*', 'admin.interns.*'),
+                                'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.employees.*', 'admin.interns.*'),
+                            ])>
+                                <span>Anggota</span>
+                                <span class="material-symbols-outlined text-[18px]">expand_more</span>
+                            </summary>
+                            <div class="ml-3 flex flex-col gap-1 border-l border-gray-200 pl-2">
+                                <a href="{{ route('admin.employees.index') }}" @class([
+                                    'rounded-lg px-3 py-2 text-sm transition-colors',
+                                    'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.employees.*'),
+                                    'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.employees.*'),
+                                ])>Karyawan</a>
+                                <a href="{{ route('admin.interns.index') }}" @class([
+                                    'rounded-lg px-3 py-2 text-sm transition-colors',
+                                    'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.interns.*'),
+                                    'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.interns.*'),
+                                ])>Magang</a>
+                            </div>
+                        </details>
+                        <a href="{{ route('admin.sertifikat.index') }}" @class([
+                            'rounded-lg px-3 py-2 text-sm',
+                            'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.sertifikat.*'),
+                            'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.sertifikat.*'),
+                        ])>Sertifikat</a>
+                        <a href="{{ route('admin.pengaturan.index') }}" @class([
+                            'rounded-lg px-3 py-2 text-sm',
+                            'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.pengaturan.*'),
+                            'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.pengaturan.*'),
+                        ])>Pengaturan</a>
                         <a href="{{ route('beranda') }}" class="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-ewf-orange">Beranda Web</a>
                     </nav>
                 </details>
