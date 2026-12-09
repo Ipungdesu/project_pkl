@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\MailCheck;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
 
 class MailCheckCommandTest extends TestCase
@@ -49,6 +50,23 @@ class MailCheckCommandTest extends TestCase
         $this->artisan('mail:check', ['to' => 'recipient@example.test'])
             ->expectsOutput('Email uji gagal dikirim. Detail disembunyikan untuk keamanan.')
             ->doesntExpectOutputToContain('Sensitive transport details')
+            ->assertExitCode(1);
+    }
+
+    public function test_smtp_authentication_failure_shows_safe_guidance_without_exception_details(): void
+    {
+        Mail::shouldReceive('to')
+            ->once()
+            ->with('recipient@example.test')
+            ->andThrow(new TransportException(
+                'Authentication failed for username demo-login and credential demo-token',
+                525,
+            ));
+
+        $this->artisan('mail:check', ['to' => 'recipient@example.test'])
+            ->expectsOutput('SMTP menolak autentikasi. Periksa login SMTP dari tab SMTP dan gunakan SMTP key, bukan API key.')
+            ->doesntExpectOutputToContain('demo-login')
+            ->doesntExpectOutputToContain('demo-token')
             ->assertExitCode(1);
     }
 }

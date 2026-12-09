@@ -35,8 +35,16 @@ Artisan::command('mail:check {to}', function () {
 
     try {
         Mail::to($recipient)->send(new MailCheck);
-    } catch (Throwable) {
-        $this->error('Email uji gagal dikirim. Detail disembunyikan untuk keamanan.');
+    } catch (Throwable $exception) {
+        $exceptionMessage = strtolower($exception->getMessage());
+        $failureMessage = match (true) {
+            $exception->getCode() === 535 || str_contains($exceptionMessage, 'auth') => 'SMTP menolak autentikasi. Periksa login SMTP dari tab SMTP dan gunakan SMTP key, bukan API key.',
+            str_contains($exceptionMessage, 'timed out'), str_contains($exceptionMessage, 'timeout') => 'Koneksi SMTP timeout. Pastikan port 587 dapat diakses dari jaringan aplikasi.',
+            str_contains($exceptionMessage, 'tls'), str_contains($exceptionMessage, 'certificate') => 'Negosiasi TLS SMTP gagal. Periksa pengaturan TLS dan waktu sistem.',
+            default => 'Email uji gagal dikirim. Detail disembunyikan untuk keamanan.',
+        };
+
+        $this->error($failureMessage);
 
         return 1;
     }
