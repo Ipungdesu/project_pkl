@@ -1,14 +1,14 @@
 <?php
 
+use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\KarirController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Route Fitur Karir (Front-End Mock M1 - M4)
+| Route fitur karir
 |--------------------------------------------------------------------------
-| Dipisahkan dari routes/web.php agar mudah di-merge.
-| Detail, riwayat, dan halaman profil karir memakai modul publik.
+| Dipisahkan dari routes/web.php untuk rute publik karir dan profil pelamar.
 */
 
 Route::get('/lowongan/{id}', [KarirController::class, 'show'])
@@ -19,19 +19,17 @@ Route::get('/karir/lowongan-aktif', [KarirController::class, 'activeJobIds'])
     ->name('karir.lowongan.aktif');
 
 Route::get('/pilih-jalur', function () {
-    return view('karir.pilih-jalur');
+    return redirect()->route('karir');
 })->name('jalur');
 
-Route::get('/profil/lengkapi', function () {
-    return view('karir.profil-lengkapi');
-})->name('profil.lengkapi');
+Route::get('/profil/lengkapi', [ProfileController::class, 'careerWizard'])
+    ->middleware(['auth', 'email.verified'])
+    ->name('profil.lengkapi');
 
-Route::get('/profil', function () {
-    return view('karir.profil');
-})->name('profil');
+Route::get('/profil', [ProfileController::class, 'careerProfile'])
+    ->middleware(['auth', 'email.verified', 'role:magang,karyawan'])
+    ->name('profil');
 
-Route::get('/riwayat-lamaran', [KarirController::class, 'history'])->name('lamaran.riwayat');
-
-Route::get('/ubah-sandi', function () {
-    return view('karir.ubah-sandi');
-})->name('sandi');
+Route::get('/riwayat-lamaran', [KarirController::class, 'history'])
+    ->middleware(['auth', 'email.verified', 'role:magang,karyawan'])
+    ->name('lamaran.riwayat');

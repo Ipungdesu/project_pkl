@@ -10,51 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#fff7ed',
-                            100: '#ffedd5',
-                            200: '#fed7aa',
-                            300: '#fdba74',
-                            400: '#fb923c',
-                            500: '#f7941d',
-                            600: '#ea580c',
-                            700: '#c2410c',
-                        }
-                    },
-                    animation: {
-                        'spin-slow': 'spin 22s linear infinite',
-                        'spin-reverse': 'spin-rev 28s linear infinite',
-                        'float': 'float 4s ease-in-out infinite',
-                        'pulse-glow': 'pulse-glow 3.5s ease-in-out infinite',
-                    },
-                    keyframes: {
-                        'spin-rev': {
-                            '0%': { transform: 'rotate(360deg)' },
-                            '100%': { transform: 'rotate(0deg)' },
-                        },
-                        'float': {
-                            '0%, 100%': { transform: 'translateY(0px)' },
-                            '50%': { transform: 'translateY(-5px)' },
-                        },
-                        'pulse-glow': {
-                            '0%, 100%': { opacity: '0.45', transform: 'scale(0.98)' },
-                            '50%': { opacity: '0.85', transform: 'scale(1.06)' },
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    @vite(['resources/css/app.css'])
 
     <style>
         /* Komponen Form Presisi & Kompak */

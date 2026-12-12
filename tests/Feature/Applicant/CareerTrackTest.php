@@ -13,51 +13,34 @@ class CareerTrackTest extends PostgresFeatureTestCase
             ->assertUnauthorized();
     }
 
-    public function test_applicant_can_select_the_internship_track(): void
+    public function test_applicant_cannot_manually_select_a_track(): void
     {
         $user = $this->applicant();
 
         $this->actingAs($user)
             ->postJson(route('applicant.track.update'), ['track' => 'magang'])
-            ->assertOk()
-            ->assertJson(['status' => 'updated']);
-
-        $this->assertSame('magang', $user->fresh()->role);
-    }
-
-    public function test_applicant_can_select_the_worker_track(): void
-    {
-        $user = $this->applicant();
-
-        $this->actingAs($user)
-            ->postJson(route('applicant.track.update'), ['track' => 'kerja'])
-            ->assertOk()
-            ->assertJson(['status' => 'updated']);
-
-        $this->assertSame('karyawan', $user->fresh()->role);
-    }
-
-    public function test_returns_422_when_track_is_invalid_and_role_remains_unchanged(): void
-    {
-        $user = $this->applicant();
-
-        $this->actingAs($user)
-            ->postJson(route('applicant.track.update'), ['track' => 'admin'])
-            ->assertUnprocessable()
-            ->assertInvalid(['track' => 'Pilih jalur magang atau kerja.']);
+            ->assertStatus(410)
+            ->assertJson([
+                'message' => 'Jalur pelamar ditentukan dari lowongan pertama yang dilamar.',
+            ]);
 
         $this->assertNull($user->fresh()->role);
     }
 
-    public function test_returns_403_when_privileged_user_attempts_track_selection(): void
+    public function test_applicant_cannot_set_a_track_while_saving_a_profile_draft(): void
     {
-        $user = $this->userWithRole('admin');
+        $user = $this->applicant();
 
         $this->actingAs($user)
-            ->postJson(route('applicant.track.update'), ['track' => 'magang'])
-            ->assertForbidden();
+            ->putJson(route('applicant.profile.career-data.update'), [
+                'profile' => [
+                    'track' => 'magang',
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('profile.track');
 
-        $this->assertSame('admin', $user->fresh()->role);
+        $this->assertNull($user->fresh()->role);
     }
 
     private function applicant(): User

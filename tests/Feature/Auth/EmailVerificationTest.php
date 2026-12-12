@@ -11,6 +11,20 @@ use Tests\Feature\Models\PostgresFeatureTestCase;
 
 class EmailVerificationTest extends PostgresFeatureTestCase
 {
+    public function test_registration_requires_privacy_consent(): void
+    {
+        $this->post(route('register.store'), [
+            'name' => 'New Intern',
+            'email' => 'consent-registration@example.test',
+            'password' => 'strong-password',
+            'password_confirmation' => 'strong-password',
+        ])->assertSessionHasErrors('agree');
+
+        $this->assertDatabaseMissing('users', [
+            'email' => 'consent-registration@example.test',
+        ]);
+    }
+
     public function test_registration_creates_unverified_user_and_sends_hashed_otp_without_logging_in(): void
     {
         Mail::fake();
@@ -20,6 +34,7 @@ class EmailVerificationTest extends PostgresFeatureTestCase
             'email' => 'verification-registration@example.test',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
+            'agree' => '1',
         ]);
         $user = User::query()->where('email', 'verification-registration@example.test')->firstOrFail();
         $otp = OtpCode::query()->where('user_id', $user->id)->firstOrFail();
@@ -58,18 +73,19 @@ class EmailVerificationTest extends PostgresFeatureTestCase
             'email' => 'verification-success@example.test',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
+            'agree' => '1',
         ]);
         $user = User::query()->where('email', 'verification-success@example.test')->firstOrFail();
         $mail = Mail::sent(OtpMail::class)->first();
         $this->assertNotNull($mail);
 
         $this->post(route('email.verification.verify'), ['code' => $mail->code])
-            ->assertRedirect(route('beranda'));
+            ->assertRedirect(route('karir'));
 
         $this->assertNotNull($user->fresh()->email_verified_at);
         $this->assertAuthenticatedAs($user);
         $this->assertNull($user->fresh()->role);
-        $this->get(route('beranda'))
+        $this->get(route('karir'))
             ->assertOk()
             ->assertSee($user->name, false)
             ->assertSee($user->email, false)

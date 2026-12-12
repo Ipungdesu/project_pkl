@@ -158,9 +158,9 @@
 
                     <!-- CTA Button -->
                     <div class="pt-8 mt-6 border-t border-gray-100">
-                        <a href="#formulir-profesional"
+                        <a href="{{ route('karir', ['tipe' => 'kerja']) }}#daftar-lowongan"
                             class="block w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 px-6 rounded-xl text-center text-sm shadow-md hover:shadow-lg transition">
-                            Lamar Posisi Profesional →
+                            Lihat Lowongan Profesional →
                         </a>
                     </div>
                 </div>
@@ -222,9 +222,9 @@
 
                     <!-- CTA Button -->
                     <div class="pt-8 mt-6 border-t border-gray-100">
-                        <a href="#formulir-magang"
+                        <a href="{{ route('karir', ['tipe' => 'magang']) }}#daftar-lowongan"
                             class="block w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 px-6 rounded-xl text-center text-sm shadow-md hover:shadow-lg transition">
-                            Daftar Program Magang Mahasiswa 🎓
+                            Lihat Lowongan Magang Mahasiswa 🎓
                         </a>
                     </div>
                 </div>
@@ -247,6 +247,12 @@
                     Jelajahi posisi kerja dan magang yang sedang dibuka oleh tim kami.
                 </p>
             </div>
+
+            @if (session('error'))
+                <p role="alert" class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+                    {{ session('error') }}
+                </p>
+            @endif
 
             <form method="GET" action="{{ route('karir') }}#daftar-lowongan"
                 data-career-filter-form
@@ -357,4 +363,26 @@
             </div>
         </div>
     </section>
+
+    @if (auth()->check() && in_array(auth()->user()->role, [null, 'magang', 'karyawan'], true))
+        <script>
+            window.EWF_CAREER_PROFILE = {};
+        </script>
+        <div id="ewfCareerFlow" class="fixed inset-0 z-[60] hidden overflow-y-auto bg-slate-950/60 p-4 sm:p-8" aria-hidden="true">
+            <div class="mx-auto my-4 max-w-5xl" role="dialog" aria-modal="true" aria-label="Pendaftaran pelamar">
+                <div class="mb-3 flex justify-end">
+                    <button type="button" data-career-flow-close aria-label="Tutup formulir pendaftaran"
+                        class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-500 shadow-lg transition hover:bg-orange-50 hover:text-orange-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div id="ewfWizardPanel" class="hidden">
+                    <div id="ewfWizardPage"></div>
+                </div>
+            </div>
+        </div>
+        <script defer src="{{ asset('js/career-wizard.js') }}"></script>
+    @endif
 @endsection

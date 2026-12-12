@@ -40,21 +40,37 @@ class CertificateController extends Controller
         $duration = $filters['duration'] ?? 'all';
 
         $baseQuery = IssuedDocument::query()->where('type', 'sertifikat');
-
+        $monthStart = now()->startOfMonth();
+        $monthEnd = now()->endOfMonth();
+        $certificateCounts = (clone $baseQuery)
+            ->selectRaw(
+                'COUNT(*) AS total,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS ready,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS issued,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS revoked,
+                COUNT(CASE WHEN status = ? AND issued_at BETWEEN ? AND ? THEN 1 END) AS issued_this_month',
+                ['requested', 'issued', 'revoked', 'issued', $monthStart, $monthEnd],
+            )
+            ->firstOrFail();
         $counts = [
-            'semua' => (clone $baseQuery)->count(),
-            'siap' => (clone $baseQuery)->where('status', 'requested')->count(),
-            'terbit' => (clone $baseQuery)->where('status', 'issued')->count(),
-            'revoked' => (clone $baseQuery)->where('status', 'revoked')->count(),
+            'semua' => (int) $certificateCounts->total,
+            'siap' => (int) $certificateCounts->ready,
+            'terbit' => (int) $certificateCounts->issued,
+            'revoked' => (int) $certificateCounts->revoked,
         ];
+        $issuedThisMonth = (int) $certificateCounts->issued_this_month;
 
-        $totalPlacements = InternPlacement::query()->count();
-        $activePlacements = InternPlacement::query()->where('status', 'active')->count();
-        $completedPlacements = InternPlacement::query()->where('status', 'completed')->count();
-        $issuedThisMonth = (clone $baseQuery)
-            ->where('status', 'issued')
-            ->whereBetween('issued_at', [now()->startOfMonth(), now()->endOfMonth()])
-            ->count();
+        $placementCounts = InternPlacement::query()
+            ->selectRaw(
+                'COUNT(*) AS total,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS active,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS completed',
+                ['active', 'completed'],
+            )
+            ->firstOrFail();
+        $totalPlacements = (int) $placementCounts->total;
+        $activePlacements = (int) $placementCounts->active;
+        $completedPlacements = (int) $placementCounts->completed;
 
         $metrics = [
             'total_terbit' => $counts['terbit'],

@@ -106,7 +106,7 @@ class ApplicationSeeder extends Seeder
 
                     // ---- berkas pendaftaran (path DUMMY, file asli belum ada) ----
                     if ($submittedAt) {
-                        $docTypes = $type === 'magang' ? ['cv', 'ktp', 'transkrip'] : ['cv', 'ktp'];
+                        $docTypes = $type === 'magang' ? ['cv', 'proposal_magang', 'ktp'] : ['cv', 'ktp'];
                         foreach ($docTypes as $docType) {
                             DB::table('application_documents')->insert([
                                 'application_id' => $applicationId,

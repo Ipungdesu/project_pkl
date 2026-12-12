@@ -8,8 +8,6 @@
         pengalaman: { title: 'Riwayat Kerja', internTitle: 'Pengalaman', description: 'Pengalaman kerja, magang, atau proyek.', icon: 'M3 7h18M5 7V5a2 2 0 012-2h10a2 2 0 012 2v2m-14 0v12h14V7' },
         sosial: { title: 'Media Sosial', description: 'Tautan profil media sosialmu.', icon: 'M7 8a3 3 0 100-6 3 3 0 000 6zm10 14a3 3 0 100-6 3 3 0 000 6zM5 7l12 10' },
         dokumen: { title: 'Dokumen', description: 'Dokumen pendukung sesuai jalur akun.', icon: 'M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2zm7 0v6h5' },
-        loa: { title: 'LoA', description: 'Surat penerimaan magang yang diterbitkan admin.', icon: 'M4 4h16v16H4zM8 8h8m-8 4h8m-8 4h5' },
-        sertifikat: { title: 'Sertifikat', description: 'Sertifikat setelah masa magang selesai.', icon: 'M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z' }
     };
 
     var LEGACY_MENU = {
@@ -26,8 +24,8 @@
         sosial: 'sosial',
         docs: 'dokumen',
         dokumen: 'dokumen',
-        loa: 'loa',
-        sertifikat: 'sertifikat'
+        loa: 'biodata',
+        sertifikat: 'biodata'
     };
 
     function escapeHtml(value) {
@@ -125,9 +123,6 @@
 
         function normalizeMenu(value, track) {
             var menu = LEGACY_MENU[value] || 'biodata';
-            if ((menu === 'loa' || menu === 'sertifikat') && track !== 'magang') {
-                return 'biodata';
-            }
             if (menu === 'pengalaman' && track === 'magang') {
                 return 'pengalaman';
             }
@@ -146,10 +141,6 @@
             var rawMenu = legacyEdit || params.get('menu') || 'biodata';
             var menu = normalizeMenu(rawMenu, profile.track);
             var editing = legacyEdit !== null || params.get('mode') === 'edit';
-            if (menu === 'loa' || menu === 'sertifikat') {
-                editing = false;
-            }
-
             if (legacyEdit !== null || menu !== rawMenu || (params.has('mode') && !editing)) {
                 updateAddress(menu, editing, replaceLegacy !== false);
             }
@@ -292,7 +283,15 @@
                     '<div class="sm:col-span-2"><label for="careerProfileEmail" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-gray-700">Email Akun</label>' +
                     '<input id="careerProfileEmail" type="email" value="' + escapeHtml(user.email) + '" readonly class="' + wizard.inputClass + ' cursor-not-allowed bg-gray-100 text-gray-500"></div>' +
                     wizard.fieldDefinitions.bio.map(function (field) {
-                        return wizard.renderField(field, bio[field.n]);
+                        var currentField = Object.assign({}, field);
+                        if (field.n === 'nik' && profile.nikPersisted) {
+                            currentField.req = false;
+                            currentField.ph = 'Tersimpan: ' + (profile.maskedNik || '••••');
+                        } else if (field.n === 'hp' && profile.phonePersisted) {
+                            currentField.req = false;
+                            currentField.ph = 'Tersimpan: ' + (profile.maskedPhone || '••••');
+                        }
+                        return wizard.renderField(currentField, bio[field.n]);
                     }).join('') +
                     '</div></div><div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">Pastikan data biodata sesuai dengan dokumen identitas. NIK ditampilkan tersamar saat mode lihat.</div>' +
                     '';
@@ -306,8 +305,8 @@
                     ['Jenis Kelamin', bio.jk],
                     ['Tanggal Lahir', formatDate(bio.lahir)],
                     ['Tempat Lahir', bio.tempatLahir],
-                    ['NIK', maskNik(bio.nik)],
-                    ['Nomor HP', bio.hp],
+                    ['NIK', profile.maskedNik || maskNik(bio.nik)],
+                    ['Nomor HP', profile.maskedPhone || bio.hp],
                     ['Alamat', bio.alamat],
                     ['Domisili', bio.kota],
                     ['Kontak Darurat', bio.daruratNama ? bio.daruratNama + ' (' + (bio.darurat || '-') + ')' : '-']
@@ -374,65 +373,11 @@
                 }).join('') + '</div>';
         }
 
-        function documentEntries() {
-            var profile = state.editing ? state.draft : currentProfile();
-            var definitions = wizard.documentsByTrack[profile.track] || [];
-            var documents = profile.docs || {};
-            return definitions.map(function (definition) {
-                var file = documents[definition.k];
-                var accept = definition.ext.split(',').map(function (extension) { return '.' + extension; }).join(',');
-                var fileLabel = file
-                    ? escapeHtml(file.name) + ' (' + Math.max(1, Math.round(file.size / 1024)) + ' KB) • Tersimpan'
-                    : 'Belum diunggah';
-                return '<article class="rounded-2xl border border-gray-100 bg-white p-4 sm:flex sm:items-center sm:justify-between sm:gap-4" data-profile-doc-row="' + definition.k + '">' +
-                    '<div class="min-w-0"><h3 class="text-sm font-bold text-gray-900">' + escapeHtml(definition.l) + '</h3>' +
-                    '<p data-profile-doc-name class="mt-1 break-all text-xs ' + (file ? 'font-semibold text-emerald-700' : 'text-gray-500') + '">' + fileLabel + '</p>' +
-                    (definition.k === 'ktp' ? '<p class="mt-2 text-xs leading-5 text-amber-800">Pastikan data pada KTP sesuai dengan biodata. Pemeriksaan dilakukan secara manual.</p>' : '') +
-                    '<p data-profile-doc-error class="mt-1 text-xs text-rose-600" role="alert"></p></div>' +
-                    (state.editing
-                        ? '<div class="mt-3 flex shrink-0 items-center gap-2 sm:mt-0"><label for="careerProfileDoc_' + definition.k + '" class="' + ui.buttonClass('ghost') + ' px-4 py-2 text-xs">' + (file ? 'Ganti' : 'Pilih File') + '</label>' +
-                          (file ? '<button type="button" data-profile-doc-delete="' + definition.k + '" class="rounded-xl px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">Hapus</button>' : '') +
-                          '<input id="careerProfileDoc_' + definition.k + '" type="file" data-profile-doc-input="' + definition.k + '" accept="' + accept + '" class="sr-only"></div>'
-                        : '') +
-                    '</article>';
-            }).join('');
-        }
-
         function renderDocuments() {
-            var definitions = wizard.documentsByTrack[currentProfile().track] || [];
-            var html = '<div class="space-y-3">' + documentEntries() + '</div>';
-            if (state.editing) {
-                html += '<p class="mt-4 text-xs leading-5 text-gray-500">Format dan ukuran mengikuti ketentuan pada formulir profil: maksimal 2MB per file. Berkas pada demo hanya menyimpan nama dan ukuran.</p>' +
-                    '<p data-profile-docs-error class="mt-2 text-xs text-rose-600" role="alert"></p>';
-            }
-            return html;
-        }
-
-        function renderIssuedDocuments(type) {
-            var documents = mock.issuedDocuments.list(type);
-            if (!documents.length) {
-                var message = type === 'loa'
-                    ? 'Belum ada LoA. LoA diterbitkan setelah lamaran magangmu diterima.'
-                    : 'Sertifikat tersedia setelah masa magangmu selesai.';
-                return '<div class="rounded-2xl border border-dashed border-gray-300 bg-gray-50/70 px-5 py-8 text-center text-sm leading-6 text-gray-500">' + escapeHtml(message) + '</div>';
-            }
-
-            return '<div class="space-y-4">' + documents.map(function (document, index) {
-                var placement = document.placement || {};
-                return '<article class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">' +
-                    '<div class="flex flex-wrap items-start justify-between gap-3"><div>' +
-                    '<h3 class="font-extrabold text-gray-900">' + escapeHtml(document.snapshot.judul || 'Program Magang') + '</h3>' +
-                    '<p class="mt-1 text-xs text-gray-500">' + escapeHtml(document.doc_number || '-') + '</p></div>' +
-                    '<span class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-extrabold text-emerald-700">Diterbitkan</span></div>' +
-                    '<dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">' +
-                    '<div><dt class="text-xs text-gray-500">Tanggal terbit</dt><dd class="mt-1 font-semibold text-gray-900">' + escapeHtml(formatDate(document.issued_at)) + '</dd></div>' +
-                    '<div><dt class="text-xs text-gray-500">Periode magang</dt><dd class="mt-1 font-semibold text-gray-900">' + escapeHtml(formatDate(placement.start_date)) + ' – ' + escapeHtml(formatDate(placement.end_date)) + '</dd></div>' +
-                    (type === 'sertifikat' ? '<div><dt class="text-xs text-gray-500">Nomor sertifikat</dt><dd class="mt-1 font-semibold text-gray-900">' + escapeHtml(document.doc_number || '-') + '</dd></div>' : '') +
-                    '</dl><div class="mt-5 flex flex-wrap gap-3">' +
-                    '<button type="button" data-issued-preview="' + type + ':' + index + '" class="' + ui.buttonClass('ghost') + '">Lihat</button>' +
-                    '<button type="button" data-issued-download="' + type + ':' + index + '" class="' + ui.buttonClass('primary') + '">Unduh</button>' +
-                    '</div></article>';
-            }).join('') + '</div>';
+            return '<div class="rounded-2xl border border-orange-200 bg-orange-50 p-5 text-sm leading-6 text-orange-900">' +
+                'Berkas tidak disimpan di profil. Pilih lowongan terlebih dahulu; dokumen wajib akan diunggah pada detail lamaran yang sesuai.' +
+                '<a href="' + escapeHtml((global.EWF_CAREER_URLS || {}).jobs || '/pelamar/lowongan') + '" class="mt-4 inline-flex rounded-xl bg-orange-500 px-4 py-2 text-sm font-bold text-white hover:bg-orange-600">Lihat Lowongan</a>' +
+                '</div>';
         }
 
         function renderMenuContent() {
@@ -449,10 +394,6 @@
                 return renderSocial();
             case 'dokumen':
                 return renderDocuments();
-            case 'loa':
-                return renderIssuedDocuments('loa');
-            case 'sertifikat':
-                return renderIssuedDocuments('sertifikat');
             default:
                 return '';
             }
@@ -489,9 +430,6 @@
                 ? '<img src="' + escapeHtml(user.foto) + '" alt="Foto profil ' + escapeHtml(user.nama) + '" class="h-full w-full object-cover">'
                 : '<span class="text-2xl font-extrabold text-orange-600" aria-hidden="true">' + escapeHtml(user.inisial || 'P') + '</span>';
             var menus = ['biodata', 'pendidikan', 'keahlian', 'pengalaman', 'sosial', 'dokumen'];
-            if (profile.track === 'magang') {
-                menus.push('loa', 'sertifikat');
-            }
             var menuLinks = menus.map(function (key) {
                 var config = MENU[key];
                 var title = key === 'pengalaman' && profile.track === 'magang' ? config.internTitle : config.title;
@@ -501,8 +439,7 @@
                     ' lg:w-full"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="' + config.icon + '"/></svg><span>' + escapeHtml(title) + '</span></a>';
             }).join('');
             var menu = MENU[state.menu];
-            var isReadOnlyMenu = state.menu === 'loa' || state.menu === 'sertifikat';
-            var editButton = !state.editing && !isReadOnlyMenu
+            var editButton = !state.editing && state.menu !== 'dokumen'
                 ? '<button type="button" data-profile-edit class="' + ui.buttonClass('ghost') + '">Ubah Data</button>'
                 : '';
             var menuContent = renderMenuContent();
@@ -626,41 +563,26 @@
                 }
                 patch.work = state.draft.work || [];
                 patch.noWork = state.draft.track === 'kerja' && noWork;
-            } else if (menu === 'dokumen') {
-                var documents = state.draft.docs || {};
-                var definitions = wizard.documentsByTrack[state.draft.track] || [];
-                var missing = definitions.filter(function (definition) {
-                    return !documents[definition.k];
-                });
-                definitions.forEach(function (definition) {
-                    var row = form.querySelector('[data-profile-doc-row="' + definition.k + '"]');
-                    var error = row && row.querySelector('[data-profile-doc-error]');
-                    if (error) {
-                        error.textContent = documents[definition.k] ? '' : 'Dokumen ini wajib diunggah.';
-                    }
-                });
-                var docsError = form.querySelector('[data-profile-docs-error]');
-                if (missing.length) {
-                    if (docsError) {
-                        docsError.textContent = 'Lengkapi dokumen yang masih belum diunggah.';
-                    }
-                    return;
-                }
-                patch.docs = documents;
             }
 
             if (!Object.keys(patch).length) {
                 return;
             }
             mock.profile.saveDraft(patch);
-            ui.initNavbar();
-            state.editing = false;
-            state.draft = null;
-            state.itemForm = null;
-            state.avatarError = '';
-            updateAddress(menu, false, false);
-            render();
-            ui.toast('Perubahan profil berhasil disimpan.');
+            mock.profile.flush().then(function (saved) {
+                if (!saved) {
+                    return;
+                }
+
+                ui.initNavbar();
+                state.editing = false;
+                state.draft = null;
+                state.itemForm = null;
+                state.avatarError = '';
+                updateAddress(menu, false, false);
+                render();
+                ui.toast('Perubahan profil berhasil disimpan.');
+            });
         }
 
         function saveListItem(key, container) {
@@ -709,32 +631,6 @@
             if (nextInput) {
                 nextInput.focus();
             }
-        }
-
-        function previewIssuedDocument(type, index) {
-            var document = mock.issuedDocuments.list(type)[index];
-            if (!document) {
-                return;
-            }
-            var isLoa = type === 'loa';
-            var title = isLoa ? 'Surat Penerimaan Magang (LoA)' : 'Sertifikat Magang';
-            var position = escapeHtml(document.snapshot.judul || 'Program Magang');
-            var body = '<div class="mx-auto max-w-md border-2 border-orange-200 bg-white p-6 text-center shadow-sm sm:p-8">' +
-                '<p class="text-xs font-extrabold uppercase tracking-[0.2em] text-orange-600">PT Equityworld Futures Praxis Surabaya</p>' +
-                '<h4 class="mt-6 text-xl font-extrabold text-gray-900">' + title + '</h4>' +
-                '<p class="mt-2 text-xs text-gray-500">Nomor: ' + escapeHtml(document.doc_number || '-') + '</p>' +
-                '<div class="my-6 border-y border-gray-200 py-5 text-left text-sm leading-7 text-gray-700">' +
-                '<p>Dengan ini menerangkan bahwa peserta telah ' + (isLoa ? 'diterima untuk mengikuti program magang pada posisi' : 'menyelesaikan program magang pada posisi') + ':</p>' +
-                '<p class="mt-3 text-center text-base font-extrabold text-gray-900">' + position + '</p>' +
-                '<p class="mt-4">Periode: ' + escapeHtml(formatDate(document.placement.start_date)) + ' – ' + escapeHtml(formatDate(document.placement.end_date)) + '</p>' +
-                '</div><p class="text-xs text-gray-500">Diterbitkan ' + escapeHtml(formatDate(document.issued_at)) + '</p>' +
-                '<p class="mt-5 text-xs font-semibold text-orange-700">Pratinjau demo — dokumen ini belum diterbitkan secara resmi.</p></div>';
-
-            ui.modal({
-                title: isLoa ? 'Pratinjau LoA demo' : 'Pratinjau sertifikat demo',
-                body: body,
-                lg: true
-            });
         }
 
         root.addEventListener('click', function (event) {
@@ -813,15 +709,6 @@
                 return;
             }
 
-            var deleteDocument = event.target.closest('[data-profile-doc-delete]');
-            if (deleteDocument) {
-                var documents = Object.assign({}, state.draft.docs || {});
-                delete documents[deleteDocument.getAttribute('data-profile-doc-delete')];
-                state.draft.docs = documents;
-                render();
-                return;
-            }
-
             if (event.target.closest('[data-profile-avatar-remove]')) {
                 captureBiodataDraft(root.querySelector('[data-profile-form="biodata"]'));
                 state.draft.avatar = null;
@@ -837,17 +724,6 @@
                 return;
             }
 
-            var previewButton = event.target.closest('[data-issued-preview]');
-            if (previewButton) {
-                var previewParts = previewButton.getAttribute('data-issued-preview').split(':');
-                previewIssuedDocument(previewParts[0], Number(previewParts[1]));
-                return;
-            }
-
-            var downloadButton = event.target.closest('[data-issued-download]');
-            if (downloadButton) {
-                ui.toast('Pratinjau demo');
-            }
         });
 
         root.addEventListener('submit', function (event) {
@@ -915,30 +791,6 @@
                 return;
             }
 
-            var documentKey = input.getAttribute('data-profile-doc-input');
-            if (documentKey) {
-                var file = input.files && input.files[0];
-                if (!file) {
-                    return;
-                }
-                var definition = (wizard.documentsByTrack[currentProfile().track] || []).find(function (entry) {
-                    return entry.k === documentKey;
-                });
-                var errorMessage = wizard.validateDocumentFile(file, definition);
-                if (errorMessage) {
-                    var row = input.closest('[data-profile-doc-row]');
-                    var error = row && row.querySelector('[data-profile-doc-error]');
-                    if (error) {
-                        error.textContent = errorMessage;
-                    }
-                    input.value = '';
-                    return;
-                }
-                state.draft.docs = Object.assign({}, state.draft.docs || {}, {
-                    [documentKey]: { name: file.name, size: file.size }
-                });
-                render();
-            }
         });
 
         root.addEventListener('keydown', function (event) {

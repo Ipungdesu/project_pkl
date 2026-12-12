@@ -1,10 +1,9 @@
 /**
  * ============================================================================
- * MODUL WIZARD PILIH AKUN & PROFIL RESUME (MILESTONE 2)
+ * MODUL WIZARD PROFIL PELAMAR
  * ============================================================================
  * Mengatur halaman:
- * 1. Pilih Akun (/pilih-jalur)
- * 2. Pengantar + Wizard Profil Resume (/profil/lengkapi)
+ * Biodata dan jenjang pendidikan dikumpulkan sebelum pelamar memilih lowongan.
  *
  * Seluruh data tersimpan ke layer mock (window.EwfCareerMock) per langkah,
  * status login dibaca dari window.EwfCareerAuthBridge, dan komponen UI
@@ -15,44 +14,21 @@
     'use strict';
 
     var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    var TRACK_LABEL = { magang: 'Pemagang', kerja: 'Pekerja' };
-    var KEYS_BY_TRACK = {
-        magang: ['bio', 'edu', 'skill', 'social', 'docs', 'review'],
-        kerja: ['bio', 'edu', 'skill', 'work', 'social', 'docs', 'review']
-    };
     var STEP_TITLES = {
         bio: 'Biodata',
         edu: 'Pendidikan',
         skill: 'Keahlian & Organisasi',
         work: 'Riwayat Kerja',
         social: 'Media Sosial',
-        docs: 'Dokumen',
         review: 'Tinjau Data'
     };
     var STEP_HEADERS = {
-        bio: ['Data Personal', 'Lengkapi identitas diri Anda dengan benar untuk keperluan administrasi rekrutmen.'],
+        bio: ['Biodata & Jenjang Pendidikan', 'Lengkapi identitas diri Anda dengan benar untuk keperluan administrasi rekrutmen.'],
         edu: ['Riwayat Pendidikan', 'Tambahkan minimal 1 dan maksimal 3 riwayat pendidikan terakhir Anda.'],
         skill: ['Keahlian & Organisasi', 'Masukkan keahlian yang Anda kuasai serta pengalaman organisasi (opsional).'],
         work: ['Riwayat Kerja', 'Cantumkan pengalaman kerja terakhir Anda (maks. 3) atau centang jika belum memiliki pengalaman.'],
-        social: ['Media Sosial (Opsional)', 'Tautan profil media sosial profesional atau personal Anda.'],
-        docs: ['Dokumen Pendukung', 'Unggah seluruh dokumen wajib sesuai jalur Anda (maksimal 2MB per file).']
+        social: ['Media Sosial (Opsional)', 'Tautan profil media sosial profesional atau personal Anda.']
     };
-    var DOCS_BY_TRACK = {
-        kerja: [
-            { k: 'cv', l: 'Curriculum Vitae (CV)', ext: 'pdf' },
-            { k: 'surat', l: 'Surat Lamaran Kerja', ext: 'pdf' },
-            { k: 'ktp', l: 'Fotokopi KTP', ext: 'pdf,jpg,jpeg,png' },
-            { k: 'foto', l: 'Pas Foto 4x6', ext: 'jpg,jpeg,png' }
-        ],
-        magang: [
-            { k: 'cv', l: 'Curriculum Vitae (CV)', ext: 'pdf' },
-            { k: 'surat', l: 'Surat Lamaran Kerja', ext: 'pdf' },
-            { k: 'ktp', l: 'Fotokopi KTP', ext: 'pdf,jpg,jpeg,png' },
-            { k: 'pengantar', l: 'Surat Pengantar dari Kampus', ext: 'pdf' },
-            { k: 'proposal', l: 'Proposal', ext: 'pdf' }
-        ]
-    };
-
     var YEARS = (function () {
         var list = [];
         var maxYear = new Date().getFullYear() + 6;
@@ -64,7 +40,7 @@
 
     var PHONE_RE = /^08\d{7,12}$/; // 08xxxxxxxxxx (9-14 digit)
     var PHONE_MSG = 'Gunakan format 08xxxxxxxxxx (9-14 digit).';
-    var URL_RE = /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}(\/\S*)?$/i;
+    var URL_RE = /^https?:\/\/[\w.-]+\.[a-z]{2,}(\/\S*)?$/i;
     var NIK_RE = /^\d{16}$/;
     var NIK_MSG = 'NIK harus 16 digit angka';
 
@@ -109,6 +85,80 @@
         return global.EWF_CAREER_URLS || {};
     }
 
+    function isEmbeddedCareerFlow() {
+        return !!doc.getElementById('ewfCareerFlow');
+    }
+
+    function loadCareerProfile() {
+        var urls = getUrls();
+        if (!urls.profileRead) {
+            return Promise.reject(new Error('Data profil belum dapat dimuat. Muat ulang halaman dan coba kembali.'));
+        }
+
+        return global.fetch(urls.profileRead, {
+            credentials: 'same-origin',
+            headers: { Accept: 'application/json' }
+        }).then(function (response) {
+            if (!response.ok || response.redirected) {
+                throw new Error('Data profil gagal dimuat. Muat ulang halaman dan masuk kembali jika sesi berakhir.');
+            }
+
+            return response.json();
+        }).then(function (data) {
+            if (!data.profile || typeof data.profile !== 'object') {
+                throw new Error('Respons data profil tidak valid.');
+            }
+
+            global.EWF_CAREER_PROFILE = data.profile;
+            return data.profile;
+        });
+    }
+
+    function closeEmbeddedCareerFlow() {
+        var flow = doc.getElementById('ewfCareerFlow');
+        if (!flow) {
+            return;
+        }
+
+        flow.classList.add('hidden');
+        flow.setAttribute('aria-hidden', 'true');
+        if (!doc.getElementById('ewfCareerModalOverlay')) {
+            doc.body.classList.remove('overflow-hidden');
+        }
+    }
+
+    function openEmbeddedCareerFlow() {
+        var flow = doc.getElementById('ewfCareerFlow');
+        if (!flow) {
+            return false;
+        }
+
+        loadCareerProfile().then(function (profile) {
+            var wizardPanel = doc.getElementById('ewfWizardPanel');
+
+            flow.classList.remove('hidden');
+            flow.setAttribute('aria-hidden', 'false');
+            doc.body.classList.add('overflow-hidden');
+            flow.scrollTop = 0;
+
+            wizardPanel.classList.remove('hidden');
+            initWizardPage();
+
+            var closeButton = flow.querySelector('[data-career-flow-close]');
+            if (closeButton) {
+                closeButton.focus();
+            }
+        }).catch(function (error) {
+            console.error('Career profile load failed.', error);
+            var ui = getUI();
+            if (ui) {
+                ui.toast(error.message || 'Data profil gagal dimuat.');
+            }
+        });
+
+        return true;
+    }
+
     function renderAuthGate(container) {
         var urls = getUrls();
         container.innerHTML =
@@ -117,152 +167,12 @@
             '    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>' +
             '  </div>' +
             '  <h2 class="text-2xl font-extrabold text-gray-900">Masuk untuk melanjutkan</h2>' +
-            '  <p class="text-sm text-gray-600">Halaman ini khusus untuk pelamar yang sudah masuk. Silakan masuk terlebih dahulu atau gunakan tombol <b>Simulasikan login</b> di panel DEMO kiri bawah.</p>' +
+            '  <p class="text-sm text-gray-600">Halaman ini khusus untuk pelamar yang sudah masuk. Silakan masuk terlebih dahulu untuk melanjutkan.</p>' +
             '  <div class="pt-2 flex flex-wrap justify-center gap-3">' +
             '    <a href="' + esc(urls.login || '/login') + '" class="' + getUI().buttonClass('primary') + '">Masuk / Daftar</a>' +
             '    <a href="' + esc(urls.beranda || '/') + '" class="' + getUI().buttonClass('ghost') + '">Ke Beranda</a>' +
             '  </div>' +
             '</div>';
-    }
-
-    /* ========================================================================
-     * HALAMAN 1: PILIH AKUN (/pilih-jalur)
-     * ======================================================================== */
-    function initPilihJalur() {
-        var box = doc.getElementById('ewfJalurPage');
-        if (!box) return;
-
-        var bridge = getBridge();
-        var mock = getMock();
-        var ui = getUI();
-        var urls = getUrls();
-
-        if (!bridge || !bridge.isLoggedIn()) {
-            renderAuthGate(box);
-            return;
-        }
-
-        var profile = mock.profile.get() || {};
-        if (mock.profile.isComplete()) {
-            box.innerHTML =
-                '<div class="bg-white rounded-3xl p-8 sm:p-10 border border-gray-100 shadow-xl text-center max-w-xl mx-auto space-y-4">' +
-                '  <div class="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">' +
-                '    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>' +
-                '  </div>' +
-                '  <h2 class="text-2xl font-extrabold text-gray-900">Profil Anda sudah lengkap</h2>' +
-                '  <p class="text-sm text-gray-600">Anda terdaftar pada jalur <b>' + esc(TRACK_LABEL[profile.track] || '-') + '</b>. Jalur akun tidak dapat diubah setelah profil selesai dilengkapi.</p>' +
-                '  <div class="pt-2 flex flex-wrap justify-center gap-3">' +
-                '    <a href="' + esc(urls.karir || '/peluang-karir') + '" class="' + ui.buttonClass('primary') + '">Lihat Peluang Karir</a>' +
-                '    <a href="' + esc(urls.profil || '/profil') + '" class="' + ui.buttonClass('ghost') + '">Lihat Profil</a>' +
-                '  </div>' +
-                '</div>';
-            return;
-        }
-
-        var selected = profile.track || '';
-
-        box.innerHTML =
-            '<div class="bg-white rounded-3xl p-6 sm:p-10 border border-gray-100 shadow-xl max-w-4xl mx-auto">' +
-            '  <div class="text-center max-w-2xl mx-auto mb-8">' +
-            '    <span class="inline-block text-xs font-bold uppercase tracking-widest text-orange-500 mb-2">Langkah Awal Pendaftaran</span>' +
-            '    <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Apakah kamu masih terdaftar sebagai pelajar / mahasiswa aktif?</h2>' +
-            '    <p class="text-sm text-gray-500 mt-2">Pilihan ini menentukan alur pengisian serta daftar dokumen yang perlu disiapkan. Anda masih dapat mengganti jalur sebelum profil dikirim.</p>' +
-            '  </div>' +
-            '  <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="ewfTrackCards">' +
-            '    <label class="ewf-track-card relative flex flex-col items-center text-center p-6 sm:p-8 rounded-3xl border-2 cursor-pointer transition duration-200 ' + (selected === 'magang' ? 'border-orange-500 bg-orange-50/50 shadow-md' : 'border-gray-200 hover:border-orange-300 bg-white') + '">' +
-            '      <input type="radio" name="ewfTrack" value="magang" class="sr-only" ' + (selected === 'magang' ? 'checked' : '') + '>' +
-            '      <div class="w-14 h-14 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mb-4">' +
-            '        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>' +
-            '      </div>' +
-            '      <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-orange-100 text-orange-700 mb-2">Jalur Pemagang</span>' +
-            '      <span class="text-base sm:text-lg font-extrabold text-gray-900">Ya, saya masih aktif sebagai pelajar / mahasiswa</span>' +
-            '      <span class="text-xs text-gray-500 mt-2">6 langkah pengisian • Memerlukan Surat Pengantar Kampus &amp; Proposal</span>' +
-            '    </label>' +
-            '    <label class="ewf-track-card relative flex flex-col items-center text-center p-6 sm:p-8 rounded-3xl border-2 cursor-pointer transition duration-200 ' + (selected === 'kerja' ? 'border-orange-500 bg-orange-50/50 shadow-md' : 'border-gray-200 hover:border-orange-300 bg-white') + '">' +
-            '      <input type="radio" name="ewfTrack" value="kerja" class="sr-only" ' + (selected === 'kerja' ? 'checked' : '') + '>' +
-            '      <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-800 flex items-center justify-center mb-4">' +
-            '        <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>' +
-            '      </div>' +
-            '      <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-100 text-slate-800 mb-2">Jalur Pekerja</span>' +
-            '      <span class="text-base sm:text-lg font-extrabold text-gray-900">Tidak, saya sudah lulus / telah bekerja</span>' +
-            '      <span class="text-xs text-gray-500 mt-2">7 langkah pengisian • Termasuk Riwayat Kerja &amp; Pas Foto 4x6</span>' +
-            '    </label>' +
-            '  </div>' +
-            '  <div class="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-gray-100">' +
-            '    <p class="text-xs text-gray-500">Data draft yang sudah Anda isi sebelumnya akan tetap tersimpan jika Anda mengganti jalur.</p>' +
-            '    <button type="button" id="ewfBtnPilihAkun" class="' + ui.buttonClass('primary') + ' w-full sm:w-auto" ' + (selected ? '' : 'disabled') + '>Pilih Jalur &amp; Lanjutkan &rarr;</button>' +
-            '  </div>' +
-            '</div>';
-
-        var radios = box.querySelectorAll('input[name="ewfTrack"]');
-        var btn = doc.getElementById('ewfBtnPilihAkun');
-        var cards = box.querySelectorAll('.ewf-track-card');
-
-        radios.forEach(function (radio) {
-            radio.addEventListener('change', function () {
-                selected = radio.value;
-                btn.disabled = false;
-                cards.forEach(function (card) {
-                    var isThis = card.querySelector('input').checked;
-                    card.classList.toggle('border-orange-500', isThis);
-                    card.classList.toggle('bg-orange-50/50', isThis);
-                    card.classList.toggle('shadow-md', isThis);
-                    card.classList.toggle('border-gray-200', !isThis);
-                    card.classList.toggle('bg-white', !isThis);
-                });
-            });
-        });
-
-        btn.addEventListener('click', function () {
-            if (!selected) return;
-            var currentStep = profile.step || 0;
-            var newKeys = KEYS_BY_TRACK[selected];
-            if (currentStep >= newKeys.length) {
-                currentStep = 0;
-            }
-            var savedProfile = mock.profile.saveDraft({
-                track: selected,
-                step: currentStep
-            });
-            if (!savedProfile) {
-                ui.toast('Pilihan jalur belum tersimpan. Silakan coba kembali.');
-                return;
-            }
-
-            var csrfMeta = doc.querySelector('meta[name="csrf-token"]');
-            if (!csrfMeta || !urls.trackUpdate) {
-                ui.toast('Fitur penyimpanan jalur belum tersedia. Muat ulang halaman dan coba kembali.');
-                return;
-            }
-
-            btn.disabled = true;
-            fetch(urls.trackUpdate, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfMeta.content
-                },
-                body: JSON.stringify({ track: selected })
-            }).then(function (response) {
-                if (response.ok) {
-                    global.location.href = urls.profilLengkapi || '/profil/lengkapi';
-                    return;
-                }
-
-                return response.json().then(function (data) {
-                    var validationMessage = data.errors && data.errors.track && data.errors.track[0];
-                    throw new Error(validationMessage || data.message || 'Pilihan jalur tidak dapat disimpan.');
-                }, function () {
-                    throw new Error('Pilihan jalur tidak dapat disimpan. Silakan coba kembali.');
-                });
-            }).catch(function (error) {
-                btn.disabled = false;
-                console.error('Career track update failed.', error);
-                ui.toast(error.message || 'Pilihan jalur tidak dapat disimpan. Silakan coba kembali.');
-            });
-        });
     }
 
     /* ========================================================================
@@ -272,48 +182,49 @@
 
     var FIELD_DEFS = {
         bio: [
-            { n: 'nama', l: 'Nama Lengkap', req: true, full: true, ph: 'Masukkan nama lengkap sesuai KTP' },
+            { n: 'nama', l: 'Nama Lengkap', req: true, full: true, maxLength: 255, ph: 'Masukkan nama lengkap sesuai KTP' },
             { n: 'nik', l: 'NIK', req: true, requiredMessage: NIK_MSG, inputmode: 'numeric', maxLength: 16, re: NIK_RE, msg: NIK_MSG, ph: '16 digit angka' },
+            { n: 'jenjang', l: 'Jenjang Pendidikan', t: 'select', opt: ['SMA/SMK', 'D3', 'D4', 'S1', 'S2'], req: true },
             { n: 'jk', l: 'Jenis Kelamin', t: 'radio', opt: ['Laki-Laki', 'Perempuan'], req: true },
-            { n: 'tempatLahir', l: 'Tempat Lahir', req: true, ph: 'Masukkan kota/kabupaten tempat lahir' },
+            { n: 'tempatLahir', l: 'Tempat Lahir', req: true, maxLength: 255, ph: 'Masukkan kota/kabupaten tempat lahir' },
             { n: 'lahir', l: 'Tanggal Lahir', t: 'date', req: true },
             { n: 'hp', l: 'Nomor HP', t: 'tel', req: true, ph: '08xxxxxxxxxx', re: PHONE_RE, msg: PHONE_MSG },
-            { n: 'alamat', l: 'Alamat Lengkap', t: 'textarea', req: true, full: true, ph: 'Masukkan alamat sesuai KTP' },
-            { n: 'kota', l: 'Domisili (Kota / Kabupaten)', req: true, ph: 'Contoh: Surabaya' },
-            { n: 'daruratNama', l: 'Nama Kontak Darurat', req: true, ph: 'Nama keluarga / wali' },
+            { n: 'alamat', l: 'Alamat Lengkap', t: 'textarea', req: true, full: true, maxLength: 2000, ph: 'Masukkan alamat sesuai KTP' },
+            { n: 'kota', l: 'Domisili (Kota / Kabupaten)', req: true, maxLength: 255, ph: 'Contoh: Surabaya' },
+            { n: 'daruratNama', l: 'Nama Kontak Darurat', req: true, maxLength: 255, ph: 'Nama keluarga / wali' },
             { n: 'darurat', l: 'Nomor Kontak Darurat', t: 'tel', req: true, ph: '08xxxxxxxxxx', re: PHONE_RE, msg: PHONE_MSG }
         ],
         edu: [
             { n: 'jenjang', l: 'Jenjang Pendidikan', t: 'select', opt: ['SMA/SMK', 'D3', 'D4', 'S1', 'S2'], req: true },
-            { n: 'inst', l: 'Nama Institusi / Sekolah / Kampus', req: true, ph: 'Contoh: Universitas Airlangga' },
-            { n: 'prodi', l: 'Jurusan / Program Studi', req: true, ph: 'Contoh: Sistem Informasi' },
-            { n: 'kota', l: 'Kota Institusi', req: true, ph: 'Contoh: Surabaya' },
+            { n: 'inst', l: 'Nama Institusi / Sekolah / Kampus', req: true, maxLength: 255, ph: 'Contoh: Universitas Airlangga' },
+            { n: 'prodi', l: 'Jurusan / Program Studi', req: true, maxLength: 255, ph: 'Contoh: Sistem Informasi' },
+            { n: 'kota', l: 'Kota Institusi', req: true, maxLength: 255, ph: 'Contoh: Surabaya' },
             { n: 'ipk', l: 'IPK / Nilai Rata-rata (Skala 4)', t: 'number', req: true, step: '0.01', min: 0, max: 4, ph: '0.00' },
             { n: 'mulai', l: 'Tahun Mulai', t: 'select', opt: YEARS, req: true },
             { n: 'lulus', l: 'Tahun Lulus', t: 'select', opt: YEARS, req: true, skipIf: 'now' },
             { n: 'now', l: 'Hingga saat ini (masih menempuh pendidikan)', t: 'checkbox', full: true },
-            { n: 'nim', l: 'NIM', req: true, track: 'magang', onlyIf: 'now', ph: 'Masukkan nomor induk mahasiswa' },
+            { n: 'nim', l: 'NIM', req: true, track: 'magang', onlyIf: 'now', maxLength: 100, ph: 'Masukkan nomor induk mahasiswa' },
             { n: 'semester', l: 'Semester Saat Ini', t: 'number', req: true, track: 'magang', onlyIf: 'now', min: 1, max: 14, step: 1, integer: true, inputmode: 'numeric', ph: '1–14' }
         ],
         org: [
-            { n: 'nama', l: 'Nama Organisasi', req: true, ph: 'Contoh: Himpunan Mahasiswa' },
-            { n: 'jabatan', l: 'Jabatan / Peran', req: true, ph: 'Contoh: Ketua Divisi' },
-            { n: 'periode', l: 'Periode', req: true, ph: 'Contoh: 2023 - 2024', full: true }
+            { n: 'nama', l: 'Nama Organisasi', req: true, maxLength: 255, ph: 'Contoh: Himpunan Mahasiswa' },
+            { n: 'jabatan', l: 'Jabatan / Peran', req: true, maxLength: 255, ph: 'Contoh: Ketua Divisi' },
+            { n: 'periode', l: 'Periode', req: true, maxLength: 100, ph: 'Contoh: 2023 - 2024', full: true }
         ],
         work: [
-            { n: 'usaha', l: 'Nama Perusahaan', req: true, ph: 'Contoh: PT Maju Sejahtera' },
-            { n: 'posisi', l: 'Posisi / Jabatan', req: true, ph: 'Contoh: Staf Administrasi' },
+            { n: 'usaha', l: 'Nama Perusahaan', req: true, maxLength: 255, ph: 'Contoh: PT Maju Sejahtera' },
+            { n: 'posisi', l: 'Posisi / Jabatan', req: true, maxLength: 255, ph: 'Contoh: Staf Administrasi' },
             { n: 'mulai', l: 'Bulan Mulai', t: 'month', req: true },
             { n: 'selesai', l: 'Bulan Selesai', t: 'month', req: true, skipIf: 'now' },
             { n: 'now', l: 'Masih bekerja di sini', t: 'checkbox', full: true },
-            { n: 'desk', l: 'Deskripsi Pekerjaan', t: 'textarea', full: true, ph: 'Jelaskan secara singkat tanggung jawab utama Anda' }
+            { n: 'desk', l: 'Deskripsi Pekerjaan', t: 'textarea', full: true, maxLength: 2000, ph: 'Jelaskan secara singkat tanggung jawab utama Anda' }
         ],
         social: [
-            { n: 'ig', l: 'Instagram', ph: 'https://instagram.com/username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.' },
-            { n: 'x', l: 'X (Twitter)', ph: 'https://x.com/username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.' },
-            { n: 'tiktok', l: 'TikTok', ph: 'https://tiktok.com/@username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.' },
-            { n: 'linkedin', l: 'LinkedIn', ph: 'https://linkedin.com/in/username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.' },
-            { n: 'facebook', l: 'Facebook', ph: 'https://facebook.com/username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.', full: true }
+            { n: 'ig', l: 'Instagram', maxLength: 255, ph: 'https://instagram.com/username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.' },
+            { n: 'x', l: 'X (Twitter)', maxLength: 255, ph: 'https://x.com/username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.' },
+            { n: 'tiktok', l: 'TikTok', maxLength: 255, ph: 'https://tiktok.com/@username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.' },
+            { n: 'linkedin', l: 'LinkedIn', maxLength: 255, ph: 'https://linkedin.com/in/username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.' },
+            { n: 'facebook', l: 'Facebook', maxLength: 255, ph: 'https://facebook.com/username', re: URL_RE, msg: 'Masukkan tautan URL yang valid.', full: true }
         ]
     };
 
@@ -363,7 +274,7 @@
                 }).join('') +
                 '</select>';
         } else if (f.t === 'textarea') {
-            control = '<textarea id="' + fieldId + '" name="' + f.n + '" rows="3" aria-describedby="' + errorId + '" placeholder="' + esc(f.ph || '') + '" class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition">' + esc(val) + '</textarea>';
+            control = '<textarea id="' + fieldId + '" name="' + f.n + '" rows="3"' + (f.maxLength ? ' maxlength="' + f.maxLength + '"' : '') + ' aria-describedby="' + errorId + '" placeholder="' + esc(f.ph || '') + '" class="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition">' + esc(val) + '</textarea>';
         } else {
             control = '<input id="' + fieldId + '" name="' + f.n + '" type="' + (f.t || 'text') + '" value="' + esc(val) + '" placeholder="' + esc(f.ph || '') + '" aria-describedby="' + errorId + '"' +
                 (f.inputmode ? ' inputmode="' + f.inputmode + '"' : '') +
@@ -467,21 +378,6 @@
         return '';
     }
 
-    function validateDocumentFile(file, documentDefinition) {
-        if (!file || !documentDefinition) {
-            return 'Pilih file yang valid.';
-        }
-
-        var extension = (file.name.split('.').pop() || '').toLowerCase();
-        if (documentDefinition.ext.split(',').indexOf(extension) === -1) {
-            return 'Format file harus ' + documentDefinition.ext.toUpperCase().replace(/,/g, '/') + '.';
-        }
-        if (file.size > 2097152) {
-            return 'Ukuran file maksimal 2MB.';
-        }
-        return '';
-    }
-
     function skillListError(skills) {
         if (!skills.length) {
             return 'Tambahkan minimal 1 keahlian.';
@@ -494,19 +390,19 @@
 
     global.EwfCareerWizard = {
         fieldDefinitions: FIELD_DEFS,
-        documentsByTrack: DOCS_BY_TRACK,
         inputClass: INPUT_CLS,
         renderField: renderField,
         readAndValidate: readAndValidate,
         validateEducationPeriod: validateEducationPeriod,
         validateWorkPeriod: validateWorkPeriod,
         validateAvatarFile: validateAvatarFile,
-        validateDocumentFile: validateDocumentFile,
-        skillListError: skillListError
+        skillListError: skillListError,
+        loadCareerProfile: loadCareerProfile,
+        openEmbeddedFlow: openEmbeddedCareerFlow
     };
 
     /* ========================================================================
-     * HALAMAN 2: PENGANTAR & WIZARD PROFIL RESUME (/profil/lengkapi)
+     * WIZARD BIODATA PELAMAR (/profil/lengkapi)
      * ======================================================================== */
     function initWizardPage() {
         var box = doc.getElementById('ewfWizardPage');
@@ -524,12 +420,11 @@
 
         var user = bridge.user();
         var profile = mock.profile.get() || {};
-        if (!profile.track || !KEYS_BY_TRACK[profile.track]) {
-            global.location.href = urls.jalur || '/pilih-jalur';
-            return;
-        }
+        var freshBox = box.cloneNode(false);
+        box.parentNode.replaceChild(freshBox, box);
+        box = freshBox;
 
-        var allKeys = KEYS_BY_TRACK[profile.track];
+        var allKeys = ['bio'];
         var params = new URLSearchParams(global.location.search);
         var editOnly = params.get('edit');
         var profileMenuByStep = {
@@ -537,8 +432,7 @@
             edu: 'pendidikan',
             skill: 'keahlian',
             work: 'pengalaman',
-            social: 'sosial',
-            docs: 'dokumen'
+            social: 'sosial'
         };
         if (editOnly && profileMenuByStep[editOnly]) {
             global.location.replace((urls.profil || '/profil') + '?menu=' + profileMenuByStep[editOnly] + '&mode=edit');
@@ -554,7 +448,7 @@
         var VALIDATORS = {
             bio: function (p) {
                 var b = p.bio || {};
-                return !!(b.nama && NIK_RE.test(String(b.nik || '')) && b.jk && b.tempatLahir && b.lahir && b.hp && b.alamat && b.kota && b.daruratNama && b.darurat);
+                return !!(b.nama && (NIK_RE.test(String(b.nik || '')) || p.nikPersisted) && b.jenjang && b.jk && b.tempatLahir && b.lahir && (b.hp || p.phonePersisted) && b.alamat && b.kota && b.daruratNama && b.darurat);
             },
             edu: function (p) {
                 var education = p.edu || [];
@@ -565,11 +459,6 @@
             skill: function (p) { return (p.skills || []).length > 0; },
             work: function (p) { return !!p.noWork || (p.work || []).length > 0; },
             social: function () { return true; },
-            docs: function (p) {
-                return DOCS_BY_TRACK[p.track].every(function (d) {
-                    return p.docs && p.docs[d.k];
-                });
-            },
             review: function () { return true; }
         };
 
@@ -771,16 +660,6 @@
             }).join('');
             html += renderReviewSection('Media Sosial', '(Opsional)', 'social', '<dl>' + socialRows + '</dl>');
 
-            var docRows = DOCS_BY_TRACK[profile.track].map(function (d) {
-                var f = (profile.docs || {})[d.k];
-                return '<div class="grid grid-cols-1 sm:grid-cols-3 gap-1 py-1.5 border-b border-gray-50 text-sm">' +
-                    '<dt class="text-gray-500 font-medium">' + esc(d.l) + '</dt>' +
-                    '<dd class="sm:col-span-2 font-semibold ' + (f ? 'text-emerald-700' : 'text-rose-600') + '">' +
-                    (f ? esc(f.name) + ' (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)' : 'Belum diunggah') +
-                    '</dd></div>';
-            }).join('');
-            html += renderReviewSection('Dokumen', '', 'docs', '<dl>' + docRows + '</dl>');
-
             return html;
         }
 
@@ -809,7 +688,17 @@
                         '      <label for="ewfAccountEmail" class="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">Email Akun</label>' +
                         '      <input id="ewfAccountEmail" type="email" value="' + esc(user.email) + '" readonly class="' + INPUT_CLS + ' bg-gray-100 text-gray-500 cursor-not-allowed">' +
                         '    </div>' +
-                        FIELD_DEFS.bio.map(function (f) { return renderField(f, b[f.n]); }).join('') +
+                        FIELD_DEFS.bio.map(function (field) {
+                            var currentField = Object.assign({}, field);
+                            if (field.n === 'nik' && profile.nikPersisted) {
+                                currentField.req = false;
+                                currentField.ph = 'Tersimpan: ' + (profile.maskedNik || '••••');
+                            } else if (field.n === 'hp' && profile.phonePersisted) {
+                                currentField.req = false;
+                                currentField.ph = 'Tersimpan: ' + (profile.maskedPhone || '••••');
+                            }
+                            return renderField(currentField, b[field.n]);
+                        }).join('') +
                         '  </div>' +
                         '</div>'
                     );
@@ -918,52 +807,6 @@
                     return true;
                 }
             },
-            docs: {
-                html: function () {
-                    var list = DOCS_BY_TRACK[profile.track];
-                    return '<div class="space-y-3">' + list.map(function (d) {
-                        var f = (profile.docs || {})[d.k];
-                        var accept = d.ext.split(',').map(function (x) { return '.' + x; }).join(',');
-                        var formatLabel = d.ext.toUpperCase().replace(/,/g, '/');
-                        return (
-                            '<div class="ewf-doc-row rounded-2xl border border-gray-200 bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-doc-row="' + d.k + '">' +
-                            '  <div class="min-w-0">' +
-                            '    <p class="text-sm font-bold text-gray-900">' + esc(d.l) + ' <span class="text-rose-500">*</span></p>' +
-                            '    <p class="text-xs mt-0.5 ' + (f ? 'text-emerald-600 font-semibold' : 'text-gray-500') + '">' +
-                            (f ? esc(f.name) + ' (' + Math.max(1, Math.round(f.size / 1024)) + ' KB) &bull; Terunggah' : 'Format: ' + formatLabel + ' | Maks. 2MB') +
-                            '    </p>' +
-                            (d.k === 'ktp' ? '    <p class="mt-2 text-xs leading-relaxed text-amber-800">Pastikan NIK, nama, tempat/tanggal lahir, dan alamat pada KTP sama dengan data yang kamu isi di Biodata.</p>' : '') +
-                            '    <p class="ewf-doc-err hidden text-xs text-rose-600 font-medium mt-1"></p>' +
-                            '  </div>' +
-                            '  <div class="flex items-center gap-2 shrink-0">' +
-                            '    <label for="ewfDoc_' + d.k + '" class="' + ui.buttonClass('ghost') + ' !px-4 !py-2 !text-xs">' + (f ? 'Ganti' : 'Pilih File') + '</label>' +
-                            '    <input id="ewfDoc_' + d.k + '" type="file" data-doc-key="' + d.k + '" accept="' + accept + '" class="hidden">' +
-                            (f ? '<button type="button" data-del-doc="' + d.k + '" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer">Hapus</button>' : '') +
-                            '  </div>' +
-                            '</div>'
-                        );
-                    }).join('') + '</div>';
-                },
-                save: function (body) {
-                    var ok = true;
-                    body.querySelectorAll('.ewf-doc-row').forEach(function (row) {
-                        var k = row.getAttribute('data-doc-row');
-                        var uploaded = !!(profile.docs && profile.docs[k]);
-                        var errEl = row.querySelector('.ewf-doc-err');
-                        row.classList.toggle('border-rose-400', !uploaded);
-                        row.classList.toggle('bg-rose-50/30', !uploaded);
-                        if (errEl) {
-                            errEl.textContent = uploaded ? '' : 'Dokumen ini wajib diunggah.';
-                            errEl.classList.toggle('hidden', uploaded);
-                        }
-                        if (!uploaded) ok = false;
-                    });
-                    if (!ok) {
-                        ui.toast('Unggah seluruh dokumen wajib terlebih dahulu.');
-                    }
-                    return ok;
-                }
-            },
             review: {
                 html: renderReviewHtml,
                 save: function () { return true; }
@@ -984,36 +827,6 @@
             }
         }
 
-        function renderIntro() {
-            var trackName = TRACK_LABEL[profile.track];
-            box.innerHTML =
-                '<div class="bg-white rounded-3xl p-6 sm:p-10 border border-gray-100 shadow-xl max-w-3xl mx-auto">' +
-                '  <div class="flex flex-wrap items-center justify-between gap-2 mb-4">' +
-                '    <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold uppercase tracking-wider">Jalur ' + esc(trackName) + '</span>' +
-                '    <a href="' + esc(urls.jalur || '/pilih-jalur') + '" class="text-xs font-bold text-orange-600 hover:underline">Ganti jalur &rarr;</a>' +
-                '  </div>' +
-                '  <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">Lengkapi data-data ini untuk melanjutkan registrasi</h2>' +
-                '  <p class="text-sm text-gray-600 mt-2">Pengisian cukup dilakukan sekali. Setelah lengkap, Anda dapat melamar lowongan hanya dengan satu klik.</p>' +
-                '  <ol class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-7">' +
-                allKeys.map(function (k, idx) {
-                    return '<li class="flex items-center gap-3 p-3.5 rounded-2xl bg-gray-50 border border-gray-100">' +
-                        '  <span class="w-7 h-7 rounded-full bg-orange-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0">' + (idx + 1) + '</span>' +
-                        '  <span class="text-sm font-bold text-gray-800">' + esc(STEP_TITLES[k]) + '</span>' +
-                        '</li>';
-                }).join('') +
-                '  </ol>' +
-                '  <div class="mt-8 pt-6 border-t border-gray-100 flex flex-wrap items-center justify-between gap-4">' +
-                '    <a href="' + esc(urls.jalur || '/pilih-jalur') + '" class="' + ui.buttonClass('ghost') + '">Kembali ke Pilih Akun</a>' +
-                '    <button type="button" id="ewfBtnStartWizard" class="' + ui.buttonClass('primary') + '">Mulai Pengisian &rarr;</button>' +
-                '  </div>' +
-                '</div>';
-
-            doc.getElementById('ewfBtnStartWizard').addEventListener('click', function () {
-                saveDraft({ started: true, step: 0 });
-                renderWizard();
-            });
-        }
-
         function renderStepBodyOnly() {
             var stepBody = doc.getElementById('ewfWizardStepBody');
             if (!stepBody) return;
@@ -1030,7 +843,7 @@
             var cardHtml = key === 'review'
                 ? '<div class="rounded-2xl bg-orange-50 border border-orange-200 p-4 sm:p-5 mb-6">' +
                   '  <p class="text-sm font-extrabold text-orange-800">Periksa kembali data Anda sebelum mengirim</p>' +
-                  '  <p class="text-xs text-orange-700 mt-0.5">Pastikan seluruh data dan dokumen yang Anda cantumkan sudah benar.</p>' +
+                  '  <p class="text-xs text-orange-700 mt-0.5">Pastikan seluruh data yang Anda cantumkan sudah benar.</p>' +
                   '</div>' +
                   '<div id="ewfWizardStepBody">' + STEPS.review.html() + '</div>'
                 : '<div class="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-xl">' +
@@ -1046,7 +859,7 @@
                 '  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 sm:p-5 mb-6">' +
                 '    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">' +
                 '      <div class="flex items-center gap-2">' +
-                '        <span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold uppercase">' + esc(TRACK_LABEL[profile.track]) + '</span>' +
+                '<span class="px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold uppercase">Profil Pelamar</span>' +
                 '        <span class="text-sm font-extrabold text-gray-900" id="ewfWizardStepTitle">' + esc(STEP_TITLES[key]) + '</span>' +
                 '      </div>' +
                 '      <span class="text-xs font-bold text-gray-500">Langkah ' + (state.stepIndex + 1) + ' dari ' + keys.length + ' (' + pct + '%)</span>' +
@@ -1074,7 +887,7 @@
                     '<div class="space-y-3 text-xs sm:text-sm text-gray-700">' +
                     '  <label class="flex items-start gap-3 p-3 rounded-xl bg-gray-50 border border-gray-200 cursor-pointer">' +
                     '    <input type="checkbox" id="ewfConsent1" class="mt-0.5 w-4 h-4 accent-orange-500 shrink-0">' +
-                    '    <span>Saya menyatakan bahwa seluruh data dan dokumen yang saya berikan adalah benar, serta saya bertanggung jawab penuh atas kebenarannya untuk keperluan proses rekrutmen. <span class="text-rose-500 font-bold">*</span></span>' +
+                    '    <span>Saya menyatakan bahwa seluruh data yang saya berikan adalah benar, serta saya bertanggung jawab penuh atas kebenarannya untuk keperluan proses rekrutmen. <span class="text-rose-500 font-bold">*</span></span>' +
                     '  </label>' +
                     '  <label class="flex items-start gap-3 p-3 rounded-xl border border-gray-100 cursor-pointer">' +
                     '    <input type="checkbox" id="ewfConsent2" class="mt-0.5 w-4 h-4 accent-orange-500 shrink-0">' +
@@ -1092,7 +905,7 @@
                         id: 'ewfConsentOk',
                         disabled: true,
                         onClick: function () {
-                            openCaptchaModal();
+                            submitCareerProfile();
                             return false;
                         }
                     }
@@ -1106,36 +919,42 @@
             });
         }
 
-        function openCaptchaModal() {
-            var m = ui.modal({
-                title: 'Verifikasi Keamanan',
-                body: '<p class="text-center mb-4">Silakan centang kotak verifikasi di bawah ini untuk menyelesaikan pengisian profil.</p><div id="ewfWizardCaptchaSlot" class="flex justify-center"></div>',
-                actions: [
-                    { label: 'Batal', variant: 'ghost' },
-                    {
-                        label: 'Konfirmasi',
-                        id: 'ewfCaptchaOk',
-                        disabled: true,
-                        onClick: function () {
-                            mock.profile.complete({
-                                track: profile.track,
-                                started: true,
-                                step: 0
-                            });
-                            mock.flash.set('Profil berhasil dilengkapi');
-                            global.location.href = urls.karir || '/peluang-karir';
-                            return false;
-                        }
-                    }
-                ]
-            });
+        function submitCareerProfile() {
+            var confirmButton = doc.getElementById('ewfConsentOk');
+            if (confirmButton) {
+                confirmButton.disabled = true;
+                confirmButton.textContent = 'Menyimpan...';
+            }
 
-            var slot = m.querySelector('#ewfWizardCaptchaSlot');
-            var okBtn = m.querySelector('#ewfCaptchaOk');
-            ui.renderCaptcha(slot, {
-                onVerify: function () {
-                    okBtn.disabled = false;
+            mock.profile.complete({
+                track: profile.track,
+                started: true,
+                step: 0
+            });
+            mock.profile.flush().then(function (saved) {
+                if (!saved) {
+                    if (confirmButton) {
+                        confirmButton.disabled = false;
+                        confirmButton.textContent = 'Konfirmasi';
+                    }
+                    return;
                 }
+
+                if (isEmbeddedCareerFlow()) {
+                    ui.closeModal(true, false);
+                    closeEmbeddedCareerFlow();
+                    ui.toast('Profil berhasil disimpan. Silakan pilih lowongan yang sesuai.');
+                    var catalog = doc.getElementById('daftar-lowongan');
+                    if (catalog) {
+                        catalog.scrollIntoView({
+                            behavior: global.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                            block: 'start'
+                        });
+                    }
+                    return;
+                }
+
+                global.location.href = urls.karir || '/peluang-karir';
             });
         }
 
@@ -1165,18 +984,49 @@
                 }
                 var body = doc.getElementById('ewfWizardStepBody');
                 if (!STEPS[key].save(body)) return;
+                if (state.stepIndex === keys.length - 1) {
+                    handleSubmitProfile();
+                    return;
+                }
+                var nextButton = target.closest('#ewfBtnNext');
+                var previousStep = state.stepIndex;
+                if (nextButton) {
+                    nextButton.disabled = true;
+                    nextButton.textContent = 'Menyimpan...';
+                }
 
                 if (editOnly) {
-                    ui.toast('Perubahan disimpan.');
-                    global.location.href = urls.profil || '/profil';
+                    mock.profile.flush().then(function (saved) {
+                        if (!saved) {
+                            if (nextButton) {
+                                nextButton.disabled = false;
+                                nextButton.textContent = 'Simpan Perubahan';
+                            }
+                            return;
+                        }
+
+                        ui.toast('Perubahan disimpan.');
+                        global.location.href = urls.profil || '/profil';
+                    });
                     return;
                 }
 
                 state.stepIndex++;
                 state.itemForm = null;
                 saveDraft({ step: state.stepIndex });
-                renderWizard();
-                global.scrollTo({ top: 0, behavior: 'smooth' });
+                mock.profile.flush().then(function (saved) {
+                    if (!saved) {
+                        state.stepIndex = previousStep;
+                        if (nextButton) {
+                            nextButton.disabled = false;
+                            nextButton.textContent = 'Lanjut ke ' + (STEP_TITLES[keys[previousStep + 1]] || 'Berikutnya') + ' →';
+                        }
+                        return;
+                    }
+
+                    renderWizard();
+                    global.scrollTo({ top: 0, behavior: 'smooth' });
+                });
                 return;
             }
 
@@ -1289,14 +1139,6 @@
                 return;
             }
 
-            var delDocBtn = target.closest('[data-del-doc]');
-            if (delDocBtn) {
-                var dk = delDocBtn.getAttribute('data-del-doc');
-                var docsObj = Object.assign({}, profile.docs || {});
-                delete docsObj[dk];
-                saveDraft({ docs: docsObj });
-                renderStepBodyOnly();
-            }
         });
 
         box.addEventListener('change', function (e) {
@@ -1364,29 +1206,6 @@
                 return;
             }
 
-            var docKey = t.getAttribute('data-doc-key');
-            if (docKey) {
-                var docFile = t.files && t.files[0];
-                if (!docFile) return;
-                var docDef = DOCS_BY_TRACK[profile.track].filter(function (x) { return x.k === docKey; })[0];
-                var row = box.querySelector('[data-doc-row="' + docKey + '"]');
-                var docErr = row ? row.querySelector('.ewf-doc-err') : null;
-                var documentError = validateDocumentFile(docFile, docDef);
-                if (documentError) {
-                    if (docErr) {
-                        docErr.textContent = documentError;
-                        docErr.classList.remove('hidden');
-                    }
-                    ui.toast(documentError);
-                    t.value = '';
-                    return;
-                }
-
-                var docsMap = Object.assign({}, profile.docs || {});
-                docsMap[docKey] = { name: docFile.name, size: docFile.size };
-                saveDraft({ docs: docsMap });
-                renderStepBodyOnly();
-            }
         });
 
         box.addEventListener('keydown', function (e) {
@@ -1399,15 +1218,22 @@
             }
         });
 
-        if (!editOnly && !profile.started) {
-            renderIntro();
-        } else {
-            renderWizard();
-        }
+        renderWizard();
     }
 
     doc.addEventListener('DOMContentLoaded', function () {
-        initPilihJalur();
         initWizardPage();
+    });
+
+    doc.addEventListener('click', function (event) {
+        if (event.target.closest('[data-career-flow-close]')) {
+            closeEmbeddedCareerFlow();
+        }
+    });
+
+    doc.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !doc.getElementById('ewfCareerModalOverlay')) {
+            closeEmbeddedCareerFlow();
+        }
     });
 })(window, document);

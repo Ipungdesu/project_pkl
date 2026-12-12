@@ -108,11 +108,11 @@ class User extends Authenticatable
 
     public function hasCompleteApplicantProfile(): bool
     {
-        if (! $this->isMagang() && ! $this->isKaryawan()) {
+        if (! in_array($this->role, [null, 'magang', 'karyawan'], true)) {
             return false;
         }
 
-        $this->loadMissing(['profile', 'internDetail']);
+        $this->loadMissing('profile');
 
         if ($this->profile === null) {
             return false;
@@ -129,23 +129,6 @@ class User extends Authenticatable
         ] as $value) {
             if (! filled($value)) {
                 return false;
-            }
-        }
-
-        if ($this->isMagang()) {
-            if ($this->internDetail === null) {
-                return false;
-            }
-
-            foreach ([
-                $this->internDetail->university,
-                $this->internDetail->major,
-                $this->internDetail->student_id_number,
-                $this->internDetail->semester,
-            ] as $value) {
-                if (! filled($value)) {
-                    return false;
-                }
             }
         }
 

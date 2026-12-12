@@ -25,14 +25,24 @@ class ApplicantManagementController extends Controller
 
         $baseQuery = Application::query()->where('status', '!=', 'draft');
 
-        $totalMasuk = (clone $baseQuery)->count();
-        $todayCount = (clone $baseQuery)
-            ->whereRaw('DATE(COALESCE(submitted_at, created_at)) = ?', [now()->toDateString()])
-            ->count();
-        $menungguReview = (clone $baseQuery)->whereIn('status', ['submitted', 'in_review'])->count();
-        $disetujui = (clone $baseQuery)->where('status', 'accepted')->count();
-        $wawancara = (clone $baseQuery)->where('status', 'interview')->count();
-        $decided = (clone $baseQuery)->whereIn('status', ['accepted', 'rejected'])->count();
+        $applicationMetrics = (clone $baseQuery)
+            ->selectRaw(
+                'COUNT(*) AS total_masuk,
+                COUNT(CASE WHEN DATE(COALESCE(submitted_at, created_at)) = ? THEN 1 END) AS today_count,
+                COUNT(CASE WHEN status IN (?, ?) THEN 1 END) AS menunggu_review,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS disetujui,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS wawancara,
+                COUNT(CASE WHEN status IN (?, ?) THEN 1 END) AS decided_count',
+                [now()->toDateString(), 'submitted', 'in_review', 'accepted', 'interview', 'accepted', 'rejected'],
+            )
+            ->firstOrFail();
+
+        $totalMasuk = (int) $applicationMetrics->total_masuk;
+        $todayCount = (int) $applicationMetrics->today_count;
+        $menungguReview = (int) $applicationMetrics->menunggu_review;
+        $disetujui = (int) $applicationMetrics->disetujui;
+        $wawancara = (int) $applicationMetrics->wawancara;
+        $decided = (int) $applicationMetrics->decided_count;
         $lolosPct = $decided > 0 ? number_format(($disetujui / $decided) * 100, 1).'% Lolos' : '0.0% Lolos';
 
         $metrics = [

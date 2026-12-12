@@ -19,8 +19,9 @@ use Illuminate\Support\Facades\Crypt;
     'address',
     'last_education',
     'photo_path',
+    'career_data',
 ])]
-#[Hidden(['nik_encrypted', 'nik_hash', 'phone_encrypted'])]
+#[Hidden(['nik_encrypted', 'nik_hash', 'phone_encrypted', 'career_data'])]
 class Profile extends Model
 {
     protected function casts(): array
@@ -54,6 +55,28 @@ class Profile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function careerProfileData(): array
+    {
+        if (! filled($this->career_data)) {
+            return [];
+        }
+
+        return json_decode(Crypt::decryptString($this->career_data), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function storeCareerProfileData(array $data): void
+    {
+        $this->forceFill([
+            'career_data' => Crypt::encryptString(json_encode($data, JSON_THROW_ON_ERROR)),
+        ])->save();
     }
 
     public function maskedNik(): ?string

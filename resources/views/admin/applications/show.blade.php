@@ -7,7 +7,13 @@
         $profile = $application->applicant?->profile;
         $internDetail = $application->applicant?->internDetail;
         $applicantName = $profile?->full_name ?? $application->applicant?->name ?? '-';
-        $docLabels = ['cv' => 'CV', 'ktp' => 'KTP', 'transkrip' => 'Transkrip', 'surat_pengantar' => 'Surat Pengantar'];
+        $docLabels = [
+            'cv' => 'CV',
+            'ktp' => 'KTP',
+            'transkrip' => 'Transkrip',
+            'proposal_magang' => 'Proposal Magang',
+            'surat_pengantar' => 'Surat Pengantar Kampus',
+        ];
         $canReview = in_array($application->status, \App\Models\Application::REVIEWABLE_STATUSES, true);
         $transitions = \App\Models\Application::STATUS_TRANSITIONS[$application->status] ?? [];
         $waNumber = $profile ? preg_replace('/\D+/', '', (string) $profile->phone_encrypted) : null;

@@ -14,7 +14,7 @@
                     Profil <span class="text-orange-500">Pelamar</span>
                 </h1>
                 <p class="text-sm sm:text-base text-gray-500 mt-2">
-                    Lengkapi data diri dan dokumen pendukungmu satu kali untuk melamar posisi yang sesuai.
+                    Lengkapi data diri dan pengalamanmu. Dokumen pendukung diunggah setelah memilih lowongan.
                 </p>
             </div>
 
@@ -22,5 +22,8 @@
         </div>
     </section>
 
+    <script>
+        window.EWF_CAREER_PROFILE = {{ \Illuminate\Support\Js::from($careerProfileData) }};
+    </script>
     <script defer src="{{ asset('js/career-wizard.js') }}"></script>
 @endsection

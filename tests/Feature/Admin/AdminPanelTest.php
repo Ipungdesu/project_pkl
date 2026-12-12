@@ -4,7 +4,10 @@ namespace Tests\Feature\Admin;
 
 use App\Models\Application;
 use App\Models\ApplicationStatusHistory;
+use App\Models\CalonNasabah;
+use App\Models\DocumentTemplate;
 use App\Models\InternPlacement;
+use App\Models\IssuedDocument;
 use App\Models\JobOpening;
 use App\Models\User;
 use Tests\Feature\Models\PostgresFeatureTestCase;
@@ -74,6 +77,230 @@ class AdminPanelTest extends PostgresFeatureTestCase
                 $this->get($url)->assertOk();
             }
         }
+    }
+
+    public function test_dashboard_and_applicant_summaries_keep_status_counts_accurate(): void
+    {
+        $today = now()->toDateString();
+        $baseApplications = Application::query()->where('status', '!=', 'draft');
+        $baseMagangApplications = (clone $baseApplications)
+            ->whereHas('jobOpening', fn ($query) => $query->where('type', 'magang'));
+        $dashboardBaseline = [
+            'total' => (clone $baseMagangApplications)->count(),
+            'today' => (clone $baseMagangApplications)
+                ->whereRaw('DATE(COALESCE(submitted_at, created_at)) = ?', [$today])
+                ->count(),
+            'pending' => (clone $baseMagangApplications)->whereIn('status', ['submitted', 'in_review'])->count(),
+            'accepted' => (clone $baseMagangApplications)->where('status', 'accepted')->count(),
+            'decided' => (clone $baseMagangApplications)->whereIn('status', ['accepted', 'rejected'])->count(),
+            'kerja' => (clone $baseApplications)
+                ->whereHas('jobOpening', fn ($query) => $query->where('type', 'kerja'))
+                ->count(),
+        ];
+        $applicantBaseline = [
+            'total' => (clone $baseApplications)->count(),
+            'today' => (clone $baseApplications)
+                ->whereRaw('DATE(COALESCE(submitted_at, created_at)) = ?', [$today])
+                ->count(),
+            'pending' => (clone $baseApplications)->whereIn('status', ['submitted', 'in_review'])->count(),
+            'accepted' => (clone $baseApplications)->where('status', 'accepted')->count(),
+            'interview' => (clone $baseApplications)->where('status', 'interview')->count(),
+            'decided' => (clone $baseApplications)->whereIn('status', ['accepted', 'rejected'])->count(),
+        ];
+
+        $admin = $this->userWithRole('admin');
+        $admin->forceFill(['status' => 'active'])->save();
+        $magangJob = $this->createJobOpening($admin, 'magang', 'Summary Magang');
+        $karyawanJob = $this->createJobOpening($admin, 'kerja', 'Summary Karyawan');
+
+        foreach (['submitted', 'in_review', 'accepted', 'rejected'] as $status) {
+            $applicant = $this->userWithRole('magang');
+            $application = $this->createApplicationRecord($applicant, $magangJob, $status);
+
+            if ($status === 'submitted') {
+                $application->forceFill(['submitted_at' => now()])->save();
+            }
+        }
+
+        $karyawanApplicant = $this->userWithRole('karyawan');
+        $this->createApplicationRecord($karyawanApplicant, $karyawanJob, 'interview');
+        $draftApplicant = $this->userWithRole('magang');
+        $this->createApplicationRecord($draftApplicant, $magangJob, 'draft');
+
+        $this->actingAs($admin);
+
+        $dashboardResponse = $this->get(route('admin.dashboard', ['type' => 'magang']));
+        $dashboardResponse->assertOk();
+        $dashboardMetrics = $dashboardResponse->viewData('kpi');
+        $composition = $dashboardResponse->viewData('composition');
+
+        $this->assertSame($dashboardBaseline['total'] + 4, $dashboardMetrics['total_pelamar']);
+        $this->assertSame('+'.($dashboardBaseline['today'] + 1).' Hari Ini', $dashboardMetrics['pelamar_today']);
+        $this->assertSame($dashboardBaseline['pending'] + 2, $dashboardMetrics['pelamar_pending']);
+        $this->assertSame(
+            number_format((($dashboardBaseline['accepted'] + 1) / ($dashboardBaseline['decided'] + 2)) * 100, 1).'%',
+            $dashboardMetrics['conversion_rate'],
+        );
+        $this->assertSame($dashboardBaseline['total'] + 4, $composition['magang_count']);
+        $this->assertSame($dashboardBaseline['kerja'] + 1, $composition['kerja_count']);
+
+        $applicantResponse = $this->get(route('admin.pendaftar.index'));
+        $applicantResponse->assertOk();
+        $applicantMetrics = $applicantResponse->viewData('metrics');
+
+        $this->assertSame($applicantBaseline['total'] + 5, $applicantMetrics['total_masuk']);
+        $this->assertSame('+'.($applicantBaseline['today'] + 1).' Hari Ini', $applicantMetrics['total_today']);
+        $this->assertSame($applicantBaseline['pending'] + 2, $applicantMetrics['menunggu_review']);
+        $this->assertSame($applicantBaseline['accepted'] + 1, $applicantMetrics['disetujui']);
+        $this->assertSame($applicantBaseline['interview'] + 1, $applicantMetrics['wawancara']);
+        $this->assertSame(
+            number_format((($applicantBaseline['accepted'] + 1) / ($applicantBaseline['decided'] + 2)) * 100, 1).'% Lolos',
+            $applicantMetrics['lolos_pct'],
+        );
+    }
+
+    public function test_certificate_summary_counts_issued_requested_and_placement_statuses(): void
+    {
+        $baseCertificates = IssuedDocument::query()->where('type', 'sertifikat');
+        $certificateBaseline = [
+            'total' => (clone $baseCertificates)->count(),
+            'ready' => (clone $baseCertificates)->where('status', 'requested')->count(),
+            'issued' => (clone $baseCertificates)->where('status', 'issued')->count(),
+            'revoked' => (clone $baseCertificates)->where('status', 'revoked')->count(),
+            'issued_this_month' => (clone $baseCertificates)
+                ->where('status', 'issued')
+                ->whereBetween('issued_at', [now()->startOfMonth(), now()->endOfMonth()])
+                ->count(),
+        ];
+        $placementBaseline = [
+            'total' => InternPlacement::query()->count(),
+            'active' => InternPlacement::query()->where('status', 'active')->count(),
+            'completed' => InternPlacement::query()->where('status', 'completed')->count(),
+        ];
+
+        $admin = $this->userWithRole('admin');
+        $admin->forceFill(['status' => 'active'])->save();
+        $jobOpening = $this->createJobOpening($admin, 'magang', 'Certificate Summary');
+        $template = DocumentTemplate::create([
+            'type' => 'sertifikat',
+            'name' => 'Certificate Summary Template',
+            'html_template' => '<p>{{nama}}</p>',
+        ]);
+
+        $placements = [];
+        foreach (['active', 'completed', 'completed'] as $status) {
+            $applicant = $this->userWithRole('magang');
+            $application = $this->createApplicationRecord($applicant, $jobOpening, 'accepted');
+            $placements[] = InternPlacement::create([
+                'application_id' => $application->id,
+                'status' => $status,
+            ]);
+        }
+
+        $issuedCertificate = IssuedDocument::create([
+            'placement_id' => $placements[0]->id,
+            'template_id' => $template->id,
+            'issued_by' => $admin->id,
+            'type' => 'sertifikat',
+            'status' => 'issued',
+            'issued_at' => now(),
+        ]);
+        IssuedDocument::create([
+            'placement_id' => $placements[1]->id,
+            'template_id' => $template->id,
+            'issued_by' => $admin->id,
+            'type' => 'sertifikat',
+            'status' => 'requested',
+        ]);
+        IssuedDocument::create([
+            'placement_id' => $placements[2]->id,
+            'template_id' => $template->id,
+            'issued_by' => $admin->id,
+            'type' => 'sertifikat',
+            'status' => 'revoked',
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.sertifikat.index'));
+
+        $response->assertOk();
+        $metrics = $response->viewData('metrics');
+        $this->assertSame($certificateBaseline['issued'] + 1, $metrics['total_terbit']);
+        $this->assertSame('+'.($certificateBaseline['issued_this_month'] + 1).' Bln Ini', $metrics['terbit_month']);
+        $this->assertSame($certificateBaseline['ready'] + 1, $metrics['siap_terbit']);
+        $this->assertSame($placementBaseline['active'] + 1, $metrics['sedang_berjalan']);
+        $this->assertSame(
+            number_format((($placementBaseline['completed'] + 2) / ($placementBaseline['total'] + 3)) * 100, 1).'%',
+            $metrics['kelulusan_rate'],
+        );
+        $this->assertSame($placementBaseline['total'] + 3, $metrics['total_placements']);
+
+        $this->get(route('admin.sertifikat.print', $issuedCertificate))
+            ->assertOk()
+            ->assertSee('Cetak / Simpan PDF');
+    }
+
+    public function test_prospect_summary_counts_all_records_and_this_month_registrations(): void
+    {
+        $monthStart = now()->startOfMonth()->toDateString();
+        $monthEnd = now()->endOfMonth()->toDateString();
+        $baselineTotal = CalonNasabah::query()->count();
+        $baselineThisMonth = CalonNasabah::query()
+            ->whereBetween('tanggal_registrasi', [$monthStart, $monthEnd])
+            ->count();
+
+        $admin = $this->userWithRole('admin');
+        $admin->forceFill(['status' => 'active'])->save();
+        CalonNasabah::create([
+            'nama' => 'Prospect This Month',
+            'telepon' => '081234567890',
+            'tanggal_registrasi' => today(),
+            'status' => 'baru',
+            'created_by' => $admin->id,
+        ]);
+        CalonNasabah::create([
+            'nama' => 'Prospect Previous Month',
+            'telepon' => '081234567891',
+            'tanggal_registrasi' => today()->subMonth(),
+            'status' => 'baru',
+            'created_by' => $admin->id,
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.calon-nasabah.index'));
+
+        $response->assertOk();
+        $this->assertSame($baselineTotal + 2, $response->viewData('totalStats'));
+        $this->assertSame($baselineThisMonth + 1, $response->viewData('newCount'));
+    }
+
+    public function test_admin_index_cache_refreshes_csrf_and_bypasses_flashed_responses(): void
+    {
+        $admin = $this->userWithRole('admin');
+        $admin->forceFill(['status' => 'active'])->save();
+        $this->actingAs($admin);
+
+        $indexUrl = route('admin.calon-nasabah.index', ['search' => '081234567802']);
+        $this->get($indexUrl)->assertOk()->assertDontSee('Cache Visibility Prospect');
+
+        CalonNasabah::create([
+            'nama' => 'Cache Visibility Prospect',
+            'telepon' => '081234567802',
+            'tanggal_registrasi' => today(),
+            'status' => 'baru',
+            'created_by' => $admin->id,
+        ]);
+
+        $this->withSession(['_token' => 'fresh-admin-csrf-token']);
+        $this->get($indexUrl)
+            ->assertOk()
+            ->assertDontSee('Cache Visibility Prospect')
+            ->assertSee('fresh-admin-csrf-token');
+
+        $this->withSession([
+            '_flash.old' => ['success'],
+            'success' => 'Data diperbarui',
+            '_token' => 'fresh-admin-csrf-token',
+        ]);
+        $this->get($indexUrl)->assertOk()->assertSee('Cache Visibility Prospect');
     }
 
     public function test_draft_applications_are_not_listed_and_cannot_be_viewed(): void

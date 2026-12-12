@@ -43,38 +43,71 @@ class DashboardController extends Controller
         $startDate = now()->subDays($periodDays)->startOfDay();
 
         // 1. KPI Real dari Basis Data
-        $appsBaseQuery = Application::query()
-            ->where('status', '!=', 'draft')
-            ->when($typeFilter !== 'all', fn (Builder $q) => $q->whereHas('jobOpening', fn (Builder $jq) => $jq->where('type', $typeFilter)));
-
-        $totalPelamar = (clone $appsBaseQuery)->count();
-        $pelamarToday = (clone $appsBaseQuery)
-            ->whereRaw('DATE(COALESCE(submitted_at, created_at)) = ?', [now()->toDateString()])
-            ->count();
-        $pelamarPending = (clone $appsBaseQuery)
-            ->whereIn('status', ['submitted', 'in_review'])
-            ->count();
-        $acceptedCount = (clone $appsBaseQuery)->where('status', 'accepted')->count();
-        $decidedCount = (clone $appsBaseQuery)->whereIn('status', ['accepted', 'rejected'])->count();
+        $typeConstraint = $typeFilter === 'all' ? '1 = 1' : 'job_openings.type = ?';
+        $typeBindings = $typeFilter === 'all' ? [] : [$typeFilter];
+        $applicationMetrics = Application::query()
+            ->join('job_openings', 'applications.job_opening_id', '=', 'job_openings.id')
+            ->where('applications.status', '!=', 'draft')
+            ->selectRaw(
+                "COUNT(CASE WHEN {$typeConstraint} THEN 1 END) AS total_pelamar,
+                COUNT(CASE WHEN {$typeConstraint} AND DATE(COALESCE(applications.submitted_at, applications.created_at)) = ? THEN 1 END) AS pelamar_today,
+                COUNT(CASE WHEN {$typeConstraint} AND applications.status IN (?, ?) THEN 1 END) AS pelamar_pending,
+                COUNT(CASE WHEN {$typeConstraint} AND applications.status = ? THEN 1 END) AS accepted_count,
+                COUNT(CASE WHEN {$typeConstraint} AND applications.status IN (?, ?) THEN 1 END) AS decided_count,
+                COUNT(CASE WHEN job_openings.type = ? THEN 1 END) AS magang_count,
+                COUNT(CASE WHEN job_openings.type = ? THEN 1 END) AS kerja_count",
+                [
+                    ...$typeBindings,
+                    ...$typeBindings,
+                    now()->toDateString(),
+                    ...$typeBindings,
+                    'submitted',
+                    'in_review',
+                    ...$typeBindings,
+                    'accepted',
+                    ...$typeBindings,
+                    'accepted',
+                    'rejected',
+                    'magang',
+                    'kerja',
+                ],
+            )
+            ->firstOrFail();
+        $totalPelamar = (int) $applicationMetrics->total_pelamar;
+        $pelamarToday = (int) $applicationMetrics->pelamar_today;
+        $pelamarPending = (int) $applicationMetrics->pelamar_pending;
+        $acceptedCount = (int) $applicationMetrics->accepted_count;
+        $decidedCount = (int) $applicationMetrics->decided_count;
         $conversionRate = $decidedCount > 0 ? round(($acceptedCount / $decidedCount) * 100, 1) : 0.0;
+        $magangCount = (int) $applicationMetrics->magang_count;
+        $kerjaCount = (int) $applicationMetrics->kerja_count;
 
         $totalNasabah = 0;
         $nasabahToday = 0;
         try {
-            $totalNasabah = CalonNasabah::query()->count();
-            $nasabahToday = CalonNasabah::query()->whereDate('created_at', now()->toDateString())->count();
+            $nasabahMetrics = CalonNasabah::query()
+                ->selectRaw(
+                    'COUNT(*) AS total_nasabah,
+                    COUNT(CASE WHEN DATE(created_at) = ? THEN 1 END) AS nasabah_today',
+                    [now()->toDateString()],
+                )
+                ->firstOrFail();
+            $totalNasabah = (int) $nasabahMetrics->total_nasabah;
+            $nasabahToday = (int) $nasabahMetrics->nasabah_today;
         } catch (Throwable) {
             // Tabel calon_nasabahs opsional jika belum dimigrasi
         }
 
-        $totalSertifikat = IssuedDocument::query()
+        $certificateMetrics = IssuedDocument::query()
             ->where('type', 'sertifikat')
-            ->where('status', 'issued')
-            ->count();
-        $sertifikatReady = IssuedDocument::query()
-            ->where('type', 'sertifikat')
-            ->where('status', 'requested')
-            ->count();
+            ->selectRaw(
+                'COUNT(CASE WHEN status = ? THEN 1 END) AS total_sertifikat,
+                COUNT(CASE WHEN status = ? THEN 1 END) AS sertifikat_ready',
+                ['issued', 'requested'],
+            )
+            ->firstOrFail();
+        $totalSertifikat = (int) $certificateMetrics->total_sertifikat;
+        $sertifikatReady = (int) $certificateMetrics->sertifikat_ready;
 
         // 2. Data ETL & BI (dashboard_daily_stats + etl_runs)
         $latestEtlRun = EtlRun::query()
@@ -116,14 +149,6 @@ class DashboardController extends Controller
             ->get();
 
         // Komposisi Pipeline Nyata (Donut Chart)
-        $magangCount = Application::query()
-            ->where('status', '!=', 'draft')
-            ->whereHas('jobOpening', fn (Builder $q) => $q->where('type', 'magang'))
-            ->count();
-        $kerjaCount = Application::query()
-            ->where('status', '!=', 'draft')
-            ->whereHas('jobOpening', fn (Builder $q) => $q->where('type', 'kerja'))
-            ->count();
         $totalAllType = $magangCount + $kerjaCount;
 
         $composition = [

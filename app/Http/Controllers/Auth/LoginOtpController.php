@@ -208,7 +208,7 @@ class LoginOtpController extends Controller
         return match ($user->role) {
             'operator' => 'operator.dashboard',
             'admin' => 'admin.dashboard',
-            null, 'magang', 'karyawan' => 'beranda',
+            null, 'magang', 'karyawan' => 'karir',
             default => 'karyawan.dashboard',
         };
     }

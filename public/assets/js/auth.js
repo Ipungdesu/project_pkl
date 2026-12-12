@@ -3,8 +3,6 @@
     var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)) };
 
     var EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg>';
-    var CAP = '<button class="cap" type="button"><span class="bx"></span>Saya bukan robot<span class="rc"><svg viewBox="0 0 32 32"><path d="M16 7a9 9 0 0 1 8.4 5.8l2.9-1.1L25 4.9 23 7.6A12.5 12.5 0 0 0 5.4 12z" fill="#1c3aa9"/><path d="M25 17a9 9 0 0 1-14.6 5.2l-2.7 1.6L12.4 28l1.6-3.3A12.5 12.5 0 0 0 28.4 20z" fill="#4285f4"/><path d="M7 16a9 9 0 0 1 .4-2.6L4 12.2l-1.6 5.2 3.3-.7z" fill="#ababab"/></svg>reCAPTCHA</span></button><span class="err">Centang verifikasi terlebih dulu.</span>';
-
     function toast(m) {
         var t = $('#toast'); if (!t) return;
         t.textContent = m; t.classList.add('on');
@@ -51,12 +49,6 @@
         return ok;
     }
 
-    function capOK(f) {
-        var c = $('.cap', f), w = c ? c.closest('.capw') : null, ok = c && c.classList.contains('ok');
-        if (w) w.classList.toggle('bad', !ok);
-        return !!ok;
-    }
-
     var em = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     function mailErr(i) {
         var v = i.value.trim(), bad = !v || !em.test(v);
@@ -69,8 +61,6 @@
         container = container || document;
 
         $$('.eye', container).forEach(function (b) { b.innerHTML = EYE });
-        $$('[data-cap]', container).forEach(function (e) { e.innerHTML = CAP });
-
         $$('.pw', container).forEach(function (box) {
             var n = box.dataset.n;
             var confirmationName = n === 'password' ? 'password_confirmation' : 'c' + n;
@@ -92,19 +82,6 @@
             }
         });
 
-        $$('.cap', container).forEach(function (c) {
-            c.onclick = function () {
-                if (c.classList.contains('ok') || c.classList.contains('spin')) return;
-                c.classList.add('spin');
-                setTimeout(function () {
-                    c.classList.remove('spin');
-                    c.classList.add('ok');
-                    var w = c.closest('.capw');
-                    if (w) w.classList.remove('bad');
-                }, 700);
-            };
-        });
-
         $$('.f input', container).forEach(function (i) {
             i.addEventListener('input', function () {
                 if (!i.hasAttribute('data-cf')) err(i, '');
@@ -120,7 +97,6 @@
             fl.onsubmit = function (e) {
                 var f = e.target, email = f.email, password = f.password, ok = mailErr(email);
                 if (!password.value) { err(password, 'Password wajib diisi.'); ok = false; }
-                if (!capOK(f)) ok = false;
                 if (!ok) {
                     e.preventDefault();
                 }
@@ -131,12 +107,10 @@
         var fr = $('#fReg', container);
         if (fr) {
             fr.onsubmit = function (e) {
-                var f = e.target, name = f.elements.namedItem('name'), role = f.elements.namedItem('role');
+                var f = e.target, name = f.elements.namedItem('name');
                 var ok = mailErr(f.elements.namedItem('email'));
                 if (!name.value.trim()) { err(name, 'Nama wajib diisi.'); ok = false; }
-                if (!role.value) { err(role, 'Pilih jenis akun.'); ok = false; }
                 if (!pwOK($('.pw', f))) ok = false;
-                if (!capOK(f)) ok = false;
                 var ag = f.agree.checked;
                 var agErr = $('#agreeErr', f);
                 if (agErr) agErr.style.display = ag ? 'none' : 'block';

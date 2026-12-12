@@ -9,6 +9,7 @@
     <script>
         document.documentElement.classList.add('career-auth-pending');
     </script>
+    @vite(['resources/css/app.css'])
 
     <!-- Google Font: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,37 +18,6 @@
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#fff7ed',
-                            100: '#ffedd5',
-                            200: '#fed7aa',
-                            300: '#fdba74',
-                            400: '#fb923c',
-                            500: '#f97316',
-                            600: '#ea580c',
-                            700: '#c2410c',
-                            800: '#9a3412',
-                            900: '#7c2d12',
-                        },
-                        navy: {
-                            900: '#0b1329',
-                            950: '#070c1b',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
@@ -432,7 +402,7 @@
             }
         });
     </script>
-    <!-- Konfigurasi & Modul Karir (Front-End Mock M1) -->
+    <!-- Konfigurasi dan modul karir -->
     @php
         $careerAuthUser = auth()->user();
         $careerAuthData = $careerAuthUser === null ? null : [
@@ -443,18 +413,17 @@
         ];
     @endphp
     <script>
-        window.EWF_DEMO_ENABLED = true; // Set false untuk mematikan panel DEMO di pojok kiri bawah
         window.EWF_CAREER_AUTH_USER = {{ \Illuminate\Support\Js::from($careerAuthData) }};
         window.EWF_CAREER_URLS = {
             beranda: "{{ route('beranda') }}",
             karir: "{{ route('karir') }}",
+            jobs: "{{ route('applicant.jobs.index') }}",
             lowonganDetail: "{{ route('lowongan.detail', ['id' => '__id__']) }}",
-            jalur: "{{ route('jalur') }}",
             profilLengkapi: "{{ route('profil.lengkapi') }}",
             profil: "{{ route('profil') }}",
             riwayat: "{{ route('lamaran.riwayat') }}",
-            sandi: "{{ route('sandi') }}",
-            trackUpdate: "{{ route('applicant.track.update') }}",
+            profileRead: "{{ route('applicant.profile.career-data.read') }}",
+            profileSave: "{{ route('applicant.profile.career-data.update') }}",
             login: "{{ route('login') }}",
             register: "{{ route('register') }}"
         };
@@ -465,12 +434,10 @@
     <script defer src="{{ asset('js/career-mock.js') }}"></script>
     <script defer src="{{ asset('js/career-auth-bridge.js') }}"></script>
     <script defer src="{{ asset('js/career-ui.js') }}"></script>
-    @if (request()->routeIs('karir', 'lowongan.detail', 'lamaran.riwayat'))
-        <script defer src="{{ asset('js/career-applications.js') }}"></script>
-    @endif
     @if (request()->routeIs('karir'))
         <script defer src="{{ asset('js/career-catalog.js') }}"></script>
     @endif
+    @stack('scripts')
 </body>
 
 </html>

@@ -22,6 +22,7 @@ use App\Http\Controllers\KarirController;
 use App\Http\Controllers\Operator\AuditTrailController;
 use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
 use App\Http\Controllers\Operator\UserController;
+use App\Http\Middleware\CacheAdminPages;
 use App\Models\JobOpening;
 use Illuminate\Support\Facades\Route;
 
@@ -47,11 +48,10 @@ Route::get('/tentang', function () {
 // Rute untuk Halaman Peluang Karir
 Route::get('/peluang-karir', [KarirController::class, 'index'])->name('karir');
 
-// Rute Fitur Otentikasi & Akun Demo
+// Rute tampilan autentikasi
 Route::controller(AuthController::class)->group(function () {
     Route::get('/login', 'login')->name('login');
     Route::get('/register', 'register')->name('register');
-    Route::get('/pendaftaran-berhasil', 'done')->name('pendaftaran.berhasil');
     Route::get('/lupa-password', 'forgotPassword')->name('lupa-password');
 });
 
@@ -114,7 +114,7 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
     // Logout
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
-    // Pengarah Dashboard berdasarkan Role
+    // Pelamar tetap menggunakan halaman karir publik; dashboard hanya untuk admin/operator.
     Route::get('/dashboard', function () {
         $user = request()->user();
 
@@ -126,12 +126,8 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
             return redirect()->route('admin.dashboard');
         }
 
-        if ($user?->isMagang()) {
-            return redirect()->route('magang.dashboard');
-        }
-
-        if ($user?->isKaryawan()) {
-            return redirect()->route('karyawan.dashboard');
+        if ($user?->isMagang() || $user?->isKaryawan() || $user?->role === null) {
+            return redirect()->route('karir');
         }
 
         abort(403);
@@ -139,13 +135,18 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
 
     Route::post('/pelamar/jalur', [ProfileController::class, 'updateTrack'])
         ->name('applicant.track.update');
+    Route::get('/pelamar/profil/career-data', [ProfileController::class, 'careerData'])
+        ->name('applicant.profile.career-data.read');
+    Route::put('/pelamar/profil/career-data', [ProfileController::class, 'saveCareerData'])
+        ->name('applicant.profile.career-data.update');
+    Route::post('/pelamar/lowongan/{jobOpening}/lamar', [JobOpeningController::class, 'apply'])
+        ->name('applicant.jobs.apply');
 
     // Pelamar (Magang & Karyawan)
     Route::middleware('role:magang,karyawan')->prefix('pelamar')->name('applicant.')->group(function (): void {
         Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
         Route::get('/lowongan', [JobOpeningController::class, 'index'])->name('jobs.index');
-        Route::post('/lowongan/{jobOpening}/lamar', [JobOpeningController::class, 'apply'])->name('jobs.apply');
         Route::get('/lamaran', [ApplicationController::class, 'index'])->name('applications.index');
         Route::get('/lamaran/{application}', [ApplicationController::class, 'show'])->name('applications.show');
         Route::post('/lamaran/{application}/dokumen', [ApplicationController::class, 'storeDocument'])
@@ -158,7 +159,7 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         ->name('application-documents.download');
 
     // ================= MODUL PORTAL ADMIN =================
-    Route::middleware('role:admin,operator')->prefix('admin')->name('admin.')->group(function (): void {
+    Route::middleware(['role:admin,operator', CacheAdminPages::class])->prefix('admin')->name('admin.')->group(function (): void {
         // 1. Beranda Eksekutif (EIS)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::post('/dashboard/etl', [DashboardController::class, 'runEtl'])->name('dashboard.etl');
@@ -240,13 +241,12 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         Route::put('/magang/{placement}', [InternController::class, 'update'])->name('interns.update');
     });
 
-    // Magang Dashboard
-    Route::get('/magang/dashboard', fn () => view('dashboards.magang'))
+    // URL dashboard pelamar lama diarahkan kembali ke halaman karir publik.
+    Route::get('/magang/dashboard', fn () => redirect()->route('karir'))
         ->middleware('role:magang')
         ->name('magang.dashboard');
 
-    // Karyawan Dashboard
-    Route::get('/karyawan/dashboard', fn () => view('dashboards.karyawan'))
+    Route::get('/karyawan/dashboard', fn () => redirect()->route('karir'))
         ->middleware('role:karyawan')
         ->name('karyawan.dashboard');
 });

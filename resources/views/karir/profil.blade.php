@@ -36,6 +36,9 @@
         </div>
     </section>
 
+    <script>
+        window.EWF_CAREER_PROFILE = {{ \Illuminate\Support\Js::from($careerProfileData) }};
+    </script>
     <script defer src="{{ asset('js/career-wizard.js') }}"></script>
     <script defer src="{{ asset('js/career-profile.js') }}"></script>
 @endsection

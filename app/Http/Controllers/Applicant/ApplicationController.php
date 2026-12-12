@@ -21,17 +21,9 @@ use Throwable;
 
 class ApplicationController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user instanceof User, 403);
-
-        return view('applicant.applications.index', [
-            'applications' => $user->applications()
-                ->with(['jobOpening', 'statusHistory'])
-                ->latest('id')
-                ->get(),
-        ]);
+        return redirect()->route('lamaran.riwayat');
     }
 
     public function show(Application $application): View
@@ -43,6 +35,7 @@ class ApplicationController extends Controller
         return view('applicant.applications.show', [
             'application' => $application,
             'requiredDocuments' => $this->requiredDocuments($application->applicant),
+            'availableDocuments' => $this->availableDocuments($application->applicant),
         ]);
     }
 
@@ -50,9 +43,9 @@ class ApplicationController extends Controller
     {
         Gate::authorize('update', $application);
 
-        $requiredDocuments = $this->requiredDocuments($application->applicant);
+        $availableDocuments = $this->availableDocuments($application->applicant);
         $validated = $request->validate([
-            'doc_type' => ['required', Rule::in($requiredDocuments)],
+            'doc_type' => ['required', Rule::in($availableDocuments)],
             'file' => [
                 'required',
                 'file',
@@ -187,7 +180,17 @@ class ApplicationController extends Controller
     private function requiredDocuments(User $user): array
     {
         return $user->isMagang()
-            ? ['cv', 'ktp', 'transkrip']
+            ? ['cv', 'proposal_magang', 'ktp']
             : ['cv', 'ktp'];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function availableDocuments(User $user): array
+    {
+        return $user->isMagang()
+            ? [...$this->requiredDocuments($user), 'surat_pengantar']
+            : $this->requiredDocuments($user);
     }
 }

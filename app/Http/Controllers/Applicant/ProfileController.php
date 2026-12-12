@@ -10,6 +10,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -17,20 +19,58 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request): View
+    public function careerWizard(Request $request): View
     {
         $user = $request->user();
-        abort_unless($user instanceof User, 403);
-        $user->load(['profile', 'internDetail']);
+        abort_unless(
+            $user instanceof User && in_array($user->role, [null, 'magang', 'karyawan'], true),
+            403,
+        );
 
-        return view('applicant.profile.edit', [
-            'profile' => $user->profile,
-            'internDetail' => $user->internDetail,
-            'isMagang' => $user->isMagang(),
+        return view('karir.profil-lengkapi', [
+            'careerProfileData' => $this->careerProfileFor($user),
         ]);
     }
 
-    public function updateTrack(Request $request): JsonResponse
+    public function careerProfile(Request $request): View
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return view('karir.profil', [
+            'careerProfileData' => $this->careerProfileFor($user),
+        ]);
+    }
+
+    public function careerData(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User && in_array($user->role, [null, 'magang', 'karyawan'], true),
+            403,
+        );
+
+        return response()->json([
+            'profile' => $this->careerProfileFor($user),
+        ]);
+    }
+
+    public function edit(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        return redirect()->route('profil');
+    }
+
+    public function updateTrack(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Jalur pelamar ditentukan dari lowongan pertama yang dilamar.',
+        ], 410);
+    }
+
+    public function saveCareerData(Request $request): JsonResponse
     {
         $user = $request->user();
         abort_unless(
@@ -39,23 +79,189 @@ class ProfileController extends Controller
         );
 
         $validated = $request->validate([
-            'track' => ['required', Rule::in(['magang', 'kerja'])],
-        ], [
-            'track.required' => 'Jalur karir wajib dipilih.',
-            'track.in' => 'Pilih jalur magang atau kerja.',
+            'profile' => ['required', 'array:track,selesai,step,started,avatar,bio,edu,skills,org,work,noWork,social'],
+            'profile.track' => ['sometimes', 'nullable', Rule::in([$user->isMagang() ? 'magang' : ($user->isKaryawan() ? 'kerja' : null)])],
+            'profile.selesai' => ['sometimes', 'boolean'],
+            'profile.step' => ['sometimes', 'integer', 'min:0', 'max:10'],
+            'profile.started' => ['sometimes', 'boolean'],
+            'profile.avatar' => ['sometimes', 'nullable', 'string', 'max:400000'],
+            'profile.bio' => ['sometimes', 'array:nama,nik,jk,tempatLahir,lahir,hp,alamat,kota,daruratNama,darurat,jenjang'],
+            'profile.bio.nama' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.bio.nik' => ['sometimes', 'nullable', 'digits:16'],
+            'profile.bio.jk' => ['sometimes', 'nullable', Rule::in(['Laki-Laki', 'Perempuan'])],
+            'profile.bio.tempatLahir' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.bio.lahir' => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
+            'profile.bio.hp' => ['sometimes', 'nullable', 'regex:/^08\d{7,12}$/'],
+            'profile.bio.alamat' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'profile.bio.kota' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.bio.daruratNama' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.bio.darurat' => ['sometimes', 'nullable', 'regex:/^08\d{7,12}$/'],
+            'profile.bio.jenjang' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'profile.edu' => ['sometimes', 'array', 'max:3'],
+            'profile.edu.*' => ['array:jenjang,inst,prodi,kota,ipk,mulai,lulus,now,nim,semester'],
+            'profile.edu.*.jenjang' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'profile.edu.*.inst' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.edu.*.prodi' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.edu.*.kota' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.edu.*.ipk' => ['sometimes', 'nullable', 'numeric', 'between:0,4'],
+            'profile.edu.*.mulai' => ['sometimes', 'nullable', 'integer', 'between:1990,'.(now()->year + 6)],
+            'profile.edu.*.lulus' => ['sometimes', 'nullable', 'integer', 'between:1990,'.(now()->year + 6)],
+            'profile.edu.*.now' => ['sometimes', 'boolean'],
+            'profile.edu.*.nim' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'profile.edu.*.semester' => ['sometimes', 'nullable', 'integer', 'between:1,14'],
+            'profile.skills' => ['sometimes', 'array', 'max:10'],
+            'profile.skills.*' => ['required', 'string', 'max:100'],
+            'profile.org' => ['sometimes', 'array', 'max:3'],
+            'profile.org.*' => ['array:nama,jabatan,periode'],
+            'profile.org.*.nama' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.org.*.jabatan' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.org.*.periode' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'profile.work' => ['sometimes', 'array', 'max:3'],
+            'profile.work.*' => ['array:usaha,posisi,mulai,selesai,now,desk'],
+            'profile.work.*.usaha' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.work.*.posisi' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'profile.work.*.mulai' => ['sometimes', 'nullable', 'date_format:Y-m'],
+            'profile.work.*.selesai' => ['sometimes', 'nullable', 'date_format:Y-m'],
+            'profile.work.*.now' => ['sometimes', 'boolean'],
+            'profile.work.*.desk' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'profile.noWork' => ['sometimes', 'boolean'],
+            'profile.social' => ['sometimes', 'array:ig,x,tiktok,linkedin,facebook'],
+            'profile.social.ig' => ['sometimes', 'nullable', 'url', 'max:255'],
+            'profile.social.x' => ['sometimes', 'nullable', 'url', 'max:255'],
+            'profile.social.tiktok' => ['sometimes', 'nullable', 'url', 'max:255'],
+            'profile.social.linkedin' => ['sometimes', 'nullable', 'url', 'max:255'],
+            'profile.social.facebook' => ['sometimes', 'nullable', 'url', 'max:255'],
         ]);
 
-        if ($user->hasCompleteApplicantProfile() || $user->applications()->exists()) {
-            return response()->json([
-                'message' => 'Jalur tidak dapat diubah setelah profil lengkap atau lamaran dikirim.',
-            ], 409);
+        $profileData = $validated['profile'];
+        $profile = $user->profile()->firstOrNew();
+        $bio = $profileData['bio'] ?? [];
+        $education = $profileData['edu'] ?? [];
+        $isComplete = (bool) ($profileData['selesai'] ?? false);
+
+        if ($isComplete) {
+            $requiredBioFields = [
+                'nama' => 'Nama lengkap wajib diisi.',
+                'jk' => 'Jenis kelamin wajib dipilih.',
+                'tempatLahir' => 'Tempat lahir wajib diisi.',
+                'lahir' => 'Tanggal lahir wajib diisi.',
+                'hp' => 'Nomor HP wajib diisi.',
+                'alamat' => 'Alamat wajib diisi.',
+                'kota' => 'Domisili wajib diisi.',
+                'daruratNama' => 'Nama kontak darurat wajib diisi.',
+                'darurat' => 'Nomor kontak darurat wajib diisi.',
+            ];
+
+            foreach ($requiredBioFields as $field => $message) {
+                if (! filled($bio[$field] ?? null) && ! ($field === 'hp' && filled($profile->phone_encrypted))) {
+                    throw ValidationException::withMessages(["profile.bio.{$field}" => $message]);
+                }
+            }
+
+            if (! filled($bio['nik'] ?? null) && ! filled($profile->nik_hash)) {
+                throw ValidationException::withMessages(['profile.bio.nik' => 'NIK wajib diisi.']);
+            }
+
+            if (! filled($bio['jenjang'] ?? null) && ! filled($profile->last_education)) {
+                throw ValidationException::withMessages(['profile.bio.jenjang' => 'Jenjang pendidikan wajib dipilih.']);
+            }
         }
 
-        $user->forceFill([
-            'role' => $validated['track'] === 'magang' ? 'magang' : 'karyawan',
-        ])->save();
+        try {
+            DB::transaction(function () use ($profile, $profileData, $bio, $education, $isComplete, $user): void {
+                if (array_key_exists('nama', $bio)) {
+                    $profile->full_name = $bio['nama'];
+                }
 
-        return response()->json(['status' => 'updated']);
+                if (array_key_exists('tempatLahir', $bio)) {
+                    $profile->birth_place = $bio['tempatLahir'];
+                }
+
+                if (array_key_exists('lahir', $bio)) {
+                    $profile->birth_date = $bio['lahir'];
+                }
+
+                if (array_key_exists('alamat', $bio)) {
+                    $profile->address = $bio['alamat'];
+                }
+
+                if (filled($bio['jenjang'] ?? null)) {
+                    $profile->last_education = $bio['jenjang'];
+                }
+
+                if (filled($bio['nik'] ?? null)) {
+                    $nikHash = hash_hmac('sha256', (string) $bio['nik'], (string) config('app.key'));
+                    $duplicateNikExists = Profile::query()
+                        ->where('nik_hash', $nikHash)
+                        ->whereKeyNot($profile->getKey())
+                        ->exists();
+
+                    if ($duplicateNikExists) {
+                        throw ValidationException::withMessages(['profile.bio.nik' => 'NIK ini telah terdaftar pada akun lain.']);
+                    }
+
+                    $profile->nik_encrypted = $bio['nik'];
+                }
+
+                if (filled($bio['hp'] ?? null)) {
+                    $profile->phone_encrypted = $bio['hp'];
+                }
+
+                $careerData = $profile->careerProfileData();
+                $careerData = array_replace($careerData, Arr::except($profileData, [
+                    'bio',
+                    'track',
+                    'selesai',
+                    'docs',
+                ]));
+
+                if (array_key_exists('bio', $profileData)) {
+                    $safeBio = Arr::only($bio, ['jk', 'kota', 'daruratNama', 'darurat']);
+                    if (array_key_exists('darurat', $safeBio) && filled($safeBio['darurat'])) {
+                        $safeBio['darurat'] = Crypt::encryptString((string) $safeBio['darurat']);
+                    }
+                    $careerData['bio'] = array_replace($careerData['bio'] ?? [], $safeBio);
+                }
+
+                $careerData['selesai'] = $isComplete || (bool) ($careerData['selesai'] ?? false);
+                $profile->save();
+                $profile->storeCareerProfileData($careerData);
+
+                if ($user->isMagang() && $education !== []) {
+                    $currentEducation = collect($education)->first(fn (array $item): bool => (bool) ($item['now'] ?? false));
+
+                    if ($currentEducation !== null) {
+                        $user->internDetail()->updateOrCreate([], [
+                            'university' => $currentEducation['inst'] ?? '',
+                            'major' => $currentEducation['prodi'] ?? '',
+                            'student_id_number' => $currentEducation['nim'] ?? null,
+                            'semester' => $currentEducation['semester'] ?? null,
+                        ]);
+                    }
+                }
+
+                ActivityLog::create([
+                    'user_id' => $user->getKey(),
+                    'category' => 'application',
+                    'action' => $isComplete ? 'career_profile_completed' : 'career_profile_saved',
+                    'entity_type' => 'profiles',
+                    'entity_id' => $profile->getKey(),
+                ]);
+            });
+        } catch (QueryException $exception) {
+            $isDuplicateNik = ($exception->errorInfo[0] ?? null) === '23505'
+                && str_contains($exception->getMessage(), 'profiles_nik_hash_unique');
+
+            if (! $isDuplicateNik) {
+                throw $exception;
+            }
+
+            throw ValidationException::withMessages([
+                'profile.bio.nik' => 'NIK ini telah terdaftar pada akun lain.',
+            ]);
+        }
+
+        return response()->json(['status' => 'saved']);
     }
 
     public function update(Request $request): RedirectResponse
@@ -141,7 +347,61 @@ class ProfileController extends Controller
         }
 
         return redirect()
-            ->route('applicant.profile.edit')
+            ->route('profil')
             ->with('status', 'Profil berhasil diperbarui.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function careerProfileFor(User $user): array
+    {
+        $user->loadMissing(['profile', 'internDetail']);
+        $profile = $user->profile;
+        $careerData = $profile?->careerProfileData() ?? [];
+        $bio = $careerData['bio'] ?? [];
+
+        if (filled($bio['darurat'] ?? null)) {
+            $bio['darurat'] = Crypt::decryptString($bio['darurat']);
+        }
+
+        $careerData['track'] = match ($user->role) {
+            'magang' => 'magang',
+            'karyawan' => 'kerja',
+            default => null,
+        };
+        $careerData['bio'] = array_merge($bio, [
+            'nama' => $profile?->full_name ?? $user->name,
+            'nik' => '',
+            'tempatLahir' => $profile?->birth_place ?? '',
+            'lahir' => $profile?->birth_date?->format('Y-m-d') ?? '',
+            'hp' => '',
+            'alamat' => $profile?->address ?? '',
+            'jenjang' => $profile?->last_education ?? '',
+        ]);
+        $careerData['nikPersisted'] = filled($profile?->nik_hash);
+        $careerData['phonePersisted'] = filled($profile?->phone_encrypted);
+        $careerData['maskedNik'] = $profile?->maskedNik();
+        $careerData['maskedPhone'] = $profile?->maskedPhone();
+        $careerData['selesai'] = (bool) ($careerData['selesai'] ?? false)
+            && $user->hasCompleteApplicantProfile();
+        unset($careerData['docs']);
+
+        if ($user->isMagang() && $user->internDetail !== null && ! isset($careerData['edu'])) {
+            $careerData['edu'] = [[
+                'jenjang' => '',
+                'inst' => $user->internDetail->university,
+                'prodi' => $user->internDetail->major,
+                'kota' => '',
+                'ipk' => '',
+                'mulai' => '',
+                'lulus' => '',
+                'now' => true,
+                'nim' => $user->internDetail->student_id_number,
+                'semester' => $user->internDetail->semester,
+            ]];
+        }
+
+        return $careerData;
     }
 }

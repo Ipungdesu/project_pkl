@@ -8,7 +8,7 @@
     <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider text-orange-600 mb-0.5">Buat Akun</span>
     <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mb-1">Daftar Akun</h1>
     <p class="text-xs text-gray-500 mb-2 leading-snug">
-        Buat akun terlebih dahulu, lalu lengkapi profil dan pilih jalur karir Anda.
+        Buat akun terlebih dahulu, lalu lengkapi biodata dan jenjang pendidikan sebelum memilih lowongan.
     </p>
 
     <!-- Form Registrasi -->
@@ -34,9 +34,6 @@
         @error('password')
             <p class="mb-1 text-[11px] font-medium text-rose-600" role="alert">{{ $message }}</p>
         @enderror
-
-        <!-- Dynamic Captcha Box -->
-        <div class="capw" data-cap></div>
 
         <!-- Checkbox Persetujuan -->
         <label class="flex items-start gap-2 text-[11px] text-gray-600 mt-1 mb-1 cursor-pointer select-none">

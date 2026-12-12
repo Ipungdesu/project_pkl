@@ -40,10 +40,15 @@ class CalonNasabahController extends Controller
 
         $calonNasabahs = $query->paginate(15)->withQueryString();
 
-        $totalStats = CalonNasabah::query()->count();
-        $newCount = CalonNasabah::query()
-            ->whereBetween('tanggal_registrasi', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])
-            ->count();
+        $nasabahMetrics = CalonNasabah::query()
+            ->selectRaw(
+                'COUNT(*) AS total_stats,
+                COUNT(CASE WHEN tanggal_registrasi BETWEEN ? AND ? THEN 1 END) AS new_count',
+                [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()],
+            )
+            ->firstOrFail();
+        $totalStats = (int) $nasabahMetrics->total_stats;
+        $newCount = (int) $nasabahMetrics->new_count;
 
         return view('admin.calon-nasabah', [
             'calonNasabahs' => $calonNasabahs,

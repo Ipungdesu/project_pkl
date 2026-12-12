@@ -9,8 +9,7 @@
 
     <title>@yield('title', config('app.name', 'Sistem EWF'))</title>
 
-    {{-- Tailwind CSS & Font Inter --}}
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css'])
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; }
@@ -33,7 +32,7 @@
                     <span class="text-[10px] font-bold uppercase tracking-wider text-orange-500 mt-1 block">
                         @if($user?->isOperator()) Panel Operator
                         @elseif($user?->isAdmin()) Panel Admin HRD
-                        @else Portal Kandidat
+                        @else Panel Internal
                         @endif
                     </span>
                 </div>
@@ -42,15 +41,7 @@
             {{-- Navigasi Utama Berdasarkan Role --}}
             <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
                 
-                {{-- 1. MENU KHUSUS KANDIDAT (MAGANG / KARYAWAN) --}}
-                @if ($user?->isMagang() || $user?->isKaryawan())
-                    <a href="{{ route('dashboard') }}" class="hover:text-orange-600 transition {{ request()->routeIs('dashboard') ? 'text-orange-600 font-bold' : '' }}">Dashboard</a>
-                    <a href="{{ route('applicant.profile.edit') }}" class="hover:text-orange-600 transition {{ request()->routeIs('applicant.profile.*') ? 'text-orange-600 font-bold' : '' }}">Profil</a>
-                    <a href="{{ route('applicant.jobs.index') }}" class="hover:text-orange-600 transition {{ request()->routeIs('applicant.jobs.*') ? 'text-orange-600 font-bold' : '' }}">Lowongan</a>
-                    <a href="{{ route('applicant.applications.index') }}" class="hover:text-orange-600 transition {{ request()->routeIs('applicant.applications.*') ? 'text-orange-600 font-bold' : '' }}">Lamaran</a>
-                @endif
-
-                {{-- 2. MENU KHUSUS OPERATOR (Overview, Kelola User, Lowongan, & Audit Trail) --}}
+                {{-- 1. MENU KHUSUS OPERATOR (Overview, Kelola User, Lowongan, & Audit Trail) --}}
                 @if ($user?->isOperator())
                     <a href="{{ route('operator.dashboard') }}" class="hover:text-orange-600 transition {{ request()->routeIs('operator.dashboard') ? 'text-orange-600 font-bold' : '' }}">
                         Overview
@@ -63,7 +54,7 @@
                     </a>
                 @endif
 
-                {{-- 3. MENU KHUSUS ADMIN --}}
+                {{-- 2. MENU KHUSUS ADMIN --}}
                 @if ($user?->isAdmin())
                     <a href="{{ route('admin.dashboard') }}" class="hover:text-orange-600 transition {{ request()->routeIs('admin.dashboard') ? 'text-orange-600 font-bold' : '' }}">Dashboard Admin</a>
                     <a href="{{ route('admin.applications.index') }}" class="hover:text-orange-600 transition {{ request()->routeIs('admin.applications.*') ? 'text-orange-600 font-bold' : '' }}">Lamaran</a>

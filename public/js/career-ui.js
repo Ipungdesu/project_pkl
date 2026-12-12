@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * KOMPONEN BERSAMA & NAVBAR/DEMO UI - GAYA LANDING PAGE EWF
+ * KOMPONEN BERSAMA & NAVBAR KARIR - GAYA LANDING PAGE EWF
  * ============================================================================
  * Menggunakan Tailwind CSS tokens dari landing page (Plus Jakarta Sans,
  * orange-500/600, slate-900, rounded-3xl/xl/full, shadow-xl).
@@ -81,7 +81,10 @@
                 }
                 existing.remove();
             }
-            doc.body.classList.remove('overflow-hidden');
+            var careerFlow = doc.getElementById('ewfCareerFlow');
+            if (!careerFlow || careerFlow.classList.contains('hidden')) {
+                doc.body.classList.remove('overflow-hidden');
+            }
             if (restoreFocus !== false && modalReturnFocus && modalReturnFocus.isConnected) {
                 modalReturnFocus.focus();
             }
@@ -220,17 +223,32 @@
                 });
             }
 
-            actions.push({
-                label: 'Lengkapi Sekarang',
-                variant: 'primary',
-                href: urls.jalur || '/pilih-jalur'
-            });
+            if (doc.getElementById('ewfCareerFlow')) {
+                actions.push({
+                    label: 'Lengkapi Sekarang',
+                    variant: 'primary',
+                    onClick: function () {
+                        EwfCareerUI.closeModal(true, false);
+                        var wizard = global.EwfCareerWizard;
+                        if (!wizard || !wizard.openEmbeddedFlow()) {
+                            EwfCareerUI.toast('Formulir pendaftaran belum dapat dibuka. Muat ulang halaman dan coba kembali.');
+                        }
+                        return false;
+                    }
+                });
+            } else {
+                actions.push({
+                    label: 'Lengkapi Sekarang',
+                    variant: 'primary',
+                    href: urls.profilLengkapi || '/profil/lengkapi'
+                });
+            }
 
             return EwfCareerUI.modal({
                 closable: !required,
                 icon: docIcon,
                 title: 'Mohon lengkapi profil Anda',
-                body: '<p class="text-center">Profil resume dan dokumen Anda harus dilengkapi terlebih dahulu sebelum dapat melanjutkan. Pengisian cukup dilakukan satu kali.</p>',
+                body: '<p class="text-center">Lengkapi biodata dan jenjang pendidikan terlebih dahulu. Dokumen pendukung diunggah setelah Anda memilih lowongan.</p>',
                 actions: actions
             });
         },
@@ -242,15 +260,50 @@
             var bridge = getBridge();
             var mock = getMock();
             if (!bridge || !mock || !bridge.isLoggedIn()) return;
+            var user = global.EWF_CAREER_AUTH_USER || {};
+            if (user.role && user.role !== 'magang' && user.role !== 'karyawan') return;
 
             var path = (global.location && global.location.pathname) || '';
-            if (path.indexOf('/pilih-jalur') === 0 || path.indexOf('/profil/lengkapi') === 0 || path.indexOf('/profil') === 0 || path.indexOf('/ubah-sandi') === 0 || path.indexOf('/lowongan/') === 0) {
+            var normalizedPath = path.replace(/\/+$/, '') || '/';
+            if (normalizedPath !== '/' && normalizedPath !== '/peluang-karir') {
                 return;
             }
 
-            if (!mock.profile.isComplete()) {
-                EwfCareerUI.promptCompleteProfile({ required: true });
+            var wizard = global.EwfCareerWizard;
+            var profileRequest;
+            if (wizard && wizard.loadCareerProfile) {
+                profileRequest = wizard.loadCareerProfile();
+            } else {
+                var urls = getUrls();
+                if (!urls.profileRead) return;
+
+                profileRequest = global.fetch(urls.profileRead, {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json' }
+                }).then(function (response) {
+                    if (!response.ok || response.redirected) {
+                        throw new Error('Data profil gagal dimuat. Muat ulang halaman dan masuk kembali jika sesi berakhir.');
+                    }
+
+                    return response.json();
+                }).then(function (data) {
+                    if (!data.profile || typeof data.profile !== 'object') {
+                        throw new Error('Respons data profil tidak valid.');
+                    }
+
+                    global.EWF_CAREER_PROFILE = data.profile;
+                    return data.profile;
+                });
             }
+
+            profileRequest.then(function () {
+                if (!mock.profile.isComplete()) {
+                    EwfCareerUI.promptCompleteProfile({ required: true });
+                }
+            }).catch(function (error) {
+                console.error('Career profile load failed.', error);
+                EwfCareerUI.toast(error.message || 'Data profil gagal dimuat.');
+            });
         },
 
         /**
@@ -276,53 +329,6 @@
                 errEl.textContent = message || '';
                 errEl.classList.toggle('hidden', !hasErr);
             }
-        },
-
-        /**
-         * Merender kotak centang "Saya bukan robot" (tampilan saja / mock).
-         */
-        renderCaptcha: function (container, options) {
-            if (!container) return null;
-            options = options || {};
-            var isChecked = false;
-
-            container.innerHTML =
-                '<div class="ewf-captcha-wrap">' +
-                '  <button type="button" class="ewf-captcha-btn flex items-center gap-3 w-full max-w-[290px] px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100/80 transition text-left cursor-pointer">' +
-                '    <span class="ewf-captcha-box w-6 h-6 rounded-md border-2 border-gray-300 bg-white flex items-center justify-center shrink-0 transition"></span>' +
-                '    <span class="text-xs sm:text-sm font-semibold text-gray-700">Saya bukan robot</span>' +
-                '    <span class="ml-auto pl-3 border-l border-gray-200 flex flex-col items-center text-[9px] text-gray-400 font-medium leading-tight">' +
-                '      <svg class="w-5 h-5 mb-0.5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>' +
-                '      Verifikasi' +
-                '    </span>' +
-                '  </button>' +
-                '  <p class="ewf-captcha-err hidden text-xs text-rose-600 font-medium mt-1.5">Silakan centang kotak verifikasi terlebih dahulu.</p>' +
-                '</div>';
-
-            var btn = container.querySelector('.ewf-captcha-btn');
-            var box = container.querySelector('.ewf-captcha-box');
-            var err = container.querySelector('.ewf-captcha-err');
-
-            btn.addEventListener('click', function () {
-                if (isChecked) return;
-                isChecked = true;
-                box.classList.remove('border-gray-300', 'bg-white');
-                box.classList.add('border-emerald-600', 'bg-emerald-600', 'text-white');
-                box.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>';
-                err.classList.add('hidden');
-                if (typeof options.onVerify === 'function') {
-                    options.onVerify(true);
-                }
-            });
-
-            return {
-                isVerified: function () {
-                    return isChecked;
-                },
-                showError: function (show) {
-                    err.classList.toggle('hidden', !show);
-                }
-            };
         },
 
         /**
@@ -382,8 +388,8 @@
                     '      <p class="text-[11px] text-gray-500 truncate">' + esc(user.email) + '</p>' +
                     '    </div>' +
                     '    <a role="menuitem" href="' + esc(urls.profil || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Profil</a>' +
+                    '    <a role="menuitem" href="' + esc(urls.karir || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Peluang Karir</a>' +
                     '    <a role="menuitem" href="' + esc(urls.riwayat || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Riwayat Lamaran</a>' +
-                    '    <a role="menuitem" href="' + esc(urls.sandi || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Ubah Sandi</a>' +
                     '    <hr class="my-1.5 border-gray-100">' +
                     '    <button type="button" role="menuitem" data-ewf-logout class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer">Log Out</button>' +
                     '  </div>' +
@@ -402,128 +408,14 @@
                     '    </div>' +
                     '  </div>' +
                     '  <a href="' + esc(urls.profil || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Profil</a>' +
+                    '  <a href="' + esc(urls.karir || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Peluang Karir</a>' +
                     '  <a href="' + esc(urls.riwayat || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Riwayat Lamaran</a>' +
-                    '  <a href="' + esc(urls.sandi || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Ubah Sandi</a>' +
                     '  <button type="button" data-ewf-logout class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">Log Out</button>' +
                     '</div>';
             }
             markNavbarReady();
         },
 
-        /**
-         * Merender panel kecil DEMO di pojok kiri bawah jika window.EWF_DEMO_ENABLED aktif.
-         */
-        initDemoPanel: function () {
-            if (!global.EWF_DEMO_ENABLED) return;
-            var existing = doc.getElementById('ewfDemoPanel');
-            if (existing) existing.remove();
-
-            var bridge = getBridge();
-            var mock = getMock();
-            if (!bridge || !mock) return;
-
-            var loggedIn = bridge.isLoggedIn();
-            var hasApplications = loggedIn && mock.applications.list().length > 0;
-            var hasLoa = loggedIn && mock.issuedDocuments && mock.issuedDocuments.hasLoa();
-            var demoActions = loggedIn && bridge.allowedType() === 'magang'
-                ? '<button type="button" data-demo-action="accept-magang" class="max-w-full whitespace-normal rounded-lg bg-emerald-700 px-2.5 py-1.5 text-left font-semibold transition hover:bg-emerald-600">Simulasikan: lamaran magang diterima (LoA terbit)</button>' +
-                  '<button type="button" data-demo-action="complete-magang" ' + (hasLoa ? '' : 'disabled') + ' class="max-w-full whitespace-normal rounded-lg bg-blue-700 px-2.5 py-1.5 text-left font-semibold transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50">Simulasikan: magang selesai (sertifikat terbit)</button>'
-                : '';
-            var panel = doc.createElement('div');
-            panel.id = 'ewfDemoPanel';
-            panel.className = 'fixed bottom-4 left-4 z-[90] flex max-h-[45vh] max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2 overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900/95 px-3 py-2 text-xs text-white shadow-xl backdrop-blur-md';
-            panel.innerHTML =
-                '<span class="font-extrabold text-orange-400 tracking-wider px-1">DEMO</span>' +
-                (loggedIn
-                    ? '<button type="button" data-demo-action="logout" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-semibold transition cursor-pointer">Log out</button>'
-                    : '<button type="button" data-demo-action="login" class="px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 font-semibold transition cursor-pointer">Simulasikan login</button>') +
-                (hasApplications
-                    ? '<button type="button" data-demo-action="cycle-status" class="max-w-full whitespace-normal rounded-lg bg-violet-700 px-2.5 py-1.5 text-left font-semibold transition hover:bg-violet-600">Ubah status lamaran terakhir</button>'
-                    : '') +
-                demoActions +
-                '<button type="button" data-demo-action="reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-gray-200 font-semibold transition cursor-pointer">Reset data</button>';
-
-            panel.addEventListener('click', function (e) {
-                var btn = e.target.closest('[data-demo-action]');
-                if (!btn) return;
-                var action = btn.getAttribute('data-demo-action');
-
-                if (action === 'login') {
-                    mock.session.setUser({
-                        email: 'pelamar@ewf-surabaya.id',
-                        nama: 'Budi Santoso'
-                    });
-                    global.dispatchEvent(new CustomEvent('ewf:career-mock-updated'));
-                    EwfCareerUI.initNavbar();
-                    EwfCareerUI.initDemoPanel();
-                    EwfCareerUI.toast('Simulasi login aktif sebagai Budi Santoso.');
-                    EwfCareerUI.checkProfilePrompt();
-                    return;
-                }
-
-                if (action === 'logout') {
-                    bridge.logout();
-                    global.dispatchEvent(new CustomEvent('ewf:career-mock-updated'));
-                    EwfCareerUI.closeModal(true);
-                    EwfCareerUI.initNavbar();
-                    EwfCareerUI.initDemoPanel();
-                    EwfCareerUI.toast('Sesi simulasi telah keluar.');
-                    return;
-                }
-
-                if (action === 'accept-magang') {
-                    if (bridge.allowedType() !== 'magang') {
-                        return;
-                    }
-                    var acceptance = mock.issuedDocuments.simulateAcceptance();
-                    if (!acceptance.ok) {
-                        EwfCareerUI.toast(acceptance.reason === 'no_magang_application'
-                            ? 'Lamar satu lowongan Magang dulu.'
-                            : 'Lamaran belum dapat diperbarui.');
-                        return;
-                    }
-                    EwfCareerUI.initDemoPanel();
-                    EwfCareerUI.toast('Lamaran magang diterima. LoA demo diterbitkan.');
-                    return;
-                }
-
-                if (action === 'complete-magang') {
-                    if (bridge.allowedType() !== 'magang' || !hasLoa) {
-                        return;
-                    }
-                    var completion = mock.issuedDocuments.simulateCompletion();
-                    if (!completion.ok) {
-                        EwfCareerUI.toast('LoA harus tersedia sebelum simulasi penyelesaian magang.');
-                        return;
-                    }
-                    EwfCareerUI.initDemoPanel();
-                    EwfCareerUI.toast('Masa magang selesai. Sertifikat demo diterbitkan.');
-                    return;
-                }
-
-                if (action === 'cycle-status') {
-                    var updatedApplication = mock.applications.cycleLastStatus();
-                    if (!updatedApplication) {
-                        EwfCareerUI.toast('Belum ada lamaran untuk diperbarui.');
-                        return;
-                    }
-                    EwfCareerUI.initDemoPanel();
-                    var status = (global.EWF_APPLICATION_STATUSES || {})[updatedApplication.status];
-                    EwfCareerUI.toast('Status lamaran terakhir: ' + (status ? status.label : 'Tidak tersedia') + '.');
-                    return;
-                }
-
-                if (action === 'reset') {
-                    mock.resetAll();
-                    EwfCareerUI.closeModal(true);
-                    EwfCareerUI.initNavbar();
-                    EwfCareerUI.initDemoPanel();
-                    EwfCareerUI.toast('Semua data demo berhasil direset.');
-                }
-            });
-
-            doc.body.appendChild(panel);
-        }
     };
 
     // Event global untuk dropdown navbar, tombol logout, dan Esc modal
@@ -567,14 +459,14 @@
         }
     });
 
+    global.addEventListener('ewf:career-profile-save-error', function (event) {
+        EwfCareerUI.toast(event.detail && event.detail.message
+            ? event.detail.message
+            : 'Profil gagal disimpan ke server.');
+    });
+
     doc.addEventListener('DOMContentLoaded', function () {
         EwfCareerUI.initNavbar();
-        EwfCareerUI.initDemoPanel();
-        var mock = getMock();
-        var flashMsg = mock && mock.flash ? mock.flash.consume() : null;
-        if (flashMsg) {
-            EwfCareerUI.toast(flashMsg);
-        }
         EwfCareerUI.checkProfilePrompt();
     });
 

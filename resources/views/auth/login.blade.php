@@ -31,9 +31,6 @@
                 <span class="err"></span>
             </label>
 
-            <!-- Dynamic Captcha Box -->
-            <div class="capw" data-cap></div>
-
             <!-- Tombol Aksi -->
             <div class="flex items-center justify-between gap-3 pt-1">
                 <button

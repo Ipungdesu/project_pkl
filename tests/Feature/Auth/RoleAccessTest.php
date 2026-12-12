@@ -7,13 +7,13 @@ use Tests\Feature\Models\PostgresFeatureTestCase;
 
 class RoleAccessTest extends PostgresFeatureTestCase
 {
-    public function test_role_matrix_restricts_each_dashboard_and_operator_admin_routes(): void
+    public function test_role_matrix_restricts_operator_and_admin_routes(): void
     {
         $routes = [
-            'operator' => ['operator.dashboard' => true, 'operator.users.index' => true, 'operator.audit.index' => true, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false],
-            'admin' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => true, 'magang.dashboard' => false, 'karyawan.dashboard' => false],
-            'magang' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false, 'magang.dashboard' => true, 'karyawan.dashboard' => false],
-            'karyawan' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false, 'magang.dashboard' => false, 'karyawan.dashboard' => true],
+            'operator' => ['operator.dashboard' => true, 'operator.users.index' => true, 'operator.audit.index' => true, 'admin.dashboard' => true],
+            'admin' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => true],
+            'magang' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false],
+            'karyawan' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false],
         ];
 
         foreach ($routes as $role => $expectedAccess) {
@@ -44,6 +44,24 @@ class RoleAccessTest extends PostgresFeatureTestCase
 
         $this->get(route('karyawan.dashboard'))
             ->assertForbidden();
+    }
+
+    public function test_applicant_dashboard_urls_return_to_the_public_career_landing(): void
+    {
+        foreach ([
+            'magang' => 'magang.dashboard',
+            'karyawan' => 'karyawan.dashboard',
+        ] as $role => $route) {
+            $user = User::factory()->create();
+            $user->forceFill(['role' => $role, 'status' => 'active'])->save();
+
+            $this->actingAs($user)
+                ->get(route($route))
+                ->assertRedirect(route('karir'));
+
+            $this->get(route('dashboard'))
+                ->assertRedirect(route('karir'));
+        }
     }
 
     public function test_dashboard_pages_include_logout_and_security_headers(): void

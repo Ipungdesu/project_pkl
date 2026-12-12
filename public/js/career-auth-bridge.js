@@ -10,17 +10,8 @@
 (function (global) {
     'use strict';
 
-    function getMock() {
-        return global.EwfCareerMock || null;
-    }
-
     function getAuthUser() {
         return global.EWF_CAREER_AUTH_USER || null;
-    }
-
-    function getMockSession() {
-        var mock = getMock();
-        return mock ? mock.session.get() : null;
     }
 
     function computeInitials(nama, email) {
@@ -42,13 +33,7 @@
             return user.role === 'karyawan' ? 'kerja' : null;
         }
 
-        var mock = getMock();
-        var session = getMockSession();
-        var profile = mock && session ? mock.profile.get(session.email) || {} : {};
-
-        return profile.track === 'magang' || profile.track === 'kerja'
-            ? profile.track
-            : null;
+        return null;
     }
 
     var EwfCareerAuthBridge = {
@@ -56,7 +41,7 @@
          * Mengembalikan true jika pengguna saat ini berstatus login.
          */
         isLoggedIn: function () {
-            return !!getAuthUser() || !!getMockSession();
+            return !!getAuthUser();
         },
 
         /**
@@ -75,21 +60,7 @@
                 };
             }
 
-            var mock = getMock();
-            var session = getMockSession();
-            if (!mock || !session) {
-                return null;
-            }
-            var profile = mock.profile.get(session.email) || {};
-            var nama = (profile.bio && profile.bio.nama) || session.nama || session.email.split('@')[0];
-            var foto = profile.avatar || session.foto || null;
-
-            return {
-                nama: nama,
-                email: session.email,
-                foto: foto,
-                inisial: computeInitials(nama, session.email)
-            };
+            return null;
         },
 
         allowedType: allowedType,
@@ -109,11 +80,6 @@
                 return;
             }
 
-            var mock = getMock();
-            if (!mock) {
-                throw new Error('Sesi karir tidak tersedia.');
-            }
-            mock.session.clear();
             global.location.href = (global.EWF_CAREER_URLS || {}).beranda || '/';
         }
     };

@@ -50,6 +50,7 @@ class RegisteredUserController extends Controller
         $validated = array_merge($validated, $request->validate([
             'email' => ['unique:users,email'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'agree' => ['accepted'],
         ]));
 
         $user = DB::transaction(function () use ($validated): User {

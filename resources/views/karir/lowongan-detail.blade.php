@@ -74,21 +74,28 @@
                         <span class="text-xs font-bold uppercase tracking-widest text-orange-500">Langkah Berikutnya</span>
                         <h2 class="mt-2 text-2xl font-extrabold text-gray-900">Tertarik bergabung?</h2>
                         <p class="mt-3 text-sm leading-6 text-gray-500">
-                            Lamaran dikirim memakai data dan dokumen dari profilmu.
+                            Lengkapi profil, lalu kirim lamaran dan unggah dokumen pada halaman lamaran.
                         </p>
 
-                        <div id="career-application-action" data-career-application-action class="mt-6">
-                            <button type="button" data-career-apply
-                                class="inline-flex w-full items-center justify-center rounded-xl bg-orange-500 px-5 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-orange-600">
-                                Lamar Posisi Ini
-                            </button>
+                        <div class="mt-6">
+                            @if (auth()->user() && in_array(auth()->user()->role, [null, 'magang', 'karyawan'], true))
+                                <form method="POST" action="{{ route('applicant.jobs.apply', $job['id']) }}">
+                                    @csrf
+                                    <button type="submit" @disabled($job['isClosed'])
+                                        class="inline-flex w-full items-center justify-center rounded-xl bg-orange-500 px-5 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50">
+                                        {{ $job['isClosed'] ? 'Lowongan Ditutup' : 'Lamar Posisi Ini' }}
+                                    </button>
+                                </form>
+                            @elseif (! auth()->check())
+                                <a href="{{ route('login') }}"
+                                    class="inline-flex w-full items-center justify-center rounded-xl bg-orange-500 px-5 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-orange-600">
+                                    Masuk untuk Melamar
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </aside>
             </div>
         </div>
     </section>
-    <script>
-        window.EWF_CAREER_JOB = {{ Illuminate\Support\Js::from($job) }};
-    </script>
 @endsection
