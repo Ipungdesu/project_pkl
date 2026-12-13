@@ -16,7 +16,7 @@
                     <!-- Pill Tag -->
                     <div
                         class="inline-flex items-center space-x-2 text-xs font-bold text-orange-600 tracking-wider uppercase">
-                        <span class="w-2.5 h-2.5 bg-orange-500 rounded-full flex-shrink-0 animate-pulse"></span>
+                        <span class="w-2.5 h-2.5 bg-orange-500 rounded-full shrink-0 animate-pulse"></span>
                         <span>PROFIL & LEGALITAS RESMI SEJAK 2005</span>
                     </div>
 
@@ -50,7 +50,7 @@
                     <div class="flex flex-wrap gap-2.5 pt-2">
                         <div
                             class="inline-flex items-center space-x-2 bg-emerald-50 border border-emerald-200/80 px-3 py-1.5 rounded-full text-xs font-semibold text-emerald-800">
-                            <svg class="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor"
+                            <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
                                     d="M5 13l4 4L19 7" />
@@ -59,7 +59,7 @@
                         </div>
                         <div
                             class="inline-flex items-center space-x-2 bg-orange-50 border border-orange-200/80 px-3 py-1.5 rounded-full text-xs font-semibold text-orange-800">
-                            <svg class="w-3.5 h-3.5 text-orange-600 flex-shrink-0" fill="none" stroke="currentColor"
+                            <svg class="w-3.5 h-3.5 text-orange-600 shrink-0" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -68,7 +68,7 @@
                         </div>
                         <div
                             class="inline-flex items-center space-x-2 bg-amber-50 border border-amber-200/80 px-3 py-1.5 rounded-full text-xs font-semibold text-amber-800">
-                            <svg class="w-3.5 h-3.5 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor"
+                            <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor"
                                 viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -98,7 +98,7 @@
                         <!-- Address Info Box -->
                         <div class="bg-gray-50/80 rounded-2xl p-4 border border-gray-100 flex items-start space-x-3">
                             <div
-                                class="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                class="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center shrink-0 mt-0.5">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -292,28 +292,28 @@
 
                         <ul class="space-y-4">
                             <li class="flex items-start">
-                                <span class="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                                <span class="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3 shrink-0"></span>
                                 <span class="text-gray-600 text-sm leading-relaxed">
                                     Menyelenggarakan transaksi perdagangan berjangka yang aman, likuid, dan patuh regulasi
                                     BAPPEBTI.
                                 </span>
                             </li>
                             <li class="flex items-start">
-                                <span class="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                                <span class="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3 shrink-0"></span>
                                 <span class="text-gray-600 text-sm leading-relaxed">
                                     Mengembangkan kompetensi talenta finansial melalui riset mendalam, etika profesi, dan
                                     edukasi terstruktur.
                                 </span>
                             </li>
                             <li class="flex items-start">
-                                <span class="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                                <span class="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3 shrink-0"></span>
                                 <span class="text-gray-600 text-sm leading-relaxed">
                                     Menyediakan infrastruktur digital modern untuk mempermudah analisis data pasar secara
                                     <em>real-time</em>.
                                 </span>
                             </li>
                             <li class="flex items-start">
-                                <span class="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                                <span class="w-2 h-2 bg-orange-500 rounded-full mt-2 mr-3 shrink-0"></span>
                                 <span class="text-gray-600 text-sm leading-relaxed">
                                     Mendorong literasi publik mengenai manajemen risiko derivatif di seluruh penjuru
                                     Indonesia.
