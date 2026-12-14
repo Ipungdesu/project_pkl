@@ -10,7 +10,7 @@ class RoleAccessTest extends PostgresFeatureTestCase
     public function test_role_matrix_restricts_operator_and_admin_routes(): void
     {
         $routes = [
-            'operator' => ['operator.dashboard' => true, 'operator.users.index' => true, 'operator.audit.index' => true, 'admin.dashboard' => true],
+            'operator' => ['operator.dashboard' => true, 'operator.users.index' => true, 'operator.audit.index' => true, 'admin.dashboard' => false],
             'admin' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => true],
             'magang' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false],
             'karyawan' => ['operator.dashboard' => false, 'operator.users.index' => false, 'operator.audit.index' => false, 'admin.dashboard' => false],
@@ -79,6 +79,7 @@ class RoleAccessTest extends PostgresFeatureTestCase
             ->assertSee('Logout')
             ->assertSee('Kelola Akun User')
             ->assertSee('Audit Trail')
+            ->assertDontSee('Kelola Lowongan')
             ->assertSee(route('beranda'))
             ->assertSee('action="'.route('logout').'"', false)
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')

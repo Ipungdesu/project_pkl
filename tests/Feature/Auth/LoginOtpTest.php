@@ -78,7 +78,7 @@ class LoginOtpTest extends PostgresFeatureTestCase
         $this->assertNotNull($mail);
 
         $this->post(route('login.otp.verify'), ['code' => $mail->code])
-            ->assertRedirect(route('karir'));
+            ->assertRedirect(route('beranda'));
 
         $this->assertAuthenticatedAs($user);
     }
@@ -179,8 +179,8 @@ class LoginOtpTest extends PostgresFeatureTestCase
         Mail::fake();
 
         foreach ([
-            'magang' => 'karir',
-            'karyawan' => 'karir',
+            'magang' => 'beranda',
+            'karyawan' => 'beranda',
         ] as $index => $route) {
             $user = User::factory()->create([
                 'email' => 'login-no-otp-'.$index.'@example.test',

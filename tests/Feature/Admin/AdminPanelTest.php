@@ -34,7 +34,7 @@ class AdminPanelTest extends PostgresFeatureTestCase
         }
     }
 
-    public function test_admin_routes_are_forbidden_for_magangs_and_karyawans_but_allowed_for_admin_and_operator(): void
+    public function test_admin_and_operator_route_access_respects_dashboard_and_job_permissions(): void
     {
         $admin = $this->userWithRole('admin');
         $admin->forceFill(['status' => 'active'])->save();
@@ -48,15 +48,17 @@ class AdminPanelTest extends PostgresFeatureTestCase
             'status' => 'active',
         ]);
 
-        $protectedGetRoutes = [
+        $operatorAccessibleGetRoutes = [
             route('admin.applications.index'),
             route('admin.applications.show', $application),
-            route('admin.jobs.index'),
-            route('admin.jobs.create'),
-            route('admin.jobs.edit', $jobOpening),
             route('admin.employees.index'),
             route('admin.interns.index'),
             route('admin.interns.placements.edit', $placement),
+        ];
+        $adminOnlyGetRoutes = [
+            route('admin.jobs.index'),
+            route('admin.jobs.create'),
+            route('admin.jobs.edit', $jobOpening),
             route('admin.dashboard'),
         ];
 
@@ -65,7 +67,7 @@ class AdminPanelTest extends PostgresFeatureTestCase
             $user->forceFill(['status' => 'active'])->save();
             $this->actingAs($user);
 
-            foreach ($protectedGetRoutes as $url) {
+            foreach ([...$operatorAccessibleGetRoutes, ...$adminOnlyGetRoutes] as $url) {
                 $this->get($url)->assertForbidden();
             }
         }
@@ -73,9 +75,21 @@ class AdminPanelTest extends PostgresFeatureTestCase
         foreach ([$admin, $operator] as $panelUser) {
             $this->actingAs($panelUser);
 
-            foreach ($protectedGetRoutes as $url) {
+            foreach ($operatorAccessibleGetRoutes as $url) {
                 $this->get($url)->assertOk();
             }
+        }
+
+        $this->actingAs($admin);
+
+        foreach ($adminOnlyGetRoutes as $url) {
+            $this->get($url)->assertOk();
+        }
+
+        $this->actingAs($operator);
+
+        foreach ($adminOnlyGetRoutes as $url) {
+            $this->get($url)->assertForbidden();
         }
     }
 
