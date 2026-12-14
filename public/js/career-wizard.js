@@ -20,6 +20,8 @@
         skill: 'Keahlian & Organisasi',
         work: 'Riwayat Kerja',
         social: 'Media Sosial',
+        docs: 'Dokumen',
+        track: 'Jalur Karir',
         review: 'Tinjau Data'
     };
     var STEP_HEADERS = {
@@ -27,7 +29,9 @@
         edu: ['Riwayat Pendidikan', 'Tambahkan minimal 1 dan maksimal 3 riwayat pendidikan terakhir Anda.'],
         skill: ['Keahlian & Organisasi', 'Masukkan keahlian yang Anda kuasai serta pengalaman organisasi (opsional).'],
         work: ['Pengalaman (Opsional)', 'Tambahkan pengalaman kerja, magang, atau proyek jika ada. Bagian ini dapat dilewati.'],
-        social: ['Media Sosial (Opsional)', 'Tautan profil media sosial profesional atau personal Anda.']
+        social: ['Media Sosial (Opsional)', 'Tautan profil media sosial profesional atau personal Anda.'],
+        docs: ['Dokumen Pendukung', 'Unggah dokumen untuk jalur karir yang Anda pilih. Dokumen akan disertakan otomatis saat melamar.'],
+        track: ['Pilih Jalur Karir', 'Jalur karir dikunci setelah dipilih dan tidak dapat diubah.']
     };
     var YEARS = (function () {
         var list = [];
@@ -423,7 +427,9 @@
         box.parentNode.replaceChild(freshBox, box);
         box = freshBox;
 
-        var allKeys = ['bio', 'edu', 'skill', 'work', 'social'];
+        var allKeys = profile.track
+            ? ['bio', 'edu', 'skill', 'work', 'social', 'docs']
+            : ['track', 'bio', 'edu', 'skill', 'work', 'social', 'docs'];
         var params = new URLSearchParams(global.location.search);
         var editOnly = params.get('edit');
         var profileMenuByStep = {
@@ -437,17 +443,24 @@
             global.location.replace((urls.profil || '/profil') + '?menu=' + profileMenuByStep[editOnly] + '&mode=edit');
             return;
         }
+        if (editOnly === 'docs' && !profile.track) {
+            editOnly = null;
+            ui.toast('Pilih jalur karir terlebih dahulu sebelum mengelola dokumen.');
+        }
         var keys = editOnly && editOnly !== 'review' && allKeys.indexOf(editOnly) > -1 ? [editOnly] : allKeys;
 
         var state = {
-            stepIndex: editOnly ? 0 : Math.min(profile.step || 0, keys.length - 1),
+            stepIndex: editOnly || !profile.track ? 0 : Math.min(profile.step || 0, keys.length - 1),
             itemForm: null
         };
+        var documentsHydrated = false;
+        var documentsHydrationLoading = false;
+        var documentsHydrationError = null;
 
         var VALIDATORS = {
             bio: function (p) {
                 var b = p.bio || {};
-                return !!(b.nama && (NIK_RE.test(String(b.nik || '')) || p.nikPersisted) && b.jenjang && b.jk && b.tempatLahir && b.lahir && (b.hp || p.phonePersisted) && b.alamat && b.kota && b.daruratNama && b.darurat);
+                return !!(b.nama && (NIK_RE.test(String(b.nik || '')) || p.nikPersisted) && b.jk && b.tempatLahir && b.lahir && (b.hp || p.phonePersisted) && b.alamat && b.kota && b.daruratNama && b.darurat);
             },
             edu: function (p) {
                 var education = p.edu || [];
@@ -458,6 +471,8 @@
             skill: function (p) { return (p.skills || []).length > 0; },
             work: function () { return true; },
             social: function () { return true; },
+            docs: function (p) { return p.documentsComplete === true; },
+            track: function (p) { return p.track === 'magang' || p.track === 'kerja'; },
             review: function () { return true; }
         };
 
@@ -508,9 +523,9 @@
         };
 
         function saveDraft(extra) {
-            profile = mock.profile.saveDraft(Object.assign({}, extra || {}, {
+            profile = mock.profile.saveDraft(Object.assign({
                 track: profile.track
-            })) || profile;
+            }, extra || {})) || profile;
         }
 
         function renderListEditor(key) {
@@ -663,6 +678,39 @@
         }
 
         var STEPS = {
+            track: {
+                html: function () {
+                    return '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">' +
+                        [
+                            { value: 'magang', title: 'Magang', description: 'Saya mendaftar untuk program magang mahasiswa.' },
+                            { value: 'kerja', title: 'Karyawan / Full-time', description: 'Saya mendaftar untuk posisi karyawan penuh waktu.' }
+                        ].map(function (option) {
+                            var selected = profile.track === option.value;
+                            return '<label class="flex cursor-pointer items-start gap-3 rounded-2xl border p-5 transition ' +
+                                (selected ? 'border-orange-400 bg-orange-50 ring-2 ring-orange-100' : 'border-gray-200 bg-white hover:border-orange-200') + '">' +
+                                '<input class="mt-1 h-4 w-4 accent-orange-500" type="radio" name="careerTrack" value="' + option.value + '"' +
+                                (selected ? ' checked' : '') + '>' +
+                                '<span><span class="block font-extrabold text-gray-900">' + option.title + '</span>' +
+                                '<span class="mt-1 block text-sm leading-6 text-gray-500">' + option.description + '</span></span></label>';
+                        }).join('') +
+                        '<p class="sm:col-span-2 text-xs font-medium text-amber-700">Jalur ini tidak dapat diubah setelah disimpan.</p></div>';
+                },
+                save: function (body) {
+                    var selectedTrack = body.querySelector('[name="careerTrack"]:checked');
+                    if (!selectedTrack) {
+                        ui.toast('Pilih jalur karir terlebih dahulu.');
+                        return false;
+                    }
+
+                    if (profile.track && profile.track !== selectedTrack.value) {
+                        ui.toast('Jalur karir tidak dapat diubah setelah dipilih.');
+                        return false;
+                    }
+
+                    saveDraft({ track: selectedTrack.value });
+                    return true;
+                }
+            },
             bio: {
                 html: function () {
                     var b = profile.bio || {};
@@ -802,6 +850,54 @@
                     return true;
                 }
             },
+            docs: {
+                html: function () {
+                    var documents = profile.documents || {};
+                    var documentTypes = profile.track === 'magang'
+                        ? [
+                            { type: 'cv', title: 'CV', required: true },
+                            { type: 'proposal_magang', title: 'Proposal Magang', required: true },
+                            { type: 'ktp', title: 'KTP', required: true },
+                            { type: 'surat_pengantar', title: 'Surat Pengantar Kampus', required: false }
+                        ]
+                        : [
+                            { type: 'cv', title: 'CV', required: true },
+                            { type: 'ktp', title: 'KTP', required: true }
+                        ];
+
+                    return '<div class="space-y-4">' + documentTypes.map(function (document) {
+                        var savedDocument = documents[document.type] || {};
+                        return '<section class="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">' +
+                            '<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">' +
+                            '<div class="min-w-0"><div class="flex flex-wrap items-center gap-2">' +
+                            '<h3 class="font-bold text-gray-900">' + document.title + '</h3>' +
+                            '<span class="rounded-full px-2.5 py-1 text-[11px] font-bold ' +
+                            (savedDocument.uploaded ? 'bg-emerald-50 text-emerald-700' : (document.required ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600')) + '">' +
+                            (savedDocument.uploaded ? 'Sudah diunggah' : (document.required ? 'Wajib' : 'Opsional')) + '</span></div>' +
+                            '<p class="mt-1 truncate text-xs text-gray-500" data-career-doc-name="' + document.type + '">' +
+                            esc(savedDocument.original_name || 'PDF, JPG, atau PNG · Maks. 2 MB') + '</p></div>' +
+                            '<label class="' + ui.buttonClass('ghost') + ' shrink-0 cursor-pointer !px-4 !py-2 !text-xs">' +
+                            (savedDocument.uploaded ? 'Ganti Berkas' : 'Pilih Berkas') +
+                            '<input class="sr-only" type="file" accept=".pdf,.jpg,.jpeg,.png" data-career-doc-type="' + document.type + '">' +
+                            '</label></div>' +
+                            '<p class="mt-2 min-h-4 text-xs font-semibold text-emerald-700" role="status" aria-live="polite" data-career-doc-status="' + document.type + '"></p>' +
+                            '</section>';
+                    }).join('') +
+                    '<p class="text-xs leading-5 text-gray-500">Dokumen wajib akan otomatis dilampirkan saat Anda melamar lowongan yang sesuai.</p>' +
+                    '</div>';
+                },
+                save: function () {
+                    if (box.querySelector('[data-career-doc-uploading="true"]')) {
+                        ui.toast('Tunggu hingga unggahan dokumen selesai.');
+                        return false;
+                    }
+                    if (!VALIDATORS.docs(profile)) {
+                        ui.toast('Unggah seluruh dokumen wajib sebelum melanjutkan.');
+                        return false;
+                    }
+                    return true;
+                }
+            },
             review: {
                 html: renderReviewHtml,
                 save: function () { return true; }
@@ -829,8 +925,129 @@
             stepBody.innerHTML = STEPS[key].html();
         }
 
+        function uploadCareerDocument(input) {
+            var file = input.files && input.files[0];
+            var documentType = input.getAttribute('data-career-doc-type');
+            var status = box.querySelector('[data-career-doc-status="' + documentType + '"]');
+            var name = box.querySelector('[data-career-doc-name="' + documentType + '"]');
+            var csrf = doc.querySelector('meta[name="csrf-token"]');
+            var uploadUrl = urls.profileDocumentsSave;
+            if (!file || !status || !uploadUrl || !csrf) {
+                ui.toast('Dokumen belum dapat diunggah. Muat ulang halaman dan coba kembali.');
+                return;
+            }
+
+            var formData = new FormData();
+            formData.append('doc_type', documentType);
+            formData.append('file', file);
+            input.dataset.careerDocUploading = 'true';
+            status.textContent = 'Sedang mengunggah...';
+            if (name) {
+                name.textContent = file.name;
+            }
+
+            global.fetch(uploadUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrf.content
+                },
+                body: formData
+            }).then(function (response) {
+                return response.json().catch(function () {
+                    return {};
+                }).then(function (data) {
+                    if (response.redirected) {
+                        throw new Error('Sesi login berakhir. Masuk kembali, lalu unggah dokumen lagi.');
+                    }
+
+                    if (!response.ok) {
+                        var errors = data.errors || {};
+                        var firstError = Object.keys(errors).length ? errors[Object.keys(errors)[0]][0] : null;
+                        var statusMessage = response.status === 413
+                            ? 'Ukuran berkas melebihi batas server.'
+                            : response.status === 419
+                                ? 'Sesi halaman berakhir. Muat ulang halaman, lalu coba lagi.'
+                                : response.status === 422
+                                    ? 'Berkas ditolak. Pilih jalur karir terlebih dahulu, gunakan PDF/JPG/PNG, dan pastikan ukuran maksimal 2 MB.'
+                                    : response.status >= 500
+                                        ? 'Server gagal menyimpan berkas (HTTP ' + response.status + '). Coba lagi nanti.'
+                                        : 'Unggah berkas ditolak (HTTP ' + response.status + ').';
+                        throw new Error(firstError || data.message || statusMessage);
+                    }
+
+                    return data;
+                });
+            }).then(function (data) {
+                profile.documents = Object.assign({}, profile.documents || {}, data.documents || {});
+                var requiredDocuments = profile.track === 'magang'
+                    ? ['cv', 'proposal_magang', 'ktp']
+                    : ['cv', 'ktp'];
+                profile.documentsComplete = requiredDocuments.every(function (type) {
+                    return !!(profile.documents[type] && profile.documents[type].uploaded === true);
+                });
+                global.EWF_CAREER_PROFILE = profile;
+                ui.toast('Dokumen berhasil disimpan.');
+                renderWizard();
+            }).catch(function (error) {
+                console.error('Career document upload failed.', error);
+                status.textContent = error.message || 'Dokumen gagal diunggah.';
+                status.classList.remove('text-emerald-700');
+                status.classList.add('text-rose-600');
+            }).finally(function () {
+                delete input.dataset.careerDocUploading;
+            });
+        }
+
+        function refreshDocumentsFromServer() {
+            documentsHydrationLoading = true;
+            documentsHydrationError = null;
+
+            loadCareerProfile().then(function (serverProfile) {
+                profile = Object.assign({}, profile, serverProfile);
+                profile.documents = serverProfile.documents || {};
+                profile.documentsComplete = serverProfile.documentsComplete === true;
+                global.EWF_CAREER_PROFILE = profile;
+                documentsHydrated = true;
+            }).catch(function (error) {
+                console.error('Career document status refresh failed.', error);
+                documentsHydrationError = error;
+            }).finally(function () {
+                documentsHydrationLoading = false;
+                renderWizard();
+            });
+        }
+
         function renderWizard() {
             var key = keys[state.stepIndex];
+            if (key === 'docs' && !documentsHydrated) {
+                if (!documentsHydrationLoading && !documentsHydrationError) {
+                    refreshDocumentsFromServer();
+                }
+
+                var statusMessage = documentsHydrationLoading
+                    ? 'Memeriksa status dokumen...'
+                    : 'Status dokumen belum berhasil dimuat. Coba muat ulang statusnya.';
+                var errorMessage = documentsHydrationError && documentsHydrationError.message
+                    ? '<p class="mt-2 text-sm text-rose-700">' + esc(documentsHydrationError.message) + '</p>'
+                    : '';
+
+                box.innerHTML =
+                    '<div class="mx-auto max-w-4xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm" role="' +
+                    (documentsHydrationError ? 'alert' : 'status') + '" aria-live="polite">' +
+                    '<p class="font-semibold text-gray-800">' + esc(statusMessage) + '</p>' +
+                    errorMessage +
+                    (documentsHydrationError
+                        ? '<div class="mt-4 flex gap-3">' +
+                          '<button type="button" id="ewfRetryDocumentStatus" class="' + ui.buttonClass('primary') + '">Coba lagi</button>' +
+                          '<button type="button" id="ewfBtnBack" class="' + ui.buttonClass('ghost') + '">&larr; Kembali</button>' +
+                          '</div>'
+                        : '') +
+                    '</div>';
+                return;
+            }
+
             var isLast = state.stepIndex === keys.length - 1;
             var pct = Math.round(((state.stepIndex + 1) / keys.length) * 100);
             var nextTitle = !isLast ? STEP_TITLES[keys[state.stepIndex + 1]] : '';
@@ -971,6 +1188,11 @@
         box.addEventListener('click', function (e) {
             var target = e.target;
 
+            if (target.closest('#ewfRetryDocumentStatus')) {
+                refreshDocumentsFromServer();
+                return;
+            }
+
             if (target.closest('#ewfBtnNext')) {
                 var key = keys[state.stepIndex];
                 if (key === 'review') {
@@ -979,10 +1201,6 @@
                 }
                 var body = doc.getElementById('ewfWizardStepBody');
                 if (!STEPS[key].save(body)) return;
-                if (state.stepIndex === keys.length - 1) {
-                    handleSubmitProfile();
-                    return;
-                }
                 var nextButton = target.closest('#ewfBtnNext');
                 var previousStep = state.stepIndex;
                 if (nextButton) {
@@ -1003,6 +1221,15 @@
                         ui.toast('Perubahan disimpan.');
                         global.location.href = urls.profil || '/profil';
                     });
+                    return;
+                }
+
+                if (state.stepIndex === keys.length - 1) {
+                    if (nextButton) {
+                        nextButton.disabled = false;
+                        nextButton.textContent = 'Kirim Profil';
+                    }
+                    handleSubmitProfile();
                     return;
                 }
 
@@ -1138,6 +1365,11 @@
 
         box.addEventListener('change', function (e) {
             var t = e.target;
+
+            if (t.matches('[data-career-doc-type]')) {
+                uploadCareerDocument(t);
+                return;
+            }
 
             if (t.name === 'now') {
                 var endField = box.querySelector('[name="lulus"]') || box.querySelector('[name="selesai"]');

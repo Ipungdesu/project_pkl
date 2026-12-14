@@ -13,9 +13,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use RuntimeException;
+use Throwable;
 
 class ProfileController extends Controller
 {
@@ -35,7 +39,10 @@ class ProfileController extends Controller
     public function careerProfile(Request $request): View
     {
         $user = $request->user();
-        abort_unless($user instanceof User, 403);
+        abort_unless(
+            $user instanceof User && in_array($user->role, [null, 'magang', 'karyawan'], true),
+            403,
+        );
 
         return view('karir.profil', [
             'careerProfileData' => $this->careerProfileFor($user),
@@ -66,7 +73,7 @@ class ProfileController extends Controller
     public function updateTrack(): JsonResponse
     {
         return response()->json([
-            'message' => 'Jalur pelamar ditentukan dari lowongan pertama yang dilamar.',
+            'message' => 'Jalur karir dipilih saat pendaftaran dan tidak dapat diubah.',
         ], 410);
     }
 
@@ -80,7 +87,11 @@ class ProfileController extends Controller
 
         $validated = $request->validate([
             'profile' => ['required', 'array:track,selesai,step,started,avatar,bio,edu,skills,org,work,noWork,social'],
-            'profile.track' => ['sometimes', 'nullable', Rule::in([$user->isMagang() ? 'magang' : ($user->isKaryawan() ? 'kerja' : null)])],
+            'profile.track' => [
+                'sometimes',
+                'nullable',
+                Rule::in($user->role === null ? ['magang', 'kerja'] : [$user->isMagang() ? 'magang' : 'kerja']),
+            ],
             'profile.selesai' => ['sometimes', 'boolean'],
             'profile.step' => ['sometimes', 'integer', 'min:0', 'max:10'],
             'profile.started' => ['sometimes', 'boolean'],
@@ -134,12 +145,16 @@ class ProfileController extends Controller
         ]);
 
         $profileData = $validated['profile'];
-        $profile = $user->profile()->firstOrNew();
+        $profile = $user->profile()->firstOrNew([], ['full_name' => $user->name]);
         $bio = $profileData['bio'] ?? [];
         $education = $profileData['edu'] ?? [];
         $isComplete = (bool) ($profileData['selesai'] ?? false);
 
         if ($isComplete) {
+            if (! in_array($user->role, ['magang', 'karyawan'], true) && ! in_array($profileData['track'] ?? null, ['magang', 'kerja'], true)) {
+                throw ValidationException::withMessages(['profile.track' => 'Pilih jalur karir terlebih dahulu.']);
+            }
+
             $requiredBioFields = [
                 'nama' => 'Nama lengkap wajib diisi.',
                 'jk' => 'Jenis kelamin wajib dipilih.',
@@ -167,10 +182,40 @@ class ProfileController extends Controller
             if (! filled($educationLevel['jenjang'] ?? null) && ! filled($profile->last_education)) {
                 throw ValidationException::withMessages(['profile.edu' => 'Jenjang pendidikan wajib dipilih.']);
             }
+
+            $track = $profileData['track'] ?? ($user->isMagang() ? 'magang' : 'kerja');
+            $storedDocuments = $profile->careerProfileData()['docs'] ?? [];
+            $requiredDocuments = $track === 'magang' ? ['cv', 'proposal_magang', 'ktp'] : ['cv', 'ktp'];
+
+            foreach ($requiredDocuments as $documentType) {
+                $path = $storedDocuments[$documentType]['file_path'] ?? null;
+
+                if (! is_string($path) || ! Storage::disk('local')->exists($path)) {
+                    throw ValidationException::withMessages([
+                        'profile.documents' => 'Unggah seluruh dokumen wajib sebelum menyimpan profil.',
+                    ]);
+                }
+            }
         }
 
         try {
             DB::transaction(function () use ($profile, $profileData, $bio, $education, $isComplete, $user): void {
+                $lockedUser = User::query()->lockForUpdate()->findOrFail($user->getKey());
+                $selectedTrack = $profileData['track'] ?? null;
+
+                if ($lockedUser->role === null && in_array($selectedTrack, ['magang', 'kerja'], true)) {
+                    $lockedUser->forceFill([
+                        'role' => $selectedTrack === 'magang' ? 'magang' : 'karyawan',
+                    ])->save();
+                } elseif (
+                    $selectedTrack !== null
+                    && $selectedTrack !== ($lockedUser->isMagang() ? 'magang' : 'kerja')
+                ) {
+                    throw ValidationException::withMessages([
+                        'profile.track' => 'Jalur karir tidak dapat diubah setelah dipilih.',
+                    ]);
+                }
+
                 if (array_key_exists('nama', $bio)) {
                     $profile->full_name = $bio['nama'];
                 }
@@ -231,11 +276,11 @@ class ProfileController extends Controller
                 $profile->save();
                 $profile->storeCareerProfileData($careerData);
 
-                if ($user->isMagang() && $education !== []) {
+                if ($lockedUser->isMagang() && $education !== []) {
                     $currentEducation = collect($education)->first(fn (array $item): bool => (bool) ($item['now'] ?? false));
 
                     if ($currentEducation !== null) {
-                        $user->internDetail()->updateOrCreate([], [
+                        $lockedUser->internDetail()->updateOrCreate([], [
                             'university' => $currentEducation['inst'] ?? '',
                             'major' => $currentEducation['prodi'] ?? '',
                             'student_id_number' => $currentEducation['nim'] ?? null,
@@ -266,6 +311,84 @@ class ProfileController extends Controller
         }
 
         return response()->json(['status' => 'saved']);
+    }
+
+    public function storeCareerDocument(Request $request): JsonResponse|RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        if ($user->role === null) {
+            throw ValidationException::withMessages([
+                'track' => 'Pilih jalur karir terlebih dahulu sebelum mengunggah dokumen.',
+            ]);
+        }
+
+        abort_unless(in_array($user->role, ['magang', 'karyawan'], true), 403);
+
+        $availableDocuments = $user->isMagang()
+            ? ['cv', 'proposal_magang', 'ktp', 'surat_pengantar']
+            : ['cv', 'ktp'];
+        $validated = $request->validate([
+            'doc_type' => ['required', Rule::in($availableDocuments)],
+            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:2048'],
+        ]);
+
+        $profile = $user->profile()->firstOrNew([], ['full_name' => $user->name]);
+        $careerData = $profile->exists ? $profile->careerProfileData() : [];
+        $previousPath = $careerData['docs'][$validated['doc_type']]['file_path'] ?? null;
+        $path = null;
+
+        try {
+            $path = $request->file('file')->storeAs(
+                'candidate-documents/'.$user->getKey(),
+                Str::uuid()->toString().'.'.$request->file('file')->extension(),
+                'local',
+            );
+
+            if (! is_string($path)) {
+                throw new RuntimeException('Berkas tidak dapat disimpan ke penyimpanan privat.');
+            }
+
+            DB::transaction(function () use ($profile, $careerData, $validated, $path, $request, $user): void {
+                $profile->save();
+                $careerData['docs'][$validated['doc_type']] = [
+                    'file_path' => $path,
+                    'original_name' => basename($request->file('file')->getClientOriginalName()),
+                ];
+                $profile->storeCareerProfileData($careerData);
+
+                ActivityLog::create([
+                    'user_id' => $user->getKey(),
+                    'category' => 'document',
+                    'action' => 'candidate_document_uploaded',
+                    'entity_type' => 'profiles',
+                    'entity_id' => $profile->getKey(),
+                    'ip_address' => $request->ip(),
+                    'metadata' => ['doc_type' => $validated['doc_type']],
+                ]);
+            });
+        } catch (Throwable $exception) {
+            if (is_string($path) && ! Storage::disk('local')->delete($path)) {
+                report(new RuntimeException('Berkas gagal dibersihkan setelah penyimpanan dibatalkan.'));
+            }
+
+            throw $exception;
+        }
+
+        if (is_string($previousPath) && $previousPath !== $path && ! Storage::disk('local')->delete($previousPath)) {
+            report(new RuntimeException('Berkas kandidat lama tidak dapat dihapus setelah penggantian.'));
+        }
+
+        $user->unsetRelation('profile');
+        $user->load('profile');
+        $documents = $this->documentsFor($user);
+
+        return response()->json([
+            'status' => 'uploaded',
+            'documents' => $documents,
+            'documentsComplete' => $user->hasRequiredApplicantDocuments(),
+        ]);
     }
 
     public function update(Request $request): RedirectResponse
@@ -388,7 +511,10 @@ class ProfileController extends Controller
         $careerData['maskedNik'] = $profile?->maskedNik();
         $careerData['maskedPhone'] = $profile?->maskedPhone();
         $careerData['selesai'] = (bool) ($careerData['selesai'] ?? false)
-            && $user->hasCompleteApplicantProfile();
+            && $user->hasCompleteApplicantProfile()
+            && $user->hasRequiredApplicantDocuments();
+        $careerData['documents'] = $this->documentsFor($user);
+        $careerData['documentsComplete'] = $user->hasRequiredApplicantDocuments();
         unset($careerData['docs']);
 
         if ($user->isMagang() && $user->internDetail !== null && ! isset($careerData['edu'])) {
@@ -407,5 +533,31 @@ class ProfileController extends Controller
         }
 
         return $careerData;
+    }
+
+    /**
+     * @return array<string, array{uploaded: bool, original_name: string|null}>
+     */
+    private function documentsFor(User $user): array
+    {
+        $user->loadMissing('profile');
+        $careerData = $user->profile?->careerProfileData() ?? [];
+        $storedDocuments = $careerData['docs'] ?? [];
+        $documentTypes = $user->isMagang()
+            ? ['cv', 'proposal_magang', 'ktp', 'surat_pengantar']
+            : ($user->isKaryawan() ? ['cv', 'ktp'] : []);
+        $documents = [];
+
+        foreach ($documentTypes as $documentType) {
+            $document = $storedDocuments[$documentType] ?? [];
+            $path = $document['file_path'] ?? null;
+            $uploaded = is_string($path) && Storage::disk('local')->exists($path);
+            $documents[$documentType] = [
+                'uploaded' => $uploaded,
+                'original_name' => $uploaded ? ($document['original_name'] ?? null) : null,
+            ];
+        }
+
+        return $documents;
     }
 }

@@ -21,13 +21,13 @@ class CareerTrackTest extends PostgresFeatureTestCase
             ->postJson(route('applicant.track.update'), ['track' => 'magang'])
             ->assertStatus(410)
             ->assertJson([
-                'message' => 'Jalur pelamar ditentukan dari lowongan pertama yang dilamar.',
+                'message' => 'Jalur karir dipilih saat pendaftaran dan tidak dapat diubah.',
             ]);
 
         $this->assertNull($user->fresh()->role);
     }
 
-    public function test_applicant_cannot_set_a_track_while_saving_a_profile_draft(): void
+    public function test_applicant_selects_a_track_once_and_cannot_switch_afterward(): void
     {
         $user = $this->applicant();
 
@@ -37,10 +37,25 @@ class CareerTrackTest extends PostgresFeatureTestCase
                     'track' => 'magang',
                 ],
             ])
+            ->assertOk()
+            ->assertExactJson(['status' => 'saved']);
+
+        $this->assertSame('magang', $user->fresh()->role);
+        $this->assertDatabaseHas('profiles', [
+            'user_id' => $user->getKey(),
+            'full_name' => $user->name,
+        ]);
+        $this->get(route('profil'))->assertOk();
+
+        $this->putJson(route('applicant.profile.career-data.update'), [
+            'profile' => [
+                'track' => 'kerja',
+            ],
+        ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('profile.track');
 
-        $this->assertNull($user->fresh()->role);
+        $this->assertSame('magang', $user->fresh()->role);
     }
 
     private function applicant(): User

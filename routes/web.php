@@ -143,6 +143,8 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         ->name('applicant.profile.career-data.read');
     Route::put('/pelamar/profil/career-data', [ProfileController::class, 'saveCareerData'])
         ->name('applicant.profile.career-data.update');
+    Route::post('/pelamar/profil/dokumen', [ProfileController::class, 'storeCareerDocument'])
+        ->name('applicant.profile.documents.store');
     Route::post('/pelamar/lowongan/{jobOpening}/lamar', [JobOpeningController::class, 'apply'])
         ->name('applicant.jobs.apply');
 
@@ -153,8 +155,6 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         Route::get('/lowongan', [JobOpeningController::class, 'index'])->name('jobs.index');
         Route::get('/lamaran', [ApplicationController::class, 'index'])->name('applications.index');
         Route::get('/lamaran/{application}', [ApplicationController::class, 'show'])->name('applications.show');
-        Route::post('/lamaran/{application}/dokumen', [ApplicationController::class, 'storeDocument'])
-            ->name('applications.documents.store');
         Route::post('/lamaran/{application}/kirim', [ApplicationController::class, 'submit'])
             ->name('applications.submit');
     });

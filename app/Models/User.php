@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
@@ -108,7 +109,7 @@ class User extends Authenticatable
 
     public function hasCompleteApplicantProfile(): bool
     {
-        if (! in_array($this->role, [null, 'magang', 'karyawan'], true)) {
+        if (! in_array($this->role, ['magang', 'karyawan'], true)) {
             return false;
         }
 
@@ -128,6 +129,34 @@ class User extends Authenticatable
             $this->profile->last_education,
         ] as $value) {
             if (! filled($value)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function hasRequiredApplicantDocuments(): bool
+    {
+        if (! in_array($this->role, ['magang', 'karyawan'], true)) {
+            return false;
+        }
+
+        $this->loadMissing('profile');
+
+        if ($this->profile === null) {
+            return false;
+        }
+
+        $documents = $this->profile->careerProfileData()['docs'] ?? [];
+        $requiredTypes = $this->isMagang()
+            ? ['cv', 'proposal_magang', 'ktp']
+            : ['cv', 'ktp'];
+
+        foreach ($requiredTypes as $documentType) {
+            $path = $documents[$documentType]['file_path'] ?? null;
+
+            if (! is_string($path) || ! Storage::disk('local')->exists($path)) {
                 return false;
             }
         }

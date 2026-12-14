@@ -7,6 +7,7 @@
         keahlian: { title: 'Keahlian & Organisasi', description: 'Keahlian yang kamu kuasai dan pengalaman organisasi.', icon: 'M12 6v12m6-6H6m15 0a9 9 0 11-18 0 9 9 0 0118 0z' },
         pengalaman: { title: 'Riwayat Kerja', internTitle: 'Pengalaman', description: 'Opsional. Pengalaman kerja, magang, atau proyek.', icon: 'M3 7h18M5 7V5a2 2 0 012-2h10a2 2 0 012 2v2m-14 0v12h14V7' },
         sosial: { title: 'Media Sosial', description: 'Opsional. Tautan profil media sosialmu.', icon: 'M7 8a3 3 0 100-6 3 3 0 000 6zm10 14a3 3 0 100-6 3 3 0 000 6zM5 7l12 10' },
+        dokumen: { title: 'Dokumen', description: 'Berkas yang akan digunakan untuk melamar.', icon: 'M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2zm7 0v6h5' },
     };
 
     var LEGACY_MENU = {
@@ -21,6 +22,8 @@
         'riwayat-kerja': 'pengalaman',
         social: 'sosial',
         sosial: 'sosial',
+        docs: 'dokumen',
+        dokumen: 'dokumen',
         loa: 'biodata',
         sertifikat: 'biodata'
     };
@@ -369,6 +372,41 @@
                 }).join('') + '</div>';
         }
 
+        function renderDocuments() {
+            var profile = currentProfile();
+            if (!profile.track) {
+                return '<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">' +
+                    '<p>Jalur karir belum dipilih. Pilih jalur terlebih dahulu sebelum melengkapi dokumen.</p>' +
+                    '<a href="' + escapeHtml((global.EWF_CAREER_URLS || {}).profilLengkapi || '/profil/lengkapi') + '" class="mt-4 inline-flex rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">Pilih Jalur Karir</a>' +
+                    '</div>';
+            }
+
+            var documents = profile.documents || {};
+            var documentTypes = profile.track === 'magang'
+                ? [
+                    ['cv', 'CV', true],
+                    ['proposal_magang', 'Proposal Magang', true],
+                    ['ktp', 'KTP', true],
+                    ['surat_pengantar', 'Surat Pengantar Kampus', false]
+                ]
+                : [
+                    ['cv', 'CV', true],
+                    ['ktp', 'KTP', true]
+                ];
+            var rowsHtml = documentTypes.map(function (item) {
+                var document = documents[item[0]] || {};
+                return '<div class="flex flex-col gap-1 border-b border-gray-100 py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between">' +
+                    '<span class="font-semibold text-gray-800">' + escapeHtml(item[1]) + (item[2] ? ' <span class="text-rose-500">*</span>' : ' <span class="text-xs font-medium text-gray-500">(Opsional)</span>') + '</span>' +
+                    '<span class="text-sm ' + (document.uploaded ? 'font-semibold text-emerald-700' : 'text-gray-500') + '">' +
+                    escapeHtml(document.uploaded ? (document.original_name || 'Sudah diunggah') : 'Belum diunggah') + '</span></div>';
+            }).join('');
+
+            return '<div>' +
+                '<div class="divide-y divide-gray-100">' + rowsHtml + '</div>' +
+                '<a href="' + escapeHtml((global.EWF_CAREER_URLS || {}).profilLengkapi || '/profil/lengkapi') + '?edit=docs" class="mt-5 inline-flex rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-orange-600">Kelola Dokumen</a>' +
+                '</div>';
+        }
+
         function renderMenuContent() {
             switch (state.menu) {
             case 'biodata':
@@ -381,6 +419,8 @@
                 return renderWork();
             case 'sosial':
                 return renderSocial();
+            case 'dokumen':
+                return renderDocuments();
             default:
                 return '';
             }
@@ -416,7 +456,7 @@
             var avatar = user.foto
                 ? '<img src="' + escapeHtml(user.foto) + '" alt="Foto profil ' + escapeHtml(user.nama) + '" class="h-full w-full object-cover">'
                 : '<span class="text-2xl font-extrabold text-orange-600" aria-hidden="true">' + escapeHtml(user.inisial || 'P') + '</span>';
-            var menus = ['biodata', 'pendidikan', 'keahlian', 'pengalaman', 'sosial'];
+            var menus = ['biodata', 'pendidikan', 'keahlian', 'pengalaman', 'sosial', 'dokumen'];
             var menuLinks = menus.map(function (key) {
                 var config = MENU[key];
                 var title = key === 'pengalaman' && profile.track === 'magang' ? config.internTitle : config.title;

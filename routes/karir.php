@@ -27,7 +27,7 @@ Route::get('/profil/lengkapi', [ProfileController::class, 'careerWizard'])
     ->name('profil.lengkapi');
 
 Route::get('/profil', [ProfileController::class, 'careerProfile'])
-    ->middleware(['auth', 'email.verified', 'role:magang,karyawan'])
+    ->middleware(['auth', 'email.verified'])
     ->name('profil');
 
 Route::get('/riwayat-lamaran', [KarirController::class, 'history'])
