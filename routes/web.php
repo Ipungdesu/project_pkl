@@ -165,7 +165,7 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         Route::post('/dashboard/etl', [DashboardController::class, 'runEtl'])->name('dashboard.etl');
         Route::get('/dashboard/export', [DashboardController::class, 'export'])->name('dashboard.export');
 
-        Route::get('/application', fn () => redirect()->route('admin.applications.index'))
+        Route::get('/application', fn() => redirect()->route('admin.applications.index'))
             ->name('application.index');
         Route::get('/applications', [AdminApplicationController::class, 'index'])->name('applications.index');
         Route::get('/applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
@@ -242,14 +242,20 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
     });
 
     // URL dashboard pelamar lama diarahkan kembali ke halaman karir publik.
-    Route::get('/magang/dashboard', fn () => redirect()->route('karir'))
+    Route::get('/magang/dashboard', fn() => redirect()->route('karir'))
         ->middleware('role:magang')
         ->name('magang.dashboard');
 
-    Route::get('/karyawan/dashboard', fn () => redirect()->route('karir'))
+    Route::get('/karyawan/dashboard', fn() => redirect()->route('karir'))
         ->middleware('role:karyawan')
         ->name('karyawan.dashboard');
+
 });
 
+Route::get('/_error-preview/{status}', function (string $status): void {
+    abort((int) $status);
+})->whereIn('status', ['403', '404', '419', '429', '500', '503'])
+    ->withoutMiddleware('web');
+
 // require __DIR__ . '/auth.php';
-require __DIR__.'/karir.php';
+require __DIR__ . '/karir.php';
