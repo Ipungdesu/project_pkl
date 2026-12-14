@@ -44,6 +44,9 @@ class RoleAccessTest extends PostgresFeatureTestCase
 
         $this->get(route('karyawan.dashboard'))
             ->assertForbidden();
+
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('beranda'));
     }
 
     public function test_applicant_dashboard_urls_return_to_the_public_career_landing(): void

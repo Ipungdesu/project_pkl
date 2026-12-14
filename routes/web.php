@@ -126,8 +126,12 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
             return redirect()->route('admin.dashboard');
         }
 
-        if ($user?->isMagang() || $user?->isKaryawan() || $user?->role === null) {
+        if ($user?->isMagang() || $user?->isKaryawan()) {
             return redirect()->route('karir');
+        }
+
+        if ($user?->role === null) {
+            return redirect()->route('beranda');
         }
 
         abort(403);
