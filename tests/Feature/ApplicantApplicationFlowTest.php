@@ -154,7 +154,11 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
         $applicant->profile()->create(['full_name' => 'Unassigned Applicant']);
 
         $this->actingAs($applicant)
-            ->getJson(route('applicant.profile.career-data.read'))
+            ->get(route('profil'))
+            ->assertOk()
+            ->assertSee('Profil Pelamar');
+
+        $this->getJson(route('applicant.profile.career-data.read'))
             ->assertOk()
             ->assertJson([
                 'profile' => [
@@ -190,63 +194,96 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
 
     public function test_profile_read_returns_complete_state_for_a_saved_applicant_profile(): void
     {
+        Storage::fake('local');
         $applicant = $this->createApplicant('karyawan');
-        $applicant->forceFill(['role' => null])->save();
         $profile = $applicant->profile()->firstOrFail();
-        $profile->storeCareerProfileData(['selesai' => true]);
+        $this->storeCandidateDocuments($applicant, ['cv', 'ktp']);
+        $profile->refresh();
+        $careerData = $profile->careerProfileData();
+        $careerData['selesai'] = true;
+        $profile->storeCareerProfileData($careerData);
 
         $this->actingAs($applicant)
             ->getJson(route('applicant.profile.career-data.read'))
             ->assertOk()
             ->assertJsonPath('profile.selesai', true)
-            ->assertJsonPath('profile.nikPersisted', true);
+            ->assertJsonPath('profile.nikPersisted', true)
+            ->assertJsonPath('profile.documentsComplete', true);
     }
 
-    public function test_unassigned_applicant_can_complete_basic_profile_and_choose_track_by_first_application(): void
+    public function test_applicant_selects_track_uploads_documents_and_completes_profile_before_applying(): void
     {
+        Storage::fake('local');
         $applicant = User::factory()->create();
         $applicant->forceFill(['role' => null, 'status' => 'active'])->save();
         $opening = $this->createOpening('magang', 'First internship opening');
 
         $this->actingAs($applicant)
             ->putJson(route('applicant.profile.career-data.update'), [
-                'profile' => [
-                    'track' => null,
-                    'selesai' => true,
-                    'bio' => [
-                        'nama' => 'New Applicant',
-                        'nik' => '3578001234567890',
-                        'jk' => 'Perempuan',
-                        'tempatLahir' => 'Surabaya',
-                        'lahir' => '2000-01-01',
-                        'hp' => '081234567890',
-                        'alamat' => 'Alamat Pelamar',
-                        'kota' => 'Surabaya',
-                        'daruratNama' => 'Kontak Keluarga',
-                        'darurat' => '081298765432',
-                    ],
-                    'edu' => [[
-                        'jenjang' => 'S1',
-                        'inst' => 'Universitas Contoh',
-                        'prodi' => 'Sistem Informasi',
-                        'kota' => 'Surabaya',
-                        'ipk' => '3.50',
-                        'mulai' => '2018',
-                        'lulus' => '2022',
-                        'now' => false,
-                    ]],
-                ],
+                'profile' => ['track' => 'magang'],
             ])
             ->assertOk()
             ->assertExactJson(['status' => 'saved']);
 
-        $this->assertNull($applicant->fresh()->role);
+        $this->assertSame('magang', $applicant->fresh()->role);
+        $this->actingAs($applicant->fresh());
+
+        foreach (['cv', 'proposal_magang', 'ktp'] as $documentType) {
+            $this->post(route('applicant.profile.documents.store'), [
+                'doc_type' => $documentType,
+                'file' => UploadedFile::fake()->create($documentType.'.pdf', 100, 'application/pdf'),
+            ])->assertOk()->assertJsonPath('documents.'.$documentType.'.uploaded', true);
+        }
+        $this->post(route('applicant.profile.documents.store'), [
+            'doc_type' => 'surat_pengantar',
+            'file' => UploadedFile::fake()->create('surat-pengantar.pdf', 100, 'application/pdf'),
+        ])->assertOk();
+
+        $this->putJson(route('applicant.profile.career-data.update'), [
+            'profile' => [
+                'track' => 'magang',
+                'selesai' => true,
+                'bio' => [
+                    'nama' => 'New Applicant',
+                    'nik' => '3578001234567890',
+                    'jk' => 'Perempuan',
+                    'tempatLahir' => 'Surabaya',
+                    'lahir' => '2000-01-01',
+                    'hp' => '081234567890',
+                    'alamat' => 'Alamat Pelamar',
+                    'kota' => 'Surabaya',
+                    'daruratNama' => 'Kontak Keluarga',
+                    'darurat' => '081298765432',
+                ],
+                'edu' => [[
+                    'jenjang' => 'S1',
+                    'inst' => 'Universitas Contoh',
+                    'prodi' => 'Sistem Informasi',
+                    'kota' => 'Surabaya',
+                    'ipk' => '3.50',
+                    'mulai' => '2018',
+                    'lulus' => '2022',
+                    'now' => false,
+                ]],
+                'skills' => ['Excel'],
+            ],
+        ])
+            ->assertOk()
+            ->assertExactJson(['status' => 'saved']);
+        $this->actingAs($applicant->fresh());
+
         $this->assertDatabaseHas('profiles', [
             'user_id' => $applicant->getKey(),
             'last_education' => 'S1',
         ]);
+        $this->get(route('profil'))
+            ->assertOk()
+            ->assertSee('Profil Pelamar');
+        $this->assertTrue($applicant->fresh()->hasCompleteApplicantProfile());
+        $this->assertTrue($applicant->fresh()->hasRequiredApplicantDocuments());
 
         $response = $this->post(route('applicant.jobs.apply', $opening));
+        $this->assertFalse(session()->has('error'), 'Apply was rejected: '.session('error'));
         $application = Application::query()
             ->where('applicant_id', $applicant->getKey())
             ->where('job_opening_id', $opening->getKey())
@@ -258,16 +295,62 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
             'id' => $application->getKey(),
             'status' => 'draft',
         ]);
+        $this->assertSame(4, $application->documents()->count());
+        $this->assertDatabaseHas('application_documents', [
+            'application_id' => $application->getKey(),
+            'doc_type' => 'cv',
+        ]);
+        $this->assertDatabaseHas('application_documents', [
+            'application_id' => $application->getKey(),
+            'doc_type' => 'surat_pengantar',
+        ]);
     }
 
-    public function test_first_worker_application_assigns_the_worker_role(): void
+    public function test_profile_selection_assigns_worker_role_before_applying(): void
     {
-        $applicant = $this->createApplicant('karyawan');
-        $applicant->forceFill(['role' => null])->save();
+        Storage::fake('local');
+        $applicant = User::factory()->create();
+        $applicant->forceFill(['role' => null, 'status' => 'active'])->save();
         $opening = $this->createOpening('kerja', 'First worker opening');
 
-        $response = $this->actingAs($applicant)
-            ->post(route('applicant.jobs.apply', $opening));
+        $this->actingAs($applicant)
+            ->putJson(route('applicant.profile.career-data.update'), [
+                'profile' => ['track' => 'kerja'],
+            ])
+            ->assertOk()
+            ->assertExactJson(['status' => 'saved']);
+
+        $this->assertSame('karyawan', $applicant->fresh()->role);
+        $this->actingAs($applicant->fresh());
+        foreach (['cv', 'ktp'] as $documentType) {
+            $this->post(route('applicant.profile.documents.store'), [
+                'doc_type' => $documentType,
+                'file' => UploadedFile::fake()->create($documentType.'.pdf', 100, 'application/pdf'),
+            ])->assertOk();
+        }
+
+        $this->putJson(route('applicant.profile.career-data.update'), [
+            'profile' => [
+                'track' => 'kerja',
+                'selesai' => true,
+                'bio' => [
+                    'nama' => 'Worker Applicant',
+                    'nik' => '3578001234567890',
+                    'jk' => 'Perempuan',
+                    'tempatLahir' => 'Surabaya',
+                    'lahir' => '2000-01-01',
+                    'hp' => '081234567890',
+                    'alamat' => 'Alamat Pelamar',
+                    'kota' => 'Surabaya',
+                    'daruratNama' => 'Kontak Keluarga',
+                    'darurat' => '081298765432',
+                ],
+                'edu' => [['jenjang' => 'S1']],
+            ],
+        ])->assertOk();
+        $this->actingAs($applicant->fresh());
+
+        $response = $this->post(route('applicant.jobs.apply', $opening));
         $application = Application::query()
             ->where('applicant_id', $applicant->getKey())
             ->where('job_opening_id', $opening->getKey())
@@ -275,6 +358,11 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
 
         $response->assertRedirect(route('applicant.applications.show', $application));
         $this->assertSame('karyawan', $applicant->fresh()->role);
+        $this->assertSame(2, $application->documents()->count());
+        $this->assertDatabaseHas('applications', [
+            'id' => $application->getKey(),
+            'status' => 'draft',
+        ]);
     }
 
     public function test_non_applicant_cannot_load_applicant_career_profile_data(): void
@@ -329,6 +417,45 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('profile.edu');
+
+        $this->assertNull($applicant->fresh()->profile);
+    }
+
+    public function test_career_profile_requires_uploaded_documents_before_marking_it_complete(): void
+    {
+        $applicant = $this->createApplicant('karyawan', false);
+
+        $this->actingAs($applicant)
+            ->putJson(route('applicant.profile.career-data.update'), [
+                'profile' => [
+                    'track' => 'kerja',
+                    'selesai' => true,
+                    'bio' => [
+                        'nama' => 'Career Applicant',
+                        'nik' => '3578001234567890',
+                        'jk' => 'Perempuan',
+                        'tempatLahir' => 'Surabaya',
+                        'lahir' => '2000-01-01',
+                        'hp' => '081234567890',
+                        'alamat' => 'Alamat Pelamar',
+                        'kota' => 'Surabaya',
+                        'daruratNama' => 'Kontak Keluarga',
+                        'darurat' => '081298765432',
+                    ],
+                    'edu' => [[
+                        'jenjang' => 'S1',
+                        'inst' => 'Universitas Contoh',
+                        'prodi' => 'Sistem Informasi',
+                        'kota' => 'Surabaya',
+                        'ipk' => 3.5,
+                        'mulai' => 2018,
+                        'lulus' => 2022,
+                        'now' => false,
+                    ]],
+                ],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('profile.documents');
 
         $this->assertNull($applicant->fresh()->profile);
     }
@@ -402,14 +529,10 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
             ->assertSee('Surat Pengantar Kampus')
             ->assertSee('Opsional')
             ->assertSee('Riwayat Lamaran')
-            ->assertSee('data-auto-upload-input')
-            ->assertSee('application-upload.js')
-            ->assertSee('data-upload-progress')
-            ->assertSee('ewf-upload-progress-indicator')
-            ->assertDontSee('data-upload-spinner')
-            ->assertSee('Berkas ini wajib. File langsung diunggah setelah dipilih.')
-            ->assertSee('Tidak wajib. File langsung diunggah jika dipilih.')
-            ->assertDontSee('Unggah Berkas')
+            ->assertSee('Dokumen diambil dari profil dan dilampirkan otomatis saat melamar.')
+            ->assertDontSee('data-auto-upload-input')
+            ->assertDontSee('Pilih berkas')
+            ->assertDontSee('application-upload.js')
             ->assertDontSee('Portal Kandidat');
 
         $this->actingAs($employee)
@@ -480,7 +603,9 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
 
     public function test_applicant_can_create_only_one_application_for_an_opening(): void
     {
+        Storage::fake('local');
         $applicant = $this->createApplicant('magang');
+        $this->storeCandidateDocuments($applicant);
         $opening = $this->createOpening('magang', 'Open internship');
 
         $this->actingAs($applicant)
@@ -502,7 +627,9 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
 
     public function test_applicant_with_a_different_track_returns_to_the_career_landing(): void
     {
+        Storage::fake('local');
         $applicant = $this->createApplicant('magang');
+        $this->storeCandidateDocuments($applicant);
         $opening = $this->createOpening('kerja', 'Employee role opening');
 
         $this->actingAs($applicant)
@@ -521,8 +648,8 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
 
         $this->actingAs($applicant)
             ->post(route('applicant.jobs.apply', $opening))
-            ->assertRedirect(route('karir'))
-            ->assertSessionHas('error', 'Lengkapi profil sebelum melamar lowongan.');
+            ->assertRedirect(route('profil.lengkapi'))
+            ->assertSessionHas('error', 'Pilih jalur karir dan lengkapi profil sebelum melamar lowongan.');
 
         $this->assertSame(0, $applicant->applications()->count());
         $this->assertNull($applicant->fresh()->role);
@@ -530,7 +657,9 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
 
     public function test_expired_and_inactive_openings_cannot_be_applied_to(): void
     {
+        Storage::fake('local');
         $applicant = $this->createApplicant('magang');
+        $this->storeCandidateDocuments($applicant);
         $expiredOpening = $this->createOpening('magang', 'Expired internship', [
             'deadline' => today()->subDay(),
         ]);
@@ -554,18 +683,50 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
     {
         Storage::fake('local');
         $applicant = $this->createApplicant('magang');
-        $application = $this->makeApplicationForApplicant($applicant, $this->createOpening('magang'));
 
         $this->actingAs($applicant)
-            ->post(route('applicant.applications.documents.store', $application), [
+            ->post(route('applicant.profile.documents.store'), [
                 'doc_type' => 'cv',
                 'file' => UploadedFile::fake()->create('payload.txt', 10, 'text/plain'),
             ])
             ->assertSessionHasErrors('file');
 
-        $this->assertDatabaseMissing('application_documents', [
-            'application_id' => $application->getKey(),
-            'doc_type' => 'cv',
+        $this->assertArrayNotHasKey('cv', $applicant->profile->careerProfileData()['docs'] ?? []);
+    }
+
+    public function test_upload_requires_a_track_for_an_unassigned_applicant(): void
+    {
+        Storage::fake('local');
+        $applicant = User::factory()->create();
+        $applicant->forceFill(['role' => null, 'status' => 'active'])->save();
+
+        $this->actingAs($applicant)
+            ->postJson(route('applicant.profile.documents.store'), [
+                'doc_type' => 'cv',
+                'file' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('track');
+
+        $this->assertDatabaseMissing('profiles', ['user_id' => $applicant->getKey()]);
+    }
+
+    public function test_upload_creates_a_profile_for_an_applicant_who_does_not_have_one_yet(): void
+    {
+        Storage::fake('local');
+        $applicant = $this->createApplicant('magang', false);
+
+        $this->actingAs($applicant)
+            ->post(route('applicant.profile.documents.store'), [
+                'doc_type' => 'cv',
+                'file' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
+            ])
+            ->assertOk()
+            ->assertJsonPath('documents.cv.uploaded', true);
+
+        $this->assertDatabaseHas('profiles', [
+            'user_id' => $applicant->getKey(),
+            'full_name' => $applicant->name,
         ]);
     }
 
@@ -573,19 +734,15 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
     {
         Storage::fake('local');
         $applicant = $this->createApplicant('magang');
-        $application = $this->makeApplicationForApplicant($applicant, $this->createOpening('magang'));
 
         $this->actingAs($applicant)
-            ->post(route('applicant.applications.documents.store', $application), [
+            ->post(route('applicant.profile.documents.store'), [
                 'doc_type' => 'cv',
                 'file' => UploadedFile::fake()->create('cv.pdf', 2049, 'application/pdf'),
             ])
             ->assertSessionHasErrors('file');
 
-        $this->assertDatabaseMissing('application_documents', [
-            'application_id' => $application->getKey(),
-            'doc_type' => 'cv',
-        ]);
+        $this->assertArrayNotHasKey('cv', $applicant->profile->careerProfileData()['docs'] ?? []);
     }
 
     public function test_upload_uses_a_private_uuid_filename_and_records_activity(): void
@@ -593,30 +750,31 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
         Storage::fake('local');
         Storage::fake('public');
         $applicant = $this->createApplicant('magang');
-        $application = $this->makeApplicationForApplicant($applicant, $this->createOpening('magang'));
 
         $this->actingAs($applicant)
-            ->post(route('applicant.applications.documents.store', $application), [
+            ->post(route('applicant.profile.documents.store'), [
                 'doc_type' => 'cv',
                 'file' => UploadedFile::fake()->create('curriculum-vitae.pdf', 100, 'application/pdf'),
             ])
-            ->assertRedirect(route('applicant.applications.show', $application))
-            ->assertSessionHas('status', 'Berkas berhasil diunggah.');
+            ->assertOk()
+            ->assertJsonPath('documents.cv.uploaded', true)
+            ->assertJsonPath('documents.cv.original_name', 'curriculum-vitae.pdf')
+            ->assertJsonPath('documentsComplete', false);
 
-        $document = $application->documents()->where('doc_type', 'cv')->firstOrFail();
-        $fileName = basename($document->file_path);
+        $documentPath = $applicant->fresh()->profile->careerProfileData()['docs']['cv']['file_path'];
+        $fileName = basename($documentPath);
 
         $this->assertSame(1, preg_match(
             '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.pdf$/i',
             $fileName,
         ));
-        $this->assertTrue(Storage::disk('local')->exists($document->file_path));
-        $this->assertFalse(Storage::disk('public')->exists($document->file_path));
+        $this->assertTrue(Storage::disk('local')->exists($documentPath));
+        $this->assertFalse(Storage::disk('public')->exists($documentPath));
         $this->assertDatabaseHas('activity_logs', [
             'category' => 'document',
-            'action' => 'document_uploaded',
-            'entity_type' => 'application_documents',
-            'entity_id' => $document->getKey(),
+            'action' => 'candidate_document_uploaded',
+            'entity_type' => 'profiles',
+            'entity_id' => $applicant->fresh()->profile->getKey(),
         ]);
     }
 
@@ -624,35 +782,28 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
     {
         Storage::fake('local');
         $intern = $this->createApplicant('magang');
-        $internApplication = $this->makeApplicationForApplicant($intern, $this->createOpening('magang'));
 
         $this->actingAs($intern)
-            ->post(route('applicant.applications.documents.store', $internApplication), [
+            ->post(route('applicant.profile.documents.store'), [
                 'doc_type' => 'surat_pengantar',
                 'file' => UploadedFile::fake()->create('surat-pengantar.pdf', 100, 'application/pdf'),
-            ])
-            ->assertRedirect(route('applicant.applications.show', $internApplication));
+            ])->assertOk();
 
-        $this->assertDatabaseHas('application_documents', [
-            'application_id' => $internApplication->getKey(),
-            'doc_type' => 'surat_pengantar',
-            'original_name' => 'surat-pengantar.pdf',
-        ]);
+        $this->assertSame(
+            'surat-pengantar.pdf',
+            $intern->fresh()->profile->careerProfileData()['docs']['surat_pengantar']['original_name'],
+        );
 
         $employee = $this->createApplicant('karyawan');
-        $employeeApplication = $this->makeApplicationForApplicant($employee, $this->createOpening('kerja'));
 
         $this->actingAs($employee)
-            ->post(route('applicant.applications.documents.store', $employeeApplication), [
+            ->post(route('applicant.profile.documents.store'), [
                 'doc_type' => 'surat_pengantar',
                 'file' => UploadedFile::fake()->create('surat-pengantar.pdf', 100, 'application/pdf'),
             ])
             ->assertSessionHasErrors('doc_type');
 
-        $this->assertDatabaseMissing('application_documents', [
-            'application_id' => $employeeApplication->getKey(),
-            'doc_type' => 'surat_pengantar',
-        ]);
+        $this->assertArrayNotHasKey('surat_pengantar', $employee->profile->careerProfileData()['docs'] ?? []);
     }
 
     public function test_submission_requires_every_document_and_leaves_the_draft_unchanged(): void
@@ -674,6 +825,21 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
             0,
             $application->statusHistory()->where('to_status', 'submitted')->count(),
         );
+    }
+
+    public function test_legacy_draft_attaches_profile_documents_before_submission(): void
+    {
+        Storage::fake('local');
+        $applicant = $this->createApplicant('magang');
+        $this->storeCandidateDocuments($applicant);
+        $application = $this->makeApplicationForApplicant($applicant, $this->createOpening('magang'));
+
+        $this->actingAs($applicant)
+            ->post(route('applicant.applications.submit', $application))
+            ->assertRedirect(route('applicant.applications.show', $application));
+
+        $this->assertSame('submitted', $application->fresh()->status);
+        $this->assertSame(3, $application->documents()->count());
     }
 
     public function test_submitting_a_complete_application_updates_status_history_and_activity_log(): void
@@ -754,11 +920,10 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
         );
 
         $this->actingAs($applicant)
-            ->post(route('applicant.applications.documents.store', $application), [
-                'doc_type' => 'cv',
-                'file' => UploadedFile::fake()->create('cv.pdf', 100, 'application/pdf'),
-            ])
-            ->assertForbidden();
+            ->get(route('applicant.applications.show', $application))
+            ->assertOk()
+            ->assertDontSee('data-auto-upload-input')
+            ->assertDontSee('type="file"', false);
     }
 
     /**
@@ -832,5 +997,28 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
             'status' => $status,
             'submitted_at' => $status === 'submitted' ? now() : null,
         ]);
+    }
+
+    /**
+     * @param  array<int, string>|null  $documentTypes
+     */
+    private function storeCandidateDocuments(User $applicant, ?array $documentTypes = null): void
+    {
+        $documentTypes ??= $applicant->isMagang()
+            ? ['cv', 'proposal_magang', 'ktp']
+            : ['cv', 'ktp'];
+        $profile = $applicant->profile()->firstOrFail();
+        $careerData = $profile->careerProfileData();
+
+        foreach ($documentTypes as $documentType) {
+            $path = 'candidate-documents/'.$applicant->getKey().'/'.$documentType.'.pdf';
+            Storage::disk('local')->put($path, '%PDF test candidate document');
+            $careerData['docs'][$documentType] = [
+                'file_path' => $path,
+                'original_name' => $documentType.'.pdf',
+            ];
+        }
+
+        $profile->storeCareerProfileData($careerData);
     }
 }

@@ -13,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -39,59 +38,47 @@ class ApplicationController extends Controller
         ]);
     }
 
-    public function storeDocument(Request $request, Application $application): RedirectResponse
+    public function submit(Request $request, Application $application): RedirectResponse
     {
         Gate::authorize('update', $application);
 
-        $availableDocuments = $this->availableDocuments($application->applicant);
-        $validated = $request->validate([
-            'doc_type' => ['required', Rule::in($availableDocuments)],
-            'file' => [
-                'required',
-                'file',
-                'mimes:pdf,jpg,jpeg,png',
-                'extensions:pdf,jpg,jpeg,png',
-                'max:2048',
-            ],
-        ]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $requiredDocuments = $this->requiredDocuments($user);
+        $copiedPaths = [];
 
-        $path = null;
-        $previousPath = null;
         try {
-            DB::transaction(function () use ($request, $application, $validated, &$path, &$previousPath): void {
+            $submitted = DB::transaction(function () use ($request, $user, $application, $requiredDocuments, &$copiedPaths): bool {
                 $lockedApplication = Application::query()->lockForUpdate()->findOrFail($application->getKey());
                 Gate::authorize('update', $lockedApplication);
+                $applicant = User::query()->lockForUpdate()->findOrFail($user->getKey());
 
-                $file = $request->file('file');
-                $fileName = Str::uuid()->toString().'.'.$file->extension();
-                $path = $file->storeAs('applications/'.$application->getKey(), $fileName, FileStorage::privateDiskName());
+                $this->attachMissingProfileDocuments($lockedApplication, $applicant, $copiedPaths);
+                $uploadedDocuments = $lockedApplication->documents()->get(['doc_type', 'file_path']);
 
-                if (! is_string($path)) {
-                    throw new RuntimeException('Berkas tidak dapat disimpan ke penyimpanan privat.');
+                foreach ($requiredDocuments as $requiredDocument) {
+                    $document = $uploadedDocuments->firstWhere('doc_type', $requiredDocument);
+
+                    if ($document === null || ! Storage::disk('local')->exists($document->file_path)) {
+                        return false;
+                    }
                 }
 
-                $document = $lockedApplication->documents()
-                    ->where('doc_type', $validated['doc_type'])
-                    ->first();
-                $previousPath = $document?->file_path;
-
-                $document = $lockedApplication->documents()->updateOrCreate(
-                    ['doc_type' => $validated['doc_type']],
-                    [
-                        'file_path' => $path,
-                        'original_name' => basename($file->getClientOriginalName()),
-                    ],
-                );
+                $lockedApplication->update([
+                    'status' => 'submitted',
+                    'submitted_at' => now(),
+                ]);
 
                 ActivityLog::create([
-                    'user_id' => $request->user()->getKey(),
-                    'category' => 'document',
-                    'action' => 'document_uploaded',
-                    'entity_type' => 'application_documents',
-                    'entity_id' => $document->getKey(),
+                    'user_id' => $user->getKey(),
+                    'category' => 'application',
+                    'action' => 'application_submitted',
+                    'entity_type' => 'applications',
+                    'entity_id' => $lockedApplication->getKey(),
                     'ip_address' => $request->ip(),
-                    'metadata' => ['application_id' => $application->getKey(), 'doc_type' => $validated['doc_type']],
                 ]);
+
+                return true;
             });
         } catch (Throwable $exception) {
             if (is_string($path) && ! FileStorage::privateDisk()->delete($path)) {
@@ -192,5 +179,53 @@ class ApplicationController extends Controller
         return $user->isMagang()
             ? [...$this->requiredDocuments($user), 'surat_pengantar']
             : $this->requiredDocuments($user);
+    }
+
+    /**
+     * @param  array<int, string>  $copiedPaths
+     */
+    private function attachMissingProfileDocuments(Application $application, User $applicant, array &$copiedPaths): void
+    {
+        $profileDocuments = $applicant->profile?->careerProfileData()['docs'] ?? [];
+        $documentTypes = $this->availableDocuments($applicant);
+
+        foreach ($documentTypes as $documentType) {
+            if ($application->documents()->where('doc_type', $documentType)->exists()) {
+                continue;
+            }
+
+            $candidateDocument = $profileDocuments[$documentType] ?? null;
+            $sourcePath = $candidateDocument['file_path'] ?? null;
+
+            if (! is_string($sourcePath) || ! Storage::disk('local')->exists($sourcePath)) {
+                continue;
+            }
+
+            $extension = pathinfo($sourcePath, PATHINFO_EXTENSION);
+            $destinationPath = 'applications/'.$application->getKey().'/'.Str::uuid()->toString().'.'.$extension;
+
+            if (! Storage::disk('local')->copy($sourcePath, $destinationPath)) {
+                throw new RuntimeException('Dokumen profil tidak dapat dilampirkan ke lamaran.');
+            }
+
+            $copiedPaths[] = $destinationPath;
+            $application->documents()->create([
+                'doc_type' => $documentType,
+                'file_path' => $destinationPath,
+                'original_name' => $candidateDocument['original_name'] ?? null,
+            ]);
+        }
+    }
+
+    /**
+     * @param  array<int, string>  $paths
+     */
+    private function deleteCopiedDocuments(array $paths): void
+    {
+        foreach ($paths as $path) {
+            if (! Storage::disk('local')->delete($path)) {
+                report(new RuntimeException('Dokumen lamaran sementara tidak dapat dibersihkan.'));
+            }
+        }
     }
 }

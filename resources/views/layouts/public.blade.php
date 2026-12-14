@@ -424,6 +424,7 @@
             riwayat: "{{ route('lamaran.riwayat') }}",
             profileRead: "{{ route('applicant.profile.career-data.read') }}",
             profileSave: "{{ route('applicant.profile.career-data.update') }}",
+            profileDocumentsSave: "{{ route('applicant.profile.documents.store') }}",
             login: "{{ route('login') }}",
             register: "{{ route('register') }}"
         };

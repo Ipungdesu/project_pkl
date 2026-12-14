@@ -10,6 +10,10 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
 
 class JobOpeningController extends Controller
 {
@@ -17,6 +21,10 @@ class JobOpeningController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User, 403);
+
+        if ($user->role === null) {
+            return redirect()->route('profil.lengkapi');
+        }
 
         $type = $user->isMagang() ? 'magang' : 'kerja';
 
@@ -26,15 +34,20 @@ class JobOpeningController extends Controller
     public function apply(Request $request, JobOpening $jobOpening): RedirectResponse
     {
         $user = $request->user();
-        abort_unless(
-            $user instanceof User && in_array($user->role, [null, 'magang', 'karyawan'], true),
-            403,
-        );
+        abort_unless($user instanceof User, 403);
 
-        if (! $user->hasCompleteApplicantProfile()) {
+        if ($user->role === null) {
             return redirect()
-                ->route('karir')
-                ->with('error', 'Lengkapi profil sebelum melamar lowongan.');
+                ->route('profil.lengkapi')
+                ->with('error', 'Pilih jalur karir dan lengkapi profil sebelum melamar lowongan.');
+        }
+
+        abort_unless(in_array($user->role, ['magang', 'karyawan'], true), 403);
+
+        if (! $user->hasCompleteApplicantProfile() || ! $user->hasRequiredApplicantDocuments()) {
+            return redirect()
+                ->route('profil.lengkapi')
+                ->with('error', 'Lengkapi profil dan seluruh dokumen wajib sebelum melamar lowongan.');
         }
 
         if (! JobOpening::open()->whereKey($jobOpening->getKey())->exists()) {
@@ -43,15 +56,23 @@ class JobOpeningController extends Controller
                 ->with('error', 'Lowongan ini sudah tidak aktif atau melewati batas waktu.');
         }
 
+        $copiedPaths = [];
+
         try {
-            $result = DB::transaction(function () use ($user, $jobOpening): array {
+            $result = DB::transaction(function () use ($user, $jobOpening, &$copiedPaths): array {
                 $applicant = User::query()->lockForUpdate()->findOrFail($user->getKey());
-                $expectedType = $applicant->isMagang()
-                    ? 'magang'
-                    : ($applicant->isKaryawan() ? 'kerja' : $jobOpening->type);
+                $expectedType = $applicant->isMagang() ? 'magang' : 'kerja';
 
                 if (! JobOpening::open()->whereKey($jobOpening->getKey())->exists()) {
                     return ['status' => 'closed', 'type' => $expectedType];
+                }
+
+                if (! $applicant->hasCompleteApplicantProfile()) {
+                    return ['status' => 'profile_missing', 'type' => $expectedType];
+                }
+
+                if (! $applicant->hasRequiredApplicantDocuments()) {
+                    return ['status' => 'documents_missing', 'type' => $expectedType];
                 }
 
                 if (Application::query()
@@ -61,12 +82,7 @@ class JobOpeningController extends Controller
                     return ['status' => 'duplicate', 'type' => $expectedType];
                 }
 
-                if ($applicant->role === null) {
-                    $applicant->forceFill([
-                        'role' => $jobOpening->type === 'magang' ? 'magang' : 'karyawan',
-                    ])->save();
-                    $expectedType = $jobOpening->type;
-                } elseif ($jobOpening->type !== $expectedType) {
+                if ($jobOpening->type !== $expectedType) {
                     return ['status' => 'mismatched', 'type' => $expectedType];
                 }
 
@@ -76,9 +92,38 @@ class JobOpeningController extends Controller
                     'status' => 'draft',
                 ]);
 
+                $profileDocuments = $applicant->profile->careerProfileData()['docs'] ?? [];
+                $documentTypes = $applicant->isMagang()
+                    ? ['cv', 'proposal_magang', 'ktp', 'surat_pengantar']
+                    : ['cv', 'ktp'];
+
+                foreach ($documentTypes as $documentType) {
+                    $candidateDocument = $profileDocuments[$documentType] ?? null;
+                    $sourcePath = $candidateDocument['file_path'] ?? null;
+
+                    if (! is_string($sourcePath) || ! Storage::disk('local')->exists($sourcePath)) {
+                        continue;
+                    }
+
+                    $extension = pathinfo($sourcePath, PATHINFO_EXTENSION);
+                    $destinationPath = 'applications/'.$application->getKey().'/'.Str::uuid()->toString().'.'.$extension;
+
+                    if (! Storage::disk('local')->copy($sourcePath, $destinationPath)) {
+                        throw new RuntimeException('Dokumen profil tidak dapat dilampirkan ke lamaran.');
+                    }
+
+                    $copiedPaths[] = $destinationPath;
+                    $application->documents()->create([
+                        'doc_type' => $documentType,
+                        'file_path' => $destinationPath,
+                        'original_name' => $candidateDocument['original_name'] ?? null,
+                    ]);
+                }
+
                 return ['status' => 'created', 'type' => $expectedType, 'application' => $application];
             });
         } catch (QueryException $exception) {
+            $this->deleteCopiedDocuments($copiedPaths);
             $duplicateExists = Application::query()
                 ->where('applicant_id', $user->getKey())
                 ->where('job_opening_id', $jobOpening->getKey())
@@ -91,6 +136,22 @@ class JobOpeningController extends Controller
             return redirect()
                 ->to(route('karir', ['tipe' => $jobOpening->type]).'#daftar-lowongan')
                 ->with('error', 'Anda sudah pernah melamar lowongan ini.');
+        } catch (Throwable $exception) {
+            $this->deleteCopiedDocuments($copiedPaths);
+
+            throw $exception;
+        }
+
+        if ($result['status'] === 'profile_missing') {
+            return redirect()
+                ->route('profil.lengkapi')
+                ->with('error', 'Lengkapi profil sebelum melamar lowongan.');
+        }
+
+        if ($result['status'] === 'documents_missing') {
+            return redirect()
+                ->route('profil.lengkapi')
+                ->with('error', 'Unggah seluruh dokumen wajib pada profil sebelum melamar lowongan.');
         }
 
         if ($result['status'] === 'closed') {
@@ -115,6 +176,18 @@ class JobOpeningController extends Controller
 
         return redirect()
             ->route('applicant.applications.show', $application)
-            ->with('status', 'Draft lamaran berhasil dibuat. Lengkapi berkas untuk mengirim lamaran.');
+            ->with('status', 'Draft lamaran berhasil dibuat. Dokumen dari profil telah dilampirkan otomatis.');
+    }
+
+    /**
+     * @param  array<int, string>  $paths
+     */
+    private function deleteCopiedDocuments(array $paths): void
+    {
+        foreach ($paths as $path) {
+            if (! Storage::disk('local')->delete($path)) {
+                report(new RuntimeException('Dokumen lamaran sementara tidak dapat dibersihkan.'));
+            }
+        }
     }
 }

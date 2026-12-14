@@ -383,6 +383,6 @@
                 </div>
             </div>
         </div>
-        <script defer src="{{ asset('js/career-wizard.js') }}"></script>
+        <script defer src="{{ asset('js/career-wizard.js') }}?v={{ filemtime(public_path('js/career-wizard.js')) }}"></script>
     @endif
 @endsection

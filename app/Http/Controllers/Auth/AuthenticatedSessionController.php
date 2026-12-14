@@ -187,8 +187,7 @@ class AuthenticatedSessionController extends Controller
         return match ($user->role) {
             'operator' => 'operator.dashboard',
             'admin' => 'admin.dashboard',
-            null => 'beranda',
-            'magang', 'karyawan' => 'karir',
+            null, 'magang', 'karyawan' => 'beranda',
             default => 'karyawan.dashboard',
         };
     }

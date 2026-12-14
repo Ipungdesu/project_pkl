@@ -248,7 +248,7 @@
                 closable: !required,
                 icon: docIcon,
                 title: 'Mohon lengkapi profil Anda',
-                body: '<p class="text-center">Lengkapi biodata dan jenjang pendidikan terlebih dahulu. Dokumen pendukung diunggah setelah Anda memilih lowongan.</p>',
+                body: '<p class="text-center">Lengkapi biodata, pendidikan, dan dokumen wajib untuk jalur karir Anda sebelum melamar lowongan.</p>',
                 actions: actions
             });
         },

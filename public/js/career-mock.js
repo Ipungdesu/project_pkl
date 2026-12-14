@@ -19,6 +19,8 @@
         var urls = global.EWF_CAREER_URLS || {};
         var token = global.document.querySelector('meta[name="csrf-token"]');
         var payload = Object.assign({}, profile);
+        delete payload.documents;
+        delete payload.documentsComplete;
         delete payload.nikPersisted;
         delete payload.phonePersisted;
         delete payload.maskedNik;
@@ -111,7 +113,9 @@
             isComplete: function (email) {
                 var profile = EwfCareerMock.profile.get(email);
 
-                return profile.selesai === true && profile.nikPersisted === true;
+                return profile.selesai === true
+                    && profile.nikPersisted === true
+                    && profile.documentsComplete === true;
             }
         }
     };

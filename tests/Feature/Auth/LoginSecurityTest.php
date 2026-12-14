@@ -67,7 +67,7 @@ class LoginSecurityTest extends PostgresFeatureTestCase
         $this->post(route('login'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('karir'));
+        ])->assertRedirect(route('beranda'));
 
         $user->refresh();
         $this->assertSame(0, (int) $user->failed_login_count);
@@ -90,8 +90,8 @@ class LoginSecurityTest extends PostgresFeatureTestCase
         foreach ([
             'operator' => 'operator.dashboard',
             'admin' => 'admin.dashboard',
-            'magang' => 'karir',
-            'karyawan' => 'karir',
+            'magang' => 'beranda',
+            'karyawan' => 'beranda',
         ] as $index => $route) {
             $user = User::factory()->create(['email' => 'redirect-'.$index.'@example.test']);
             $user->forceFill(['role' => $index, 'status' => 'active'])->save();

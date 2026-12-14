@@ -39,7 +39,7 @@
 
             <div class="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
                 <h2 class="text-xl font-extrabold text-gray-900">Berkas Lamaran</h2>
-                <p class="mt-1 text-sm text-gray-500">Unggah dokumen yang diminta untuk posisi ini, lalu kirim lamaran.</p>
+                <p class="mt-1 text-sm text-gray-500">Dokumen diambil dari profil dan dilampirkan otomatis saat melamar.</p>
 
                 <div class="mt-5 space-y-4">
                     @foreach ($availableDocuments as $docType)
@@ -86,57 +86,8 @@
                                     </div>
                                 </div>
 
-                                @if ($application->status === 'draft')
-                                    <form class="w-full sm:max-w-sm"
-                                        data-auto-upload-form
-                                        method="POST"
-                                        action="{{ route('applicant.applications.documents.store', $application) }}"
-                                        enctype="multipart/form-data">
-                                        @csrf
-                                        <input type="hidden" name="doc_type" value="{{ $docType }}">
-                                        <input class="peer sr-only"
-                                            id="file-{{ $docType }}"
-                                            name="file"
-                                            type="file"
-                                            accept=".pdf,.jpg,.jpeg,.png"
-                                            aria-describedby="file-guidance-{{ $docType }}"
-                                            data-auto-upload-input
-                                            required>
-                                        <label class="relative flex cursor-pointer items-center gap-3 overflow-hidden rounded-xl border border-dashed border-gray-300 bg-white px-4 py-3 transition hover:border-orange-300 hover:bg-orange-50/50 peer-focus-visible:border-orange-500 peer-focus-visible:ring-4 peer-focus-visible:ring-orange-100"
-                                            for="file-{{ $docType }}">
-                                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-500 text-white shadow-sm">
-                                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 16V4m0 0L7 9m5-5 5 5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>
-                                                </svg>
-                                            </span>
-                                            <span class="min-w-0">
-                                                <span class="block text-sm font-bold text-gray-800">Pilih berkas</span>
-                                                <span class="block truncate text-xs text-gray-500" data-upload-filename>
-                                                    {{ $document?->original_name ?? 'PDF, JPG, atau PNG · Maks. 2 MB' }}
-                                                </span>
-                                            </span>
-                                            <span class="pointer-events-none absolute inset-x-0 bottom-0 hidden h-1 overflow-hidden bg-emerald-100"
-                                                data-upload-progress
-                                                aria-hidden="true">
-                                                <span class="ewf-upload-progress-indicator absolute inset-y-0 left-0 w-1/3 rounded-full bg-emerald-500"></span>
-                                            </span>
-                                        </label>
-                                        <p id="file-guidance-{{ $docType }}" class="mt-2 text-xs leading-5 text-gray-500">
-                                            @if ($document)
-                                                Pilih berkas baru untuk menggantinya.
-                                            @elseif ($isRequiredDocument)
-                                                Berkas ini wajib. File langsung diunggah setelah dipilih.
-                                            @else
-                                                Tidak wajib. File langsung diunggah jika dipilih.
-                                            @endif
-                                        </p>
-                                        <p class="mt-1 flex min-h-5 items-center text-xs font-semibold text-emerald-700"
-                                            data-upload-status
-                                            role="status"
-                                            aria-live="polite">
-                                            <span data-upload-status-text></span>
-                                        </p>
-                                    </form>
+                                @if ($application->status === 'draft' && $isRequiredDocument && ! $document)
+                                    <span class="text-sm font-semibold text-rose-600">Belum dilampirkan</span>
                                 @endif
                             </div>
                         </section>
@@ -144,6 +95,12 @@
                 </div>
 
                 @if ($application->status === 'draft')
+                    @if ($application->documents->whereIn('doc_type', $requiredDocuments)->count() < count($requiredDocuments))
+                        <p class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                            Lengkapi dokumen wajib dari menu Profil sebelum mengirim lamaran.
+                            <a class="font-bold underline" href="{{ route('profil') }}?menu=dokumen">Kelola dokumen</a>
+                        </p>
+                    @endif
                     <form class="mt-6 border-t border-gray-100 pt-5" method="POST" action="{{ route('applicant.applications.submit', $application) }}">
                         @csrf
                         <button class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-6 py-3 text-sm font-extrabold text-white transition hover:bg-slate-800"
@@ -170,7 +127,3 @@
         </div>
     </section>
 @endsection
-
-@push('scripts')
-    <script defer src="{{ asset('js/application-upload.js') }}"></script>
-@endpush
