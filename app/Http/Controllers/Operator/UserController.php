@@ -87,6 +87,7 @@ class UserController extends Controller
                 'password' => $temporaryPassword,
                 'role' => 'admin',
                 'status' => 'active',
+                'email_verified_at' => now(),
                 'created_by' => $request->user()->getKey(),
             ]);
 
