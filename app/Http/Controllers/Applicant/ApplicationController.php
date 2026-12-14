@@ -59,7 +59,7 @@ class ApplicationController extends Controller
                 foreach ($requiredDocuments as $requiredDocument) {
                     $document = $uploadedDocuments->firstWhere('doc_type', $requiredDocument);
 
-                    if ($document === null || ! Storage::disk('local')->exists($document->file_path)) {
+                    if ($document === null || ! FileStorage::privateDisk()->exists($document->file_path)) {
                         return false;
                     }
                 }
@@ -81,60 +81,10 @@ class ApplicationController extends Controller
                 return true;
             });
         } catch (Throwable $exception) {
-            if (is_string($path) && ! FileStorage::privateDisk()->delete($path)) {
-                report(new RuntimeException('Berkas gagal dibersihkan setelah penyimpanan dibatalkan.'));
-            }
+            $this->deleteCopiedDocuments($copiedPaths);
 
             throw $exception;
         }
-
-        if ($previousPath !== null && ! FileStorage::privateDisk()->delete($previousPath)) {
-            report(new RuntimeException('Berkas lama tidak dapat dihapus setelah penggantian.'));
-        }
-
-        return redirect()
-            ->route('applicant.applications.show', $application)
-            ->with('status', 'Berkas berhasil diunggah.');
-    }
-
-    public function submit(Request $request, Application $application): RedirectResponse
-    {
-        Gate::authorize('update', $application);
-
-        $user = $request->user();
-        abort_unless($user instanceof User, 403);
-        $requiredDocuments = $this->requiredDocuments($user);
-
-        $submitted = DB::transaction(function () use ($request, $application, $requiredDocuments): bool {
-            $lockedApplication = Application::query()->lockForUpdate()->findOrFail($application->getKey());
-            Gate::authorize('update', $lockedApplication);
-
-            $uploadedDocuments = $lockedApplication->documents()->get(['doc_type', 'file_path']);
-
-            foreach ($requiredDocuments as $requiredDocument) {
-                $document = $uploadedDocuments->firstWhere('doc_type', $requiredDocument);
-
-                if ($document === null || ! FileStorage::privateDisk()->exists($document->file_path)) {
-                    return false;
-                }
-            }
-
-            $lockedApplication->update([
-                'status' => 'submitted',
-                'submitted_at' => now(),
-            ]);
-
-            ActivityLog::create([
-                'user_id' => $request->user()->getKey(),
-                'category' => 'application',
-                'action' => 'application_submitted',
-                'entity_type' => 'applications',
-                'entity_id' => $lockedApplication->getKey(),
-                'ip_address' => $request->ip(),
-            ]);
-
-            return true;
-        });
 
         if (! $submitted) {
             return redirect()
@@ -197,14 +147,14 @@ class ApplicationController extends Controller
             $candidateDocument = $profileDocuments[$documentType] ?? null;
             $sourcePath = $candidateDocument['file_path'] ?? null;
 
-            if (! is_string($sourcePath) || ! Storage::disk('local')->exists($sourcePath)) {
+            if (! is_string($sourcePath) || ! FileStorage::privateDisk()->exists($sourcePath)) {
                 continue;
             }
 
             $extension = pathinfo($sourcePath, PATHINFO_EXTENSION);
             $destinationPath = 'applications/'.$application->getKey().'/'.Str::uuid()->toString().'.'.$extension;
 
-            if (! Storage::disk('local')->copy($sourcePath, $destinationPath)) {
+            if (! FileStorage::privateDisk()->copy($sourcePath, $destinationPath)) {
                 throw new RuntimeException('Dokumen profil tidak dapat dilampirkan ke lamaran.');
             }
 
@@ -223,7 +173,7 @@ class ApplicationController extends Controller
     private function deleteCopiedDocuments(array $paths): void
     {
         foreach ($paths as $path) {
-            if (! Storage::disk('local')->delete($path)) {
+            if (! FileStorage::privateDisk()->delete($path)) {
                 report(new RuntimeException('Dokumen lamaran sementara tidak dapat dibersihkan.'));
             }
         }
