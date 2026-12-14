@@ -59,8 +59,9 @@ class ApplicationController extends Controller
                 foreach ($requiredDocuments as $requiredDocument) {
                     $document = $uploadedDocuments->firstWhere('doc_type', $requiredDocument);
 
-                if ($document === null || ! FileStorage::privateDisk()->exists($document->file_path)) {
-                    return false;
+                    if ($document === null || ! FileStorage::privateDisk()->exists($document->file_path)) {
+                        return false;
+                    }
                 }
 
                 $lockedApplication->update([
@@ -146,14 +147,14 @@ class ApplicationController extends Controller
             $candidateDocument = $profileDocuments[$documentType] ?? null;
             $sourcePath = $candidateDocument['file_path'] ?? null;
 
-            if (! is_string($sourcePath) || ! Storage::disk('local')->exists($sourcePath)) {
+            if (! is_string($sourcePath) || ! FileStorage::privateDisk()->exists($sourcePath)) {
                 continue;
             }
 
             $extension = pathinfo($sourcePath, PATHINFO_EXTENSION);
             $destinationPath = 'applications/'.$application->getKey().'/'.Str::uuid()->toString().'.'.$extension;
 
-            if (! Storage::disk('local')->copy($sourcePath, $destinationPath)) {
+            if (! FileStorage::privateDisk()->copy($sourcePath, $destinationPath)) {
                 throw new RuntimeException('Dokumen profil tidak dapat dilampirkan ke lamaran.');
             }
 
@@ -172,7 +173,7 @@ class ApplicationController extends Controller
     private function deleteCopiedDocuments(array $paths): void
     {
         foreach ($paths as $path) {
-            if (! Storage::disk('local')->delete($path)) {
+            if (! FileStorage::privateDisk()->delete($path)) {
                 report(new RuntimeException('Dokumen lamaran sementara tidak dapat dibersihkan.'));
             }
         }

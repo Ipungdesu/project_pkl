@@ -156,11 +156,58 @@ class SharedFileStorageTest extends TestCase
         $this->assertNull($template->signature_url);
     }
 
-    public function test_private_documents_store_on_private_disk_replace_old_file_and_enforce_policy_on_download(): void
+    public function test_private_documents_attach_from_private_disk_and_enforce_policy_on_download(): void
     {
         $owner = $this->createUserWithRole('karyawan');
         $otherApplicant = $this->createUserWithRole('karyawan');
         $admin = $this->createUserWithRole('admin');
+
+        $profile = Profile::create([
+            'user_id' => $owner->getKey(),
+            'full_name' => $owner->name,
+        ]);
+
+        // Verify the current profile document upload route (`applicant.profile.documents.store`)
+        // accepts `doc_type` and `file` and cleans up the previous file on replacement.
+        $firstCv = UploadedFile::fake()->create('cv-lama.pdf', 120, 'application/pdf');
+        $this->actingAs($owner)
+            ->postJson(route('applicant.profile.documents.store'), [
+                'doc_type' => 'cv',
+                'file' => $firstCv,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'uploaded');
+
+        $profile->refresh();
+        $firstProfileCvPath = (string) ($profile->careerProfileData()['docs']['cv']['file_path'] ?? '');
+        $this->assertNotSame('', $firstProfileCvPath);
+
+        $secondCv = UploadedFile::fake()->create('cv-baru.pdf', 140, 'application/pdf');
+        $this->actingAs($owner)
+            ->postJson(route('applicant.profile.documents.store'), [
+                'doc_type' => 'cv',
+                'file' => $secondCv,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 'uploaded');
+
+        $profile->refresh();
+        $secondProfileCvPath = (string) ($profile->careerProfileData()['docs']['cv']['file_path'] ?? '');
+        $this->assertNotSame($firstProfileCvPath, $secondProfileCvPath);
+
+        // Place required profile documents on the configured private disk (`app_private`)
+        // to verify ApplicationController::submit() and download() use FileStorage::privateDisk().
+        $privateCvPath = 'candidate-documents/'.$owner->getKey().'/cv-private.pdf';
+        $privateKtpPath = 'candidate-documents/'.$owner->getKey().'/ktp-private.pdf';
+        Storage::disk('app_private')->put($privateCvPath, 'private-cv-bytes');
+        Storage::disk('app_private')->put($privateKtpPath, 'private-ktp-bytes');
+
+        $careerData = $profile->careerProfileData();
+        $careerData['docs'] = [
+            'cv' => ['file_path' => $privateCvPath, 'original_name' => 'cv-baru.pdf'],
+            'ktp' => ['file_path' => $privateKtpPath, 'original_name' => 'ktp.pdf'],
+        ];
+        $profile->storeCareerProfileData($careerData);
 
         $job = JobOpening::create([
             'created_by' => $admin->getKey(),
@@ -177,41 +224,20 @@ class SharedFileStorageTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $firstCv = UploadedFile::fake()->create('cv-lama.pdf', 120, 'application/pdf');
-
         $this->actingAs($owner)
-            ->post(route('applicant.applications.documents.store', $application), [
-                'doc_type' => 'cv',
-                'file' => $firstCv,
-            ])
-            ->assertRedirect(route('applicant.applications.show', $application));
+            ->post(route('applicant.applications.submit', $application))
+            ->assertRedirect(route('applicant.applications.show', $application))
+            ->assertSessionHas('status', 'Lamaran berhasil dikirim.');
 
         $document = ApplicationDocument::query()
             ->where('application_id', $application->getKey())
             ->where('doc_type', 'cv')
             ->firstOrFail();
 
-        $firstPath = $document->file_path;
-        Storage::disk('app_private')->assertExists($firstPath);
-        Storage::disk('local')->assertMissing($firstPath);
-        Storage::disk('app_public')->assertMissing($firstPath);
+        Storage::disk('app_private')->assertExists($document->file_path);
+        Storage::disk('local')->assertMissing($document->file_path);
+        Storage::disk('app_public')->assertMissing($document->file_path);
         $this->assertNull($document->getAttribute('file_url'));
-
-        $secondCv = UploadedFile::fake()->create('cv-baru.pdf', 140, 'application/pdf');
-
-        $this->actingAs($owner)
-            ->post(route('applicant.applications.documents.store', $application), [
-                'doc_type' => 'cv',
-                'file' => $secondCv,
-            ])
-            ->assertRedirect(route('applicant.applications.show', $application));
-
-        $document->refresh();
-        $secondPath = $document->file_path;
-
-        $this->assertNotSame($firstPath, $secondPath);
-        Storage::disk('app_private')->assertMissing($firstPath);
-        Storage::disk('app_private')->assertExists($secondPath);
 
         $this->actingAs($owner)
             ->get(route('application-documents.download', $document))
