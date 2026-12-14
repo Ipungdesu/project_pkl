@@ -163,13 +163,22 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         ->name('application-documents.download');
 
     // ================= MODUL PORTAL ADMIN =================
-    Route::middleware(['role:admin,operator', CacheAdminPages::class])->prefix('admin')->name('admin.')->group(function (): void {
+    Route::middleware(['role:admin', CacheAdminPages::class])->prefix('admin')->name('admin.')->group(function (): void {
         // 1. Beranda Eksekutif (EIS)
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::post('/dashboard/etl', [DashboardController::class, 'runEtl'])->name('dashboard.etl');
         Route::get('/dashboard/export', [DashboardController::class, 'export'])->name('dashboard.export');
 
-        Route::get('/application', fn () => redirect()->route('admin.applications.index'))
+        // Lowongan hanya dapat dikelola oleh admin.
+        Route::resource('jobs', AdminJobOpeningController::class)
+            ->except(['show'])
+            ->parameters(['jobs' => 'jobOpening']);
+        Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])
+            ->name('jobs.toggle');
+    });
+
+    Route::middleware(['role:admin,operator', CacheAdminPages::class])->prefix('admin')->name('admin.')->group(function (): void {
+        Route::get('/application', fn() => redirect()->route('admin.applications.index'))
             ->name('application.index');
         Route::get('/applications', [AdminApplicationController::class, 'index'])->name('applications.index');
         Route::get('/applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
@@ -184,26 +193,12 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         Route::post('/applications/{application}/reject', [AdminApplicationController::class, 'reject'])
             ->name('applications.reject');
 
-        Route::resource('jobs', AdminJobOpeningController::class)
-            ->except(['show'])
-            ->parameters(['jobs' => 'jobOpening']);
-        Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])
-            ->name('jobs.toggle');
-
         Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::get('/interns', [InternController::class, 'index'])->name('interns.index');
         Route::get('/interns/placements/{placement}/edit', [InternController::class, 'edit'])
             ->name('interns.placements.edit');
         Route::put('/interns/placements/{placement}', [InternController::class, 'update'])
             ->name('interns.placements.update');
-        // Lowongan (Khusus Admin)
-        Route::middleware('role:admin')->group(function (): void {
-            Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])
-                ->name('jobs.toggle');
-            Route::resource('jobs', AdminJobOpeningController::class)
-                ->except(['show'])
-                ->parameters(['jobs' => 'jobOpening']);
-        });
 
         // 2. Calon Nasabah
         Route::get('/calon-nasabah', [CalonNasabahController::class, 'index'])->name('calon-nasabah.index');
@@ -246,14 +241,15 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
     });
 
     // URL dashboard pelamar lama diarahkan kembali ke halaman karir publik.
-    Route::get('/magang/dashboard', fn () => redirect()->route('karir'))
+    Route::get('/magang/dashboard', fn() => redirect()->route('karir'))
         ->middleware('role:magang')
         ->name('magang.dashboard');
 
-    Route::get('/karyawan/dashboard', fn () => redirect()->route('karir'))
+    Route::get('/karyawan/dashboard', fn() => redirect()->route('karir'))
         ->middleware('role:karyawan')
         ->name('karyawan.dashboard');
+
 });
 
 // require __DIR__ . '/auth.php';
-require __DIR__.'/karir.php';
+require __DIR__ . '/karir.php';
