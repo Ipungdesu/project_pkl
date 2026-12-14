@@ -32,7 +32,7 @@
             <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
                 <div class="flex flex-col sm:flex-row items-start sm:items-center gap-space-md">
                     <!-- Monogram Avatar -->
-                    <div class="relative flex-shrink-0">
+                    <div class="relative shrink-0">
                         <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-primary to-sunshine-700 flex items-center justify-center shadow-md">
                             <span class="font-display-lg-mobile text-display-lg-mobile font-serif text-on-primary select-none font-bold">
                                 {{ substr($user?->name ?? 'Mahendra', 0, 1) }}
@@ -272,7 +272,7 @@
                             </div>
                             <!-- Password Notice -->
                             <div class="rounded-lg bg-surface-cream-soft p-space-sm flex items-start gap-space-xs">
-                                <span class="material-symbols-outlined text-secondary text-[20px] flex-shrink-0 mt-0.5">info</span>
+                                <span class="material-symbols-outlined text-secondary text-[20px] shrink-0 mt-0.5">info</span>
                                 <p class="font-caption text-caption text-on-surface-variant leading-relaxed">
                                     Gunakan minimal 8 karakter kombinasi huruf besar, huruf kecil, angka, dan simbol untuk perlindungan optimal akun administrasi Anda.
                                 </p>
@@ -307,7 +307,7 @@
                                 <span class="font-body-sm-medium text-body-sm-medium text-on-surface">Email Pendaftar Baru</span>
                                 <span class="font-caption text-caption text-stone">Kirim email saat ada lamaran magang atau berkas masuk.</span>
                             </div>
-                            <button aria-checked="true" class="w-11 h-6 bg-primary rounded-full p-0.5 transition-colors relative flex-shrink-0 cursor-pointer border-0" onclick="this.classList.toggle('bg-primary'); this.classList.toggle('bg-hairline-strong'); const circle = this.querySelector('div'); circle.classList.toggle('translate-x-5');" role="switch" type="button">
+                            <button aria-checked="true" class="w-11 h-6 bg-primary rounded-full p-0.5 transition-colors relative shrink-0 cursor-pointer border-0" onclick="this.classList.toggle('bg-primary'); this.classList.toggle('bg-hairline-strong'); const circle = this.querySelector('div'); circle.classList.toggle('translate-x-5');" role="switch" type="button">
                                 <div class="w-5 h-5 bg-canvas rounded-full shadow-sm transform translate-x-5 transition-transform"></div>
                             </button>
                         </div>
@@ -317,7 +317,7 @@
                                 <span class="font-body-sm-medium text-body-sm-medium text-on-surface">Notifikasi WhatsApp</span>
                                 <span class="font-caption text-caption text-stone">Pemberitahuan instan via WA nomor terdaftar.</span>
                             </div>
-                            <button aria-checked="true" class="w-11 h-6 bg-primary rounded-full p-0.5 transition-colors relative flex-shrink-0 cursor-pointer border-0" onclick="this.classList.toggle('bg-primary'); this.classList.toggle('bg-hairline-strong'); const circle = this.querySelector('div'); circle.classList.toggle('translate-x-5');" role="switch" type="button">
+                            <button aria-checked="true" class="w-11 h-6 bg-primary rounded-full p-0.5 transition-colors relative shrink-0 cursor-pointer border-0" onclick="this.classList.toggle('bg-primary'); this.classList.toggle('bg-hairline-strong'); const circle = this.querySelector('div'); circle.classList.toggle('translate-x-5');" role="switch" type="button">
                                 <div class="w-5 h-5 bg-canvas rounded-full shadow-sm transform translate-x-5 transition-transform"></div>
                             </button>
                         </div>
@@ -349,7 +349,7 @@
                     <!-- Active Device 1 -->
                     <div class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-lowest shadow-sm">
                         <div class="flex items-center gap-space-sm">
-                            <div class="w-10 h-10 rounded-lg bg-cream flex items-center justify-center text-primary flex-shrink-0">
+                            <div class="w-10 h-10 rounded-lg bg-cream flex items-center justify-center text-primary shrink-0">
                                 <span class="material-symbols-outlined text-[20px]">laptop_mac</span>
                             </div>
                             <div class="flex flex-col">
@@ -364,7 +364,7 @@
                     <!-- Active Device 2 -->
                     <div class="flex items-center justify-between p-space-sm rounded-lg bg-surface-container-lowest shadow-sm">
                         <div class="flex items-center gap-space-sm">
-                            <div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-stone flex-shrink-0">
+                            <div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center text-stone shrink-0">
                                 <span class="material-symbols-outlined text-[20px]">smartphone</span>
                             </div>
                             <div class="flex flex-col">
@@ -386,7 +386,7 @@
 
                 <!-- Compliance Badge -->
                 <div class="rounded-xl bg-surface-cream p-space-md flex items-center gap-space-sm shadow-sm">
-                    <div class="w-10 h-10 rounded-lg bg-sunshine-300 flex items-center justify-center text-on-secondary-fixed flex-shrink-0">
+                    <div class="w-10 h-10 rounded-lg bg-sunshine-300 flex items-center justify-center text-on-secondary-fixed shrink-0">
                         <span class="material-symbols-outlined text-[20px]">verified_user</span>
                     </div>
                     <div class="flex flex-col">

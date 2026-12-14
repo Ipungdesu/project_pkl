@@ -568,7 +568,7 @@
                     <div class="space-y-space-sm">
                         @forelse ($recentActivities as $log)
                             <div class="flex gap-space-sm p-space-xs rounded-lg hover:bg-surface-container-low transition-colors">
-                                <div class="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center bg-cream text-secondary">
+                                <div class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center bg-cream text-secondary">
                                     <span class="material-symbols-outlined text-[18px]">verified_user</span>
                                 </div>
                                 <div class="flex flex-col flex-1 min-w-0">
@@ -576,7 +576,7 @@
                                         <span class="font-body-sm-medium text-body-sm-medium text-ink truncate">
                                             {{ $log->action }}
                                         </span>
-                                        <span class="font-code-md text-code-md text-xs text-stone flex-shrink-0">
+                                        <span class="font-code-md text-code-md text-xs text-stone shrink-0">
                                             {{ $log->created_at?->format('d M H:i') ?? '-' }}
                                         </span>
                                     </div>
@@ -610,7 +610,7 @@
                     Izin Pialang Berjangka Bappebti No. <strong>82/BAPPEBTI/SI/9/2004</strong>. Anggota resmi PT Kliring Berjangka Indonesia (Persero) &amp; PT Bursa Berjangka Jakarta (BBJ).
                 </p>
             </div>
-            <div class="flex items-center gap-space-md flex-shrink-0">
+            <div class="flex items-center gap-space-md shrink-0">
                 <div class="flex items-center gap-space-xs px-space-sm py-space-xxs rounded bg-cream-deeper text-secondary font-micro-uppercase text-micro-uppercase">
                     <span class="material-symbols-outlined text-[16px]">gavel</span>
                     <span>Bappebti Terdaftar</span>

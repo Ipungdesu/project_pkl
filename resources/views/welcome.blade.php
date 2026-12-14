@@ -1,4 +1,4 @@
-﻿@extends('layouts.public')
+@extends('layouts.public')
 
 @section('title', 'PT Equityworld Futures | Pialang Berjangka Resmi Indonesia')
 
@@ -20,7 +20,7 @@
                 <div class="space-y-6 lg:col-span-7 animate-fade-in-up">
                     <!-- Top Pill Tag -->
                     <div class="inline-flex items-center space-x-2 text-xs font-bold text-gray-600 tracking-wider uppercase">
-                        <span class="w-2.5 h-2.5 bg-orange-500 rounded-full flex-shrink-0 animate-pulse"></span>
+                        <span class="w-2.5 h-2.5 bg-orange-500 rounded-full shrink-0 animate-pulse"></span>
                         <span class="text-orange-600">PIALANG BERJANGKA RESMI</span>
                         <span class="text-gray-300">•</span>
                         <span>MANDAT REGULASI PENUH</span>
@@ -61,7 +61,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 max-w-2xl">
                         <!-- Badge Bappebti -->
                         <div class="bg-white/95 backdrop-blur-sm border border-gray-100 shadow-sm px-4 py-3 rounded-2xl flex items-center space-x-3 hover:shadow-md transition">
-                            <div class="w-8 h-8 rounded-full bg-orange-50 border border-orange-200 flex items-center justify-center flex-shrink-0 text-orange-500">
+                            <div class="w-8 h-8 rounded-full bg-orange-50 border border-orange-200 flex items-center justify-center shrink-0 text-orange-500">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -75,7 +75,7 @@
 
                         <!-- Badge BBJ -->
                         <div class="bg-white/95 backdrop-blur-sm border border-gray-100 shadow-sm px-4 py-3 rounded-2xl flex items-center space-x-3 hover:shadow-md transition">
-                            <div class="w-8 h-8 rounded-full bg-orange-50 border border-orange-200 flex items-center justify-center flex-shrink-0 text-orange-500">
+                            <div class="w-8 h-8 rounded-full bg-orange-50 border border-orange-200 flex items-center justify-center shrink-0 text-orange-500">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -89,7 +89,7 @@
 
                         <!-- Badge KBI -->
                         <div class="bg-white/95 backdrop-blur-sm border border-gray-100 shadow-sm px-4 py-3 rounded-2xl flex items-center space-x-3 hover:shadow-md transition">
-                            <div class="w-8 h-8 rounded-full bg-orange-50 border border-orange-200 flex items-center justify-center flex-shrink-0 text-orange-500">
+                            <div class="w-8 h-8 rounded-full bg-orange-50 border border-orange-200 flex items-center justify-center shrink-0 text-orange-500">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -266,7 +266,7 @@
             <!-- Banner Peringatan Rekrutmen Gratis & Aduan HRD -->
             <div class="reveal delay-200 mt-10 bg-white border border-orange-200/80 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row items-center justify-between gap-4 text-left">
                 <div class="flex items-center space-x-3.5">
-                    <div class="w-9 h-9 rounded-full bg-orange-100/70 text-orange-600 flex items-center justify-center flex-shrink-0">
+                    <div class="w-9 h-9 rounded-full bg-orange-100/70 text-orange-600 flex items-center justify-center shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -277,7 +277,7 @@
                     </p>
                 </div>
                 <a href="https://wa.me/6289673014646"
-                    class="flex-shrink-0 text-xs sm:text-sm font-bold text-orange-600 hover:text-orange-700 flex items-center space-x-1 group">
+                    class="shrink-0 text-xs sm:text-sm font-bold text-orange-600 hover:text-orange-700 flex items-center space-x-1 group">
                     <span>Pusat Aduan HRD</span>
                     <span class="group-hover:translate-x-1 transition duration-200">→</span>
                 </a>
