@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 
@@ -22,14 +21,20 @@ class FileStorage
         return $disk !== '' ? $disk : 'local';
     }
 
-    public static function publicDisk(): Filesystem
+    public static function publicDisk(): FilesystemAdapter
     {
-        return Storage::disk(self::publicDiskName());
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk(self::publicDiskName());
+
+        return $disk;
     }
 
-    public static function privateDisk(): Filesystem
+    public static function privateDisk(): FilesystemAdapter
     {
-        return Storage::disk(self::privateDiskName());
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk(self::privateDiskName());
+
+        return $disk;
     }
 
     public static function publicUrl(?string $path): ?string

@@ -8,12 +8,12 @@ use App\Models\DocumentTemplate;
 use App\Models\InternPlacement;
 use App\Models\IssuedDocument;
 use App\Models\User;
+use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
@@ -216,14 +216,14 @@ class CertificateController extends Controller
             throw new RuntimeException('Gambar template sertifikat wajib diunggah.');
         }
 
-        $backgroundPath = $backgroundFile->storePublicly('certificate-templates', 'public');
+        $backgroundPath = $backgroundFile->storePublicly('certificate-templates', FileStorage::publicDiskName());
         if (! is_string($backgroundPath)) {
             throw new RuntimeException('Gambar template gagal disimpan.');
         }
 
         $signaturePath = null;
         if (($validated['signature_image'] ?? null) instanceof UploadedFile) {
-            $storedSig = $validated['signature_image']->storePublicly('certificate-templates', 'public');
+            $storedSig = $validated['signature_image']->storePublicly('certificate-templates', FileStorage::publicDiskName());
             $signaturePath = is_string($storedSig) ? $storedSig : null;
         }
 
@@ -256,9 +256,9 @@ class CertificateController extends Controller
                 return $template;
             });
         } catch (Throwable $exception) {
-            Storage::disk('public')->delete($backgroundPath);
+            FileStorage::publicDisk()->delete($backgroundPath);
             if ($signaturePath !== null) {
-                Storage::disk('public')->delete($signaturePath);
+                FileStorage::publicDisk()->delete($signaturePath);
             }
 
             throw $exception;
@@ -311,7 +311,7 @@ class CertificateController extends Controller
         foreach (['background_path', 'signature_path'] as $key) {
             $path = $config[$key] ?? null;
             if (is_string($path) && $path !== '') {
-                Storage::disk('public')->delete($path);
+                FileStorage::publicDisk()->delete($path);
             }
         }
 

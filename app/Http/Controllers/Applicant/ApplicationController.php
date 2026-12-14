@@ -7,11 +7,11 @@ use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\User;
+use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -64,7 +64,7 @@ class ApplicationController extends Controller
 
                 $file = $request->file('file');
                 $fileName = Str::uuid()->toString().'.'.$file->extension();
-                $path = $file->storeAs('applications/'.$application->getKey(), $fileName, 'local');
+                $path = $file->storeAs('applications/'.$application->getKey(), $fileName, FileStorage::privateDiskName());
 
                 if (! is_string($path)) {
                     throw new RuntimeException('Berkas tidak dapat disimpan ke penyimpanan privat.');
@@ -94,14 +94,14 @@ class ApplicationController extends Controller
                 ]);
             });
         } catch (Throwable $exception) {
-            if (is_string($path) && ! Storage::disk('local')->delete($path)) {
+            if (is_string($path) && ! FileStorage::privateDisk()->delete($path)) {
                 report(new RuntimeException('Berkas gagal dibersihkan setelah penyimpanan dibatalkan.'));
             }
 
             throw $exception;
         }
 
-        if ($previousPath !== null && ! Storage::disk('local')->delete($previousPath)) {
+        if ($previousPath !== null && ! FileStorage::privateDisk()->delete($previousPath)) {
             report(new RuntimeException('Berkas lama tidak dapat dihapus setelah penggantian.'));
         }
 
@@ -127,7 +127,7 @@ class ApplicationController extends Controller
             foreach ($requiredDocuments as $requiredDocument) {
                 $document = $uploadedDocuments->firstWhere('doc_type', $requiredDocument);
 
-                if ($document === null || ! Storage::disk('local')->exists($document->file_path)) {
+                if ($document === null || ! FileStorage::privateDisk()->exists($document->file_path)) {
                     return false;
                 }
             }
@@ -165,7 +165,7 @@ class ApplicationController extends Controller
         $document->loadMissing('application');
         Gate::authorize('view', $document->application);
 
-        $disk = Storage::disk('local');
+        $disk = FileStorage::privateDisk();
         abort_unless($disk->exists($document->file_path), 404);
 
         return $disk->download(
