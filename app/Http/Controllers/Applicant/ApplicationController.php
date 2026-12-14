@@ -7,11 +7,11 @@ use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\User;
+use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use RuntimeException;
@@ -81,10 +81,60 @@ class ApplicationController extends Controller
                 return true;
             });
         } catch (Throwable $exception) {
-            $this->deleteCopiedDocuments($copiedPaths);
+            if (is_string($path) && ! FileStorage::privateDisk()->delete($path)) {
+                report(new RuntimeException('Berkas gagal dibersihkan setelah penyimpanan dibatalkan.'));
+            }
 
             throw $exception;
         }
+
+        if ($previousPath !== null && ! FileStorage::privateDisk()->delete($previousPath)) {
+            report(new RuntimeException('Berkas lama tidak dapat dihapus setelah penggantian.'));
+        }
+
+        return redirect()
+            ->route('applicant.applications.show', $application)
+            ->with('status', 'Berkas berhasil diunggah.');
+    }
+
+    public function submit(Request $request, Application $application): RedirectResponse
+    {
+        Gate::authorize('update', $application);
+
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $requiredDocuments = $this->requiredDocuments($user);
+
+        $submitted = DB::transaction(function () use ($request, $application, $requiredDocuments): bool {
+            $lockedApplication = Application::query()->lockForUpdate()->findOrFail($application->getKey());
+            Gate::authorize('update', $lockedApplication);
+
+            $uploadedDocuments = $lockedApplication->documents()->get(['doc_type', 'file_path']);
+
+            foreach ($requiredDocuments as $requiredDocument) {
+                $document = $uploadedDocuments->firstWhere('doc_type', $requiredDocument);
+
+                if ($document === null || ! FileStorage::privateDisk()->exists($document->file_path)) {
+                    return false;
+                }
+            }
+
+            $lockedApplication->update([
+                'status' => 'submitted',
+                'submitted_at' => now(),
+            ]);
+
+            ActivityLog::create([
+                'user_id' => $request->user()->getKey(),
+                'category' => 'application',
+                'action' => 'application_submitted',
+                'entity_type' => 'applications',
+                'entity_id' => $lockedApplication->getKey(),
+                'ip_address' => $request->ip(),
+            ]);
+
+            return true;
+        });
 
         if (! $submitted) {
             return redirect()
@@ -102,7 +152,7 @@ class ApplicationController extends Controller
         $document->loadMissing('application');
         Gate::authorize('view', $document->application);
 
-        $disk = Storage::disk('local');
+        $disk = FileStorage::privateDisk();
         abort_unless($disk->exists($document->file_path), 404);
 
         return $disk->download(

@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\JobOpening;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Facades\Storage;
 
 class KarirJobPresenter
 {
@@ -28,10 +27,7 @@ class KarirJobPresenter
     {
         $deadline = $jobOpening->deadline;
         $requirements = trim((string) $jobOpening->requirements);
-        $publicDisk = Storage::disk('public');
-        $imageUrl = $jobOpening->image_path && $publicDisk->exists($jobOpening->image_path)
-            ? $publicDisk->url($jobOpening->image_path)
-            : null;
+        $imageUrl = $jobOpening->image_url;
 
         return [
             'id' => (int) $jobOpening->getKey(),

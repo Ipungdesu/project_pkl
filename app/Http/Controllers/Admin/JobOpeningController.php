@@ -8,12 +8,12 @@ use App\Http\Requests\Admin\UpdateJobOpeningRequest;
 use App\Models\ActivityLog;
 use App\Models\JobOpening;
 use App\Models\User;
+use App\Support\FileStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use RuntimeException;
 use Throwable;
@@ -178,7 +178,7 @@ class JobOpeningController extends Controller
 
     private function storeImage(UploadedFile $image): string
     {
-        $path = $image->storePublicly('job-openings', 'public');
+        $path = $image->storePublicly('job-openings', FileStorage::publicDiskName());
 
         if (! is_string($path)) {
             throw new RuntimeException('Gambar lowongan gagal disimpan.');
@@ -189,7 +189,7 @@ class JobOpeningController extends Controller
 
     private function deleteStoredImage(string $path): void
     {
-        if (! Storage::disk('public')->delete($path)) {
+        if (! FileStorage::publicDisk()->delete($path)) {
             Log::warning('Gambar lowongan gagal dihapus dari storage.', ['path' => $path]);
         }
     }

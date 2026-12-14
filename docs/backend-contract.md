@@ -60,3 +60,33 @@ Account administration records `admin_created`, `admin_updated`,
 `user_suspended`, `user_activated`, and `password_reset_issued` in
 `activity_logs`. Audit exports record `audit_exported`. Passwords and OTP
 secrets must never be placed in activity-log metadata.
+
+## Shared file storage and media URLs
+
+Uploaded files are routed through `App\Support\FileStorage` to configurable
+public and private disks (`APP_PUBLIC_DISK` / `APP_PRIVATE_DISK`).
+
+### Public media accessors
+
+Blade views must read public asset URLs through model `*_url` accessors instead
+of calling `Storage::disk('public')->url(...)` or hardcoding `/storage/...`
+paths:
+
+- `JobOpening`: `$jobOpening->image_url` (or `$job['imageUrl']` from `KarirJobPresenter`)
+- `CarouselSlide`: `$carouselSlide->image_url`
+- `GalleryItem`: `$galleryItem->image_url`
+- `Profile`: `$profile->photo_url`
+- `DocumentTemplate`: `$documentTemplate->background_url`, `$documentTemplate->signature_url`
+
+Every `*_url` accessor returns `null` when the underlying path is empty and
+does **not** perform a remote `exists()` check on S3 per render. Views must
+handle `null` gracefully and provide a fallback image or placeholder state
+(and handle broken-image fallback when an older path is missing).
+
+### Private files
+
+Private documents (`ApplicationDocument`, `IssuedDocument`) do not expose any
+public URL accessor. They must only be served through authenticated application
+routes that enforce authorization policies (for example
+`route('application-documents.download', $document)`), streaming directly from
+`FileStorage::privateDisk()`.

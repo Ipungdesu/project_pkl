@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -31,5 +33,23 @@ class DocumentTemplate extends Model
         $decoded = json_decode((string) $this->html_template, true);
 
         return is_array($decoded) ? $decoded : [];
+    }
+
+    protected function backgroundUrl(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            $path = $this->config()['background_path'] ?? null;
+
+            return is_string($path) ? FileStorage::publicUrl($path) : null;
+        });
+    }
+
+    protected function signatureUrl(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            $path = $this->config()['signature_path'] ?? null;
+
+            return is_string($path) ? FileStorage::publicUrl($path) : null;
+        });
     }
 }

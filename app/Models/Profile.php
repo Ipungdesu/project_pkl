@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\FileStorage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -50,6 +51,11 @@ class Profile extends Model
             get: fn (?string $value): ?string => $value === null ? null : Crypt::decryptString($value),
             set: fn (?string $value): ?string => $value === null ? null : Crypt::encryptString($value),
         );
+    }
+
+    protected function photoUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => FileStorage::publicUrl($this->photo_path));
     }
 
     public function user(): BelongsTo
