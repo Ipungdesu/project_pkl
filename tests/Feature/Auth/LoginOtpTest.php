@@ -99,7 +99,7 @@ class LoginOtpTest extends PostgresFeatureTestCase
         $this->assertNotNull($mail);
 
         $this->post(route('login.otp.verify'), ['code' => $mail->code])
-            ->assertRedirect(route('karir'));
+            ->assertRedirect(route('beranda'));
 
         $this->assertAuthenticatedAs($user);
     }

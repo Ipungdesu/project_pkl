@@ -80,12 +80,12 @@ class EmailVerificationTest extends PostgresFeatureTestCase
         $this->assertNotNull($mail);
 
         $this->post(route('email.verification.verify'), ['code' => $mail->code])
-            ->assertRedirect(route('karir'));
+            ->assertRedirect(route('beranda'));
 
         $this->assertNotNull($user->fresh()->email_verified_at);
         $this->assertAuthenticatedAs($user);
         $this->assertNull($user->fresh()->role);
-        $this->get(route('karir'))
+        $this->get(route('beranda'))
             ->assertOk()
             ->assertSee($user->name, false)
             ->assertSee($user->email, false)

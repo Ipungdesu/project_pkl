@@ -5,9 +5,8 @@
         biodata: { title: 'Biodata', description: 'Identitas dan informasi kontak akunmu.', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zm7 9a7 7 0 10-14 0' },
         pendidikan: { title: 'Pendidikan', description: 'Riwayat pendidikan dan informasi studi.', icon: 'M12 14l9-5-9-5-9 5 9 5zm0 0v7m-6-10v5c3 3 9 3 12 0v-5' },
         keahlian: { title: 'Keahlian & Organisasi', description: 'Keahlian yang kamu kuasai dan pengalaman organisasi.', icon: 'M12 6v12m6-6H6m15 0a9 9 0 11-18 0 9 9 0 0118 0z' },
-        pengalaman: { title: 'Riwayat Kerja', internTitle: 'Pengalaman', description: 'Pengalaman kerja, magang, atau proyek.', icon: 'M3 7h18M5 7V5a2 2 0 012-2h10a2 2 0 012 2v2m-14 0v12h14V7' },
-        sosial: { title: 'Media Sosial', description: 'Tautan profil media sosialmu.', icon: 'M7 8a3 3 0 100-6 3 3 0 000 6zm10 14a3 3 0 100-6 3 3 0 000 6zM5 7l12 10' },
-        dokumen: { title: 'Dokumen', description: 'Dokumen pendukung sesuai jalur akun.', icon: 'M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2zm7 0v6h5' },
+        pengalaman: { title: 'Riwayat Kerja', internTitle: 'Pengalaman', description: 'Opsional. Pengalaman kerja, magang, atau proyek.', icon: 'M3 7h18M5 7V5a2 2 0 012-2h10a2 2 0 012 2v2m-14 0v12h14V7' },
+        sosial: { title: 'Media Sosial', description: 'Opsional. Tautan profil media sosialmu.', icon: 'M7 8a3 3 0 100-6 3 3 0 000 6zm10 14a3 3 0 100-6 3 3 0 000 6zM5 7l12 10' },
     };
 
     var LEGACY_MENU = {
@@ -22,8 +21,6 @@
         'riwayat-kerja': 'pengalaman',
         social: 'sosial',
         sosial: 'sosial',
-        docs: 'dokumen',
-        dokumen: 'dokumen',
         loa: 'biodata',
         sertifikat: 'biodata'
     };
@@ -350,7 +347,6 @@
             } else {
                 html += renderListMenu('work');
             }
-            html += '<p data-profile-work-error class="mt-3 text-xs text-rose-600" role="alert"></p>';
             return html;
         }
 
@@ -373,13 +369,6 @@
                 }).join('') + '</div>';
         }
 
-        function renderDocuments() {
-            return '<div class="rounded-2xl border border-orange-200 bg-orange-50 p-5 text-sm leading-6 text-orange-900">' +
-                'Berkas tidak disimpan di profil. Pilih lowongan terlebih dahulu; dokumen wajib akan diunggah pada detail lamaran yang sesuai.' +
-                '<a href="' + escapeHtml((global.EWF_CAREER_URLS || {}).jobs || '/pelamar/lowongan') + '" class="mt-4 inline-flex rounded-xl bg-orange-500 px-4 py-2 text-sm font-bold text-white hover:bg-orange-600">Lihat Lowongan</a>' +
-                '</div>';
-        }
-
         function renderMenuContent() {
             switch (state.menu) {
             case 'biodata':
@@ -392,8 +381,6 @@
                 return renderWork();
             case 'sosial':
                 return renderSocial();
-            case 'dokumen':
-                return renderDocuments();
             default:
                 return '';
             }
@@ -417,7 +404,7 @@
                 renderEmptyState(
                     root,
                     'Profil belum lengkap',
-                    'Lengkapi profil agar biodata, pendidikan, dan berkas tersimpan pada akunmu.',
+                    'Lengkapi profil agar biodata dan informasi pendukung tersimpan pada akunmu.',
                     (global.EWF_CAREER_URLS || {}).profilLengkapi || '/profil/lengkapi',
                     'Lengkapi Profil'
                 );
@@ -429,7 +416,7 @@
             var avatar = user.foto
                 ? '<img src="' + escapeHtml(user.foto) + '" alt="Foto profil ' + escapeHtml(user.nama) + '" class="h-full w-full object-cover">'
                 : '<span class="text-2xl font-extrabold text-orange-600" aria-hidden="true">' + escapeHtml(user.inisial || 'P') + '</span>';
-            var menus = ['biodata', 'pendidikan', 'keahlian', 'pengalaman', 'sosial', 'dokumen'];
+            var menus = ['biodata', 'pendidikan', 'keahlian', 'pengalaman', 'sosial'];
             var menuLinks = menus.map(function (key) {
                 var config = MENU[key];
                 var title = key === 'pengalaman' && profile.track === 'magang' ? config.internTitle : config.title;
@@ -439,7 +426,7 @@
                     ' lg:w-full"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="' + config.icon + '"/></svg><span>' + escapeHtml(title) + '</span></a>';
             }).join('');
             var menu = MENU[state.menu];
-            var editButton = !state.editing && state.menu !== 'dokumen'
+            var editButton = !state.editing
                 ? '<button type="button" data-profile-edit class="' + ui.buttonClass('ghost') + '">Ubah Data</button>'
                 : '';
             var menuContent = renderMenuContent();
@@ -554,13 +541,6 @@
             } else if (menu === 'pengalaman') {
                 var noWorkInput = form.querySelector('[name="profileNoWork"]');
                 var noWork = !!(noWorkInput && noWorkInput.checked);
-                if (state.draft.track === 'kerja' && !noWork && !(state.draft.work || []).length) {
-                    var workError = form.querySelector('[data-profile-work-error]');
-                    if (workError) {
-                        workError.textContent = 'Tambahkan minimal 1 pengalaman atau pilih belum ada pengalaman kerja.';
-                    }
-                    return;
-                }
                 patch.work = state.draft.work || [];
                 patch.noWork = state.draft.track === 'kerja' && noWork;
             }
