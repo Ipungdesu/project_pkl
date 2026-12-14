@@ -1,27 +1,28 @@
 <?php
 
-namespace Tests\Feature\Operator;
+namespace Tests\Feature\Admin;
 
 use App\Models\JobOpening;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Feature\Operator\OperatorPortalTestCase;
 
 class JobOpeningManagementTest extends OperatorPortalTestCase
 {
-    public function test_operator_can_create_and_view_a_job_card_with_image_and_position_count(): void
+    public function test_admin_can_create_and_view_a_job_card_with_image_and_position_count(): void
     {
         Storage::fake('public');
-        $operator = $this->createPanelUser('operator');
+        $admin = $this->createPanelUser('admin');
         $image = UploadedFile::fake()->image('opening.jpg', 1200, 600);
 
-        $this->actingAs($operator)
+        $this->actingAs($admin)
             ->get(route('admin.jobs.create'))
             ->assertOk()
             ->assertSee('Gambar lowongan')
             ->assertSee('type="file"', false);
 
-        $response = $this->actingAs($operator)->post(route('admin.jobs.store'), [
+        $response = $this->actingAs($admin)->post(route('admin.jobs.store'), [
             'title' => 'Analis Operasional',
             'type' => 'kerja',
             'description' => 'Mendukung kegiatan operasional.',
@@ -35,11 +36,11 @@ class JobOpeningManagementTest extends OperatorPortalTestCase
 
         $jobOpening = JobOpening::query()->where('title', 'Analis Operasional')->firstOrFail();
         $this->assertSame(3, $jobOpening->position_count);
-        $this->assertSame($operator->getKey(), $jobOpening->created_by);
+        $this->assertSame($admin->getKey(), $jobOpening->created_by);
         Storage::disk('public')->assertExists($jobOpening->image_path);
 
         $imageUrl = Storage::disk('public')->url($jobOpening->image_path);
-        $this->actingAs($operator)
+        $this->actingAs($admin)
             ->get(route('admin.jobs.index'))
             ->assertOk()
             ->assertSee('grid-cols-1', false)
@@ -48,14 +49,14 @@ class JobOpeningManagementTest extends OperatorPortalTestCase
             ->assertSee($imageUrl, false);
     }
 
-    public function test_operator_can_update_position_count_and_replace_the_job_image(): void
+    public function test_admin_can_update_position_count_and_replace_the_job_image(): void
     {
         Storage::fake('public');
-        $operator = $this->createPanelUser('operator');
+        $admin = $this->createPanelUser('admin');
         $oldImagePath = 'job-openings/old-image.jpg';
         Storage::disk('public')->put($oldImagePath, 'old image');
         $jobOpening = JobOpening::create([
-            'created_by' => $operator->getKey(),
+            'created_by' => $admin->getKey(),
             'title' => 'Asisten Administrasi',
             'type' => 'magang',
             'description' => 'Mendukung tim administrasi.',
@@ -63,7 +64,7 @@ class JobOpeningManagementTest extends OperatorPortalTestCase
             'position_count' => 1,
         ]);
 
-        $response = $this->actingAs($operator)->put(route('admin.jobs.update', $jobOpening), [
+        $response = $this->actingAs($admin)->put(route('admin.jobs.update', $jobOpening), [
             'title' => $jobOpening->title,
             'type' => $jobOpening->type,
             'description' => $jobOpening->description,
@@ -80,7 +81,7 @@ class JobOpeningManagementTest extends OperatorPortalTestCase
         Storage::disk('public')->assertMissing($oldImagePath);
         Storage::disk('public')->assertExists($jobOpening->image_path);
 
-        $this->actingAs($operator)
+        $this->actingAs($admin)
             ->get(route('admin.jobs.edit', $jobOpening))
             ->assertOk()
             ->assertSee('Gambar lowongan')
@@ -90,9 +91,9 @@ class JobOpeningManagementTest extends OperatorPortalTestCase
     public function test_invalid_position_count_and_non_image_upload_are_rejected(): void
     {
         Storage::fake('public');
-        $operator = $this->createPanelUser('operator');
+        $admin = $this->createPanelUser('admin');
 
-        $this->actingAs($operator)->post(route('admin.jobs.store'), [
+        $this->actingAs($admin)->post(route('admin.jobs.store'), [
             'title' => 'Lowongan Tidak Valid',
             'type' => 'kerja',
             'description' => 'Deskripsi lowongan.',
@@ -108,6 +109,7 @@ class JobOpeningManagementTest extends OperatorPortalTestCase
         return User::forceCreate([
             'name' => ucfirst($role).' User',
             'email' => $role.'-jobs@example.test',
+            'email_verified_at' => now(),
             'password' => 'test-password',
             'role' => $role,
             'status' => 'active',
