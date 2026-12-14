@@ -114,7 +114,7 @@ class LoginSecurityTest extends PostgresFeatureTestCase
         $this->post(route('login'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('karir'));
+        ])->assertRedirect(route('beranda'));
 
         $this->assertAuthenticatedAs($user);
     }

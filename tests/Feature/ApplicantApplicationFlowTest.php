@@ -224,8 +224,17 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
                         'kota' => 'Surabaya',
                         'daruratNama' => 'Kontak Keluarga',
                         'darurat' => '081298765432',
-                        'jenjang' => 'S1',
                     ],
+                    'edu' => [[
+                        'jenjang' => 'S1',
+                        'inst' => 'Universitas Contoh',
+                        'prodi' => 'Sistem Informasi',
+                        'kota' => 'Surabaya',
+                        'ipk' => '3.50',
+                        'mulai' => '2018',
+                        'lulus' => '2022',
+                        'now' => false,
+                    ]],
                 ],
             ])
             ->assertOk()
@@ -319,7 +328,7 @@ class ApplicantApplicationFlowTest extends PostgresFeatureTestCase
                 ],
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('profile.bio.jenjang');
+            ->assertJsonValidationErrors('profile.edu');
 
         $this->assertNull($applicant->fresh()->profile);
     }

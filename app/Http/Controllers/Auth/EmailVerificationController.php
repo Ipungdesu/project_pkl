@@ -157,7 +157,8 @@ class EmailVerificationController extends Controller
         return match ($user->role) {
             'operator' => 'operator.dashboard',
             'admin' => 'admin.dashboard',
-            null, 'magang', 'karyawan' => 'karir',
+            null => 'beranda',
+            'magang', 'karyawan' => 'karir',
             default => 'karyawan.dashboard',
         };
     }

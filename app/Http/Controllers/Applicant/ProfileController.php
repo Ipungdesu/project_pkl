@@ -162,8 +162,10 @@ class ProfileController extends Controller
                 throw ValidationException::withMessages(['profile.bio.nik' => 'NIK wajib diisi.']);
             }
 
-            if (! filled($bio['jenjang'] ?? null) && ! filled($profile->last_education)) {
-                throw ValidationException::withMessages(['profile.bio.jenjang' => 'Jenjang pendidikan wajib dipilih.']);
+            $educationLevel = collect($education)->first(fn (array $item): bool => filled($item['jenjang'] ?? null));
+
+            if (! filled($educationLevel['jenjang'] ?? null) && ! filled($profile->last_education)) {
+                throw ValidationException::withMessages(['profile.edu' => 'Jenjang pendidikan wajib dipilih.']);
             }
         }
 
@@ -185,8 +187,10 @@ class ProfileController extends Controller
                     $profile->address = $bio['alamat'];
                 }
 
-                if (filled($bio['jenjang'] ?? null)) {
-                    $profile->last_education = $bio['jenjang'];
+                $educationLevel = collect($education)->first(fn (array $item): bool => filled($item['jenjang'] ?? null));
+
+                if (filled($educationLevel['jenjang'] ?? null)) {
+                    $profile->last_education = $educationLevel['jenjang'];
                 }
 
                 if (filled($bio['nik'] ?? null)) {

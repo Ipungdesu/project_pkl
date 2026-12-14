@@ -23,10 +23,10 @@
         review: 'Tinjau Data'
     };
     var STEP_HEADERS = {
-        bio: ['Biodata & Jenjang Pendidikan', 'Lengkapi identitas diri Anda dengan benar untuk keperluan administrasi rekrutmen.'],
+        bio: ['Biodata', 'Lengkapi identitas diri Anda dengan benar untuk keperluan administrasi rekrutmen.'],
         edu: ['Riwayat Pendidikan', 'Tambahkan minimal 1 dan maksimal 3 riwayat pendidikan terakhir Anda.'],
         skill: ['Keahlian & Organisasi', 'Masukkan keahlian yang Anda kuasai serta pengalaman organisasi (opsional).'],
-        work: ['Riwayat Kerja', 'Cantumkan pengalaman kerja terakhir Anda (maks. 3) atau centang jika belum memiliki pengalaman.'],
+        work: ['Pengalaman (Opsional)', 'Tambahkan pengalaman kerja, magang, atau proyek jika ada. Bagian ini dapat dilewati.'],
         social: ['Media Sosial (Opsional)', 'Tautan profil media sosial profesional atau personal Anda.']
     };
     var YEARS = (function () {
@@ -184,7 +184,6 @@
         bio: [
             { n: 'nama', l: 'Nama Lengkap', req: true, full: true, maxLength: 255, ph: 'Masukkan nama lengkap sesuai KTP' },
             { n: 'nik', l: 'NIK', req: true, requiredMessage: NIK_MSG, inputmode: 'numeric', maxLength: 16, re: NIK_RE, msg: NIK_MSG, ph: '16 digit angka' },
-            { n: 'jenjang', l: 'Jenjang Pendidikan', t: 'select', opt: ['SMA/SMK', 'D3', 'D4', 'S1', 'S2'], req: true },
             { n: 'jk', l: 'Jenis Kelamin', t: 'radio', opt: ['Laki-Laki', 'Perempuan'], req: true },
             { n: 'tempatLahir', l: 'Tempat Lahir', req: true, maxLength: 255, ph: 'Masukkan kota/kabupaten tempat lahir' },
             { n: 'lahir', l: 'Tanggal Lahir', t: 'date', req: true },
@@ -424,7 +423,7 @@
         box.parentNode.replaceChild(freshBox, box);
         box = freshBox;
 
-        var allKeys = ['bio'];
+        var allKeys = ['bio', 'edu', 'skill', 'work', 'social'];
         var params = new URLSearchParams(global.location.search);
         var editOnly = params.get('edit');
         var profileMenuByStep = {
@@ -457,7 +456,7 @@
                 }));
             },
             skill: function (p) { return (p.skills || []).length > 0; },
-            work: function (p) { return !!p.noWork || (p.work || []).length > 0; },
+            work: function () { return true; },
             social: function () { return true; },
             review: function () { return true; }
         };
@@ -784,10 +783,6 @@
                     if (profile.noWork) return true;
                     if (state.itemForm) {
                         ui.toast('Simpan atau batalkan formulir riwayat kerja yang sedang terbuka terlebih dahulu.');
-                        return false;
-                    }
-                    if (!(profile.work || []).length) {
-                        ui.toast('Tambahkan minimal 1 riwayat kerja atau centang "Belum ada pengalaman kerja".');
                         return false;
                     }
                     return true;
