@@ -368,50 +368,93 @@
             if (desktopGuest) desktopGuest.classList.add('hidden');
             if (mobileGuest) mobileGuest.classList.add('hidden');
 
+            var authData = global.EWF_CAREER_AUTH_USER || {};
+            var isApplicant = authData.role === 'magang' || authData.role === 'karyawan';
+            var panelUrl = authData.role === 'admin'
+                ? urls.adminPanel
+                : authData.role === 'operator'
+                    ? urls.operatorPanel
+                    : null;
+            var panelLabel = authData.role === 'admin' ? 'Panel Admin' : 'Panel Operator';
             var avatarHtml = user.foto
                 ? '<img src="' + esc(user.foto) + '" alt="' + esc(user.nama) + '" class="w-full h-full object-cover">'
                 : '<span class="text-xs font-extrabold text-white">' + esc(user.inisial) + '</span>';
+            var desktopMenuLinks = isApplicant
+                ? '    <a role="menuitem" href="' + esc(urls.profil || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Profil</a>' +
+                  '    <a role="menuitem" href="' + esc(urls.riwayat || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Riwayat Lamaran</a>' +
+                  '    <a role="menuitem" href="' + esc(urls.gantiPassword || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Ubah Sandi</a>'
+                : '    <a role="menuitem" href="' + esc(urls.profil || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Profil</a>' +
+                  '    <a role="menuitem" href="' + esc(urls.karir || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Peluang Karir</a>' +
+                  '    <a role="menuitem" href="' + esc(urls.riwayat || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Riwayat Lamaran</a>';
+            var mobileMenuLinks = isApplicant
+                ? '  <a href="' + esc(urls.profil || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Profil</a>' +
+                  '  <a href="' + esc(urls.riwayat || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Riwayat Lamaran</a>' +
+                  '  <a href="' + esc(urls.gantiPassword || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Ubah Sandi</a>'
+                : '  <a href="' + esc(urls.profil || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Profil</a>' +
+                  '  <a href="' + esc(urls.karir || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Peluang Karir</a>' +
+                  '  <a href="' + esc(urls.riwayat || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Riwayat Lamaran</a>';
 
             if (desktopAuth) {
                 desktopAuth.classList.remove('hidden');
-                desktopAuth.innerHTML =
-                    '<div class="relative" id="ewfUserDropdownWrap">' +
-                    '  <button type="button" id="ewfUserMenuBtn" aria-haspopup="true" aria-expanded="false"' +
-                    '    class="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-white hover:bg-orange-50/70 border border-orange-200 text-gray-800 shadow-xs transition cursor-pointer">' +
-                    '    <span class="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center overflow-hidden shrink-0">' + avatarHtml + '</span>' +
-                    '    <span class="text-xs sm:text-sm font-bold text-gray-900 max-w-[140px] truncate">' + esc(user.nama) + '</span>' +
-                    '    <svg class="w-4 h-4 text-gray-500 transition-transform" data-ewf-chev fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>' +
-                    '  </button>' +
-                    '  <div id="ewfUserDropdown" role="menu" class="hidden absolute right-0 mt-2.5 w-56 bg-white rounded-2xl border border-gray-100 shadow-xl py-2 z-50">' +
-                    '    <div class="px-4 py-2 border-b border-gray-100 mb-1">' +
-                    '      <p class="text-xs font-bold text-gray-900 truncate">' + esc(user.nama) + '</p>' +
-                    '      <p class="text-[11px] text-gray-500 truncate">' + esc(user.email) + '</p>' +
-                    '    </div>' +
-                    '    <a role="menuitem" href="' + esc(urls.profil || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Profil</a>' +
-                    '    <a role="menuitem" href="' + esc(urls.karir || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Peluang Karir</a>' +
-                    '    <a role="menuitem" href="' + esc(urls.riwayat || '#') + '" class="flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition">Riwayat Lamaran</a>' +
-                    '    <hr class="my-1.5 border-gray-100">' +
-                    '    <button type="button" role="menuitem" data-ewf-logout class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer">Log Out</button>' +
-                    '  </div>' +
-                    '</div>';
+                if (panelUrl) {
+                    desktopAuth.innerHTML =
+                        '<div class="flex items-center gap-2">' +
+                        '  <a href="' + esc(panelUrl) + '" class="inline-flex items-center justify-center rounded-full bg-orange-500 px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-orange-600 sm:text-sm">' +
+                        esc(panelLabel) +
+                        '  </a>' +
+                        '  <button type="button" data-ewf-logout class="rounded-full px-3 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-gray-900">Log Out</button>' +
+                        '</div>';
+                } else {
+                    desktopAuth.innerHTML =
+                        '<div class="relative" id="ewfUserDropdownWrap">' +
+                        '  <button type="button" id="ewfUserMenuBtn" aria-haspopup="true" aria-expanded="false"' +
+                        '    class="flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-white hover:bg-orange-50/70 border border-orange-200 text-gray-800 shadow-xs transition cursor-pointer">' +
+                        '    <span class="w-8 h-8 rounded-full bg-orange-500 flex items-center justify-center overflow-hidden shrink-0">' + avatarHtml + '</span>' +
+                        '    <span class="text-xs sm:text-sm font-bold text-gray-900 max-w-[140px] truncate">' + esc(user.nama) + '</span>' +
+                        '    <svg class="w-4 h-4 text-gray-500 transition-transform" data-ewf-chev fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>' +
+                        '  </button>' +
+                        '  <div id="ewfUserDropdown" role="menu" class="hidden absolute right-0 mt-2.5 w-56 bg-white rounded-2xl border border-gray-100 shadow-xl py-2 z-50">' +
+                        '    <div class="px-4 py-2 border-b border-gray-100 mb-1">' +
+                        '      <p class="text-xs font-bold text-gray-900 truncate">' + esc(user.nama) + '</p>' +
+                        '      <p class="text-[11px] text-gray-500 truncate">' + esc(user.email) + '</p>' +
+                        '    </div>' +
+                        desktopMenuLinks +
+                        '    <hr class="my-1.5 border-gray-100">' +
+                        '    <button type="button" role="menuitem" data-ewf-logout class="w-full text-left flex items-center gap-2.5 px-4 py-2 text-xs sm:text-sm font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer">Log Out</button>' +
+                        '  </div>' +
+                        '</div>';
+                }
             }
 
             if (mobileAuth) {
                 mobileAuth.classList.remove('hidden');
-                mobileAuth.innerHTML =
-                    '<div class="pt-3 mt-1 border-t border-gray-100 space-y-2">' +
-                    '  <div class="flex items-center gap-3 px-3 py-2 bg-orange-50/70 rounded-xl border border-orange-100">' +
-                    '    <span class="w-9 h-9 rounded-full bg-orange-500 flex items-center justify-center overflow-hidden shrink-0">' + avatarHtml + '</span>' +
-                    '    <div class="min-w-0">' +
-                    '      <p class="text-xs font-bold text-gray-900 truncate">' + esc(user.nama) + '</p>' +
-                    '      <p class="text-[11px] text-gray-500 truncate">' + esc(user.email) + '</p>' +
-                    '    </div>' +
-                    '  </div>' +
-                    '  <a href="' + esc(urls.profil || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Profil</a>' +
-                    '  <a href="' + esc(urls.karir || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Peluang Karir</a>' +
-                    '  <a href="' + esc(urls.riwayat || '#') + '" class="block px-3 py-2 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50">Riwayat Lamaran</a>' +
-                    '  <button type="button" data-ewf-logout class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">Log Out</button>' +
-                    '</div>';
+                if (panelUrl) {
+                    mobileAuth.innerHTML =
+                        '<div class="pt-3 mt-1 border-t border-gray-100 space-y-2">' +
+                        '  <div class="flex items-center gap-3 px-3 py-2 bg-orange-50/70 rounded-xl border border-orange-100">' +
+                        '    <span class="w-9 h-9 rounded-full bg-orange-500 flex items-center justify-center overflow-hidden shrink-0">' + avatarHtml + '</span>' +
+                        '    <div class="min-w-0">' +
+                        '      <p class="text-xs font-bold text-gray-900 truncate">' + esc(user.nama) + '</p>' +
+                        '      <p class="text-[11px] text-gray-500 truncate">' + esc(user.email) + '</p>' +
+                        '    </div>' +
+                        '  </div>' +
+                        '  <a href="' + esc(panelUrl) + '" class="block rounded-lg bg-orange-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-orange-600">' + esc(panelLabel) + '</a>' +
+                        '  <button type="button" data-ewf-logout class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">Log Out</button>' +
+                        '</div>';
+                } else {
+                    mobileAuth.innerHTML =
+                        '<div class="pt-3 mt-1 border-t border-gray-100 space-y-2">' +
+                        '  <div class="flex items-center gap-3 px-3 py-2 bg-orange-50/70 rounded-xl border border-orange-100">' +
+                        '    <span class="w-9 h-9 rounded-full bg-orange-500 flex items-center justify-center overflow-hidden shrink-0">' + avatarHtml + '</span>' +
+                        '    <div class="min-w-0">' +
+                        '      <p class="text-xs font-bold text-gray-900 truncate">' + esc(user.nama) + '</p>' +
+                        '      <p class="text-[11px] text-gray-500 truncate">' + esc(user.email) + '</p>' +
+                        '    </div>' +
+                        '  </div>' +
+                        mobileMenuLinks +
+                        '  <button type="button" data-ewf-logout class="w-full text-left px-3 py-2 rounded-lg text-sm font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">Log Out</button>' +
+                        '</div>';
+                }
             }
             markNavbarReady();
         },

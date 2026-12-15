@@ -67,6 +67,26 @@ class RoleAccessTest extends PostgresFeatureTestCase
         }
     }
 
+    public function test_public_navbar_exposes_staff_panel_destinations_by_role(): void
+    {
+        foreach ([
+            'admin' => 'admin.dashboard',
+            'operator' => 'operator.dashboard',
+        ] as $role => $panelRoute) {
+            $user = User::factory()->create();
+            $user->forceFill(['role' => $role, 'status' => 'active'])->save();
+
+            $response = $this->actingAs($user)
+                ->get(route('beranda'))
+                ->assertOk();
+
+            $response->assertSee('\u0022role\u0022:\u0022'.$role.'\u0022', false)
+                ->assertSee('adminPanel: "'.route('admin.dashboard').'"', false)
+                ->assertSee('operatorPanel: "'.route('operator.dashboard').'"', false)
+                ->assertSee(route($panelRoute), false);
+        }
+    }
+
     public function test_dashboard_pages_include_logout_and_security_headers(): void
     {
         $operator = User::factory()->create();

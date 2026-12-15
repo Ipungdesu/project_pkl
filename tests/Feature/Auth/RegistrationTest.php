@@ -17,6 +17,10 @@ class RegistrationTest extends PostgresFeatureTestCase
             ->assertSee('Buat Akun')
             ->assertSee('Jalur Karir')
             ->assertSee('name="track"', false)
+            ->assertSee('data-r="len"', false)
+            ->assertSee('data-r="up"', false)
+            ->assertSee('data-r="num"', false)
+            ->assertSee('data-r="sym"', false)
             ->assertDontSee('name="role"', false)
             ->assertDontSee('Demo');
     }
