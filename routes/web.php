@@ -249,6 +249,8 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         // 5. Pengaturan Akun & Profil
         Route::get('/pengaturan', [SettingController::class, 'index'])->name('pengaturan.index');
         Route::put('/pengaturan/profil', [SettingController::class, 'updateProfile'])->name('pengaturan.profile');
+        Route::put('/pengaturan/avatar', [SettingController::class, 'updateAvatar'])->name('pengaturan.avatar.update');
+        Route::delete('/pengaturan/avatar', [SettingController::class, 'destroyAvatar'])->name('pengaturan.avatar.destroy');
         Route::put('/pengaturan/password', [SettingController::class, 'updatePassword'])->name('pengaturan.password');
 
         // 6. Karyawan
