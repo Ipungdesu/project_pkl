@@ -30,6 +30,18 @@ Route::get('/profil', [ProfileController::class, 'careerProfile'])
     ->middleware(['auth', 'email.verified'])
     ->name('profil');
 
+Route::middleware(['auth', 'email.verified', 'role:magang'])
+    ->prefix('pelamar/dokumen-terbit')
+    ->name('applicant.issued-documents.')
+    ->group(function (): void {
+        Route::get('/', [ProfileController::class, 'issuedDocuments'])
+            ->name('index');
+        Route::get('/{issuedDocument}/pratinjau', [ProfileController::class, 'previewIssuedDocument'])
+            ->name('preview');
+        Route::get('/{issuedDocument}/unduh', [ProfileController::class, 'downloadIssuedDocument'])
+            ->name('download');
+    });
+
 Route::get('/riwayat-lamaran', [KarirController::class, 'history'])
     ->middleware(['auth', 'email.verified', 'role:magang,karyawan'])
     ->name('lamaran.riwayat');

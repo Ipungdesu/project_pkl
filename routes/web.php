@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\JobOpeningController as AdminJobOpeningController
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Applicant\ApplicationController;
 use App\Http\Controllers\Applicant\JobOpeningController;
+use App\Http\Controllers\Applicant\PasswordController as ApplicantPasswordController;
 use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationController;
@@ -154,6 +155,11 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
     Route::middleware('role:magang,karyawan')->prefix('pelamar')->name('applicant.')->group(function (): void {
         Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+        Route::get('/ganti-kata-sandi', [ApplicantPasswordController::class, 'edit'])
+            ->name('password.edit');
+        Route::put('/ganti-kata-sandi', [ApplicantPasswordController::class, 'update'])
+            ->middleware('throttle:6,1')
+            ->name('password.update');
         Route::get('/lowongan', [JobOpeningController::class, 'index'])->name('jobs.index');
         Route::get('/lamaran', [ApplicationController::class, 'index'])->name('applications.index');
         Route::get('/lamaran/{application}', [ApplicationController::class, 'show'])->name('applications.show');

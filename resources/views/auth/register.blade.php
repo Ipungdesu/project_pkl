@@ -39,8 +39,7 @@
             </label>
         </div>
 
-        <!-- Dynamic Password Box (Password, Meter, Rules, Confirm Password) -->
-        <div class="pw" data-n="password"></div>
+        @include('partials.password-fields')
         @error('password')
             <p class="mb-1 text-[11px] font-medium text-rose-600" role="alert">{{ $message }}</p>
         @enderror

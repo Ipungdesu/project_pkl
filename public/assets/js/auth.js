@@ -64,10 +64,12 @@
         $$('.pw', container).forEach(function (box) {
             var n = box.dataset.n;
             var confirmationName = n === 'password' ? 'password_confirmation' : 'c' + n;
-            box.innerHTML = '<label class="f"><b>Password <em>*</em></b><input name="' + n + '" data-pw type="password" autocomplete="new-password" placeholder="Buat password minimal 8 karakter"><button class="eye" type="button" aria-label="Tampilkan password">' + EYE + '</button><span class="err"></span></label>' +
-                '<div class="meter"><i></i><i></i><i></i><i></i></div><div class="meterl"><span></span></div>' +
-                '<ul class="rules"><li data-r="len">Minimal 8 karakter</li><li data-r="up">Huruf kapital (A–Z)</li><li data-r="num">Angka (0–9)</li><li data-r="sym">Simbol (! @ # $ …)</li></ul>' +
-                '<label class="f"><b>Konfirmasi Password <em>*</em></b><input name="' + confirmationName + '" data-cf type="password" autocomplete="new-password" placeholder="Ulangi password Anda"><button class="eye" type="button" aria-label="Tampilkan password">' + EYE + '</button><span class="err"></span></label>';
+            if (!$('[data-pw]', box) || !$('[data-cf]', box)) {
+                box.innerHTML = '<label class="f"><b>Password <em>*</em></b><input name="' + n + '" data-pw type="password" autocomplete="new-password" placeholder="Buat password minimal 8 karakter"><button class="eye" type="button" aria-label="Tampilkan password">' + EYE + '</button><span class="err"></span></label>' +
+                    '<div class="meter"><i></i><i></i><i></i><i></i></div><div class="meterl"><span></span></div>' +
+                    '<ul class="rules"><li data-r="len">Minimal 8 karakter</li><li data-r="up">Huruf kapital (A–Z)</li><li data-r="num">Angka (0–9)</li><li data-r="sym">Simbol (! @ # $ …)</li></ul>' +
+                    '<label class="f"><b>Konfirmasi Password <em>*</em></b><input name="' + confirmationName + '" data-cf type="password" autocomplete="new-password" placeholder="Ulangi password Anda"><button class="eye" type="button" aria-label="Tampilkan password">' + EYE + '</button><span class="err"></span></label>';
+            }
 
             var pw = $('[data-pw]', box), cf = $('[data-cf]', box);
             if (pw && cf) {
@@ -118,6 +120,24 @@
                 if (!ok) {
                     e.preventDefault();
                     var b = $('.f.bad input', f); if (b) b.focus();
+                }
+            };
+        }
+
+        var fc = $('#fChangePassword', container);
+        if (fc) {
+            fc.onsubmit = function (e) {
+                var f = e.target;
+                var currentPassword = f.elements.namedItem('current_password');
+                var ok = !!currentPassword.value;
+
+                if (!ok) err(currentPassword, 'Kata sandi saat ini wajib diisi.');
+                if (!pwOK($('.pw', f))) ok = false;
+
+                if (!ok) {
+                    e.preventDefault();
+                    var firstInvalidInput = $('.f.bad input', f);
+                    if (firstInvalidInput) firstInvalidInput.focus();
                 }
             };
         }

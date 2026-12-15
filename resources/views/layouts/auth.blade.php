@@ -13,64 +13,7 @@
     @vite(['resources/css/app.css'])
 
     <style>
-        /* Komponen Form Presisi & Kompak */
-        .f { display: block; position: relative; margin-bottom: 0.65rem; }
-        .f > b { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #374151; margin-bottom: 0.25rem; }
-        .f > b em { color: #e11d48; font-style: normal; margin-left: 2px; }
-        .f input {
-            width: 100%;
-            height: 2.45rem;
-            border-radius: 0.65rem;
-            border: 1px solid #d1d5db;
-            background: #ffffff;
-            color: #111827;
-            padding: 0 0.85rem;
-            font-size: 0.8125rem;
-            font-weight: 500;
-            outline: none;
-            transition: all 0.15s ease;
-        }
-        .f input::placeholder { color: #9ca3af; font-size: 0.78rem; }
-        .f input:focus {
-            border-color: #f7941d;
-            box-shadow: 0 0 0 3px rgba(247, 148, 29, 0.18);
-        }
-        .f.bad input {
-            border-color: #ef4444;
-            background-color: #fffafb;
-        }
-        .f.bad input:focus {
-            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
-        }
-        .err {
-            display: none;
-            color: #ef4444;
-            font-size: 0.7rem;
-            font-weight: 500;
-            margin-top: 0.2rem;
-        }
-        .f.bad .err, .capw.bad .err { display: block; }
-        
-        /* Tombol Eye */
-        .eye {
-            position: absolute;
-            right: 0.5rem;
-            top: 1.65rem;
-            width: 1.85rem;
-            height: 1.85rem;
-            border: 0;
-            background: transparent;
-            color: #9ca3af;
-            cursor: pointer;
-            border-radius: 0.375rem;
-            display: grid;
-            place-items: center;
-            transition: color 0.15s ease;
-        }
-        .eye:hover { color: #4b5563; }
-        .eye svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-        .eye .sl { display: none; }
-        .eye.on .sl { display: block; }
+        .capw.bad .err { display: block; }
         
         /* Captcha Box Kompak */
         .capw { margin-bottom: 0.55rem; }
@@ -136,49 +79,6 @@
             line-height: 1;
         }
         .capw.bad .cap { border-color: #f87171; background: #fff5f5; }
-
-        /* Password Meter & Rules Kompak */
-        .meter {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 0.3rem;
-            margin: -0.15rem 0 0.25rem;
-        }
-        .meter i {
-            height: 3.5px;
-            border-radius: 9999px;
-            background: #e5e7eb;
-            transition: background 0.25s ease;
-        }
-        .meterl { height: 0.95rem; font-size: 0.7rem; font-weight: 700; }
-        .rules {
-            list-style: none;
-            margin: 0 0 0.65rem;
-            padding: 0;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 0.25rem 0.5rem;
-            font-size: 0.7rem;
-            color: #6b7280;
-        }
-        @media (max-width: 640px) {
-            .rules { grid-template-columns: 1fr; }
-        }
-        .rules li { display: flex; align-items: center; gap: 0.35rem; }
-        .rules li::before {
-            content: "";
-            width: 0.75rem;
-            height: 0.75rem;
-            border-radius: 50%;
-            border: 1.5px solid #cbd5e1;
-            flex-shrink: 0;
-            transition: all 0.15s ease;
-        }
-        .rules li.ok { color: #16a34a; font-weight: 600; }
-        .rules li.ok::before {
-            background: #16a34a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.3l2.3 2.3 4.7-4.9' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/10px no-repeat;
-            border-color: #16a34a;
-        }
 
         /* Input OTP Kompak */
         .otp { display: flex; gap: 0.45rem; justify-content: center; margin: 0.4rem 0 0.65rem; }
@@ -337,6 +237,6 @@
 
     <!-- Scripts -->
     <script src="{{ asset('assets/js/globe.js') }}"></script>
-    <script src="{{ asset('assets/js/auth.js') }}"></script>
+    <script src="{{ asset('assets/js/auth.js') }}?v={{ filemtime(public_path('assets/js/auth.js')) }}"></script>
 </body>
 </html>

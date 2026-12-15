@@ -422,9 +422,13 @@
             profilLengkapi: "{{ route('profil.lengkapi') }}",
             profil: "{{ route('profil') }}",
             riwayat: "{{ route('lamaran.riwayat') }}",
+            gantiPassword: "{{ route('applicant.password.edit') }}",
             profileRead: "{{ route('applicant.profile.career-data.read') }}",
             profileSave: "{{ route('applicant.profile.career-data.update') }}",
             profileDocumentsSave: "{{ route('applicant.profile.documents.store') }}",
+            issuedDocumentsRead: "{{ route('applicant.issued-documents.index') }}",
+            adminPanel: "{{ route('admin.dashboard') }}",
+            operatorPanel: "{{ route('operator.dashboard') }}",
             login: "{{ route('login') }}",
             register: "{{ route('register') }}"
         };
@@ -434,7 +438,7 @@
     </form>
     <script defer src="{{ asset('js/career-mock.js') }}"></script>
     <script defer src="{{ asset('js/career-auth-bridge.js') }}"></script>
-    <script defer src="{{ asset('js/career-ui.js') }}"></script>
+    <script defer src="{{ asset('js/career-ui.js') }}?v={{ filemtime(public_path('js/career-ui.js')) }}"></script>
     @if (request()->routeIs('karir'))
         <script defer src="{{ asset('js/career-catalog.js') }}"></script>
     @endif
