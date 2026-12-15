@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ApplicationController as AdminApplicationControll
 use App\Http\Controllers\Admin\CalonNasabahController;
 use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\InternController;
 use App\Http\Controllers\Admin\JobOpeningController as AdminJobOpeningController;
@@ -175,10 +176,22 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
             ->parameters(['jobs' => 'jobOpening']);
         Route::patch('/jobs/{jobOpening}/toggle', [AdminJobOpeningController::class, 'toggle'])
             ->name('jobs.toggle');
+
+        // Dokumen Resmi Magang (LoA / Form Penerimaan) — khusus admin.
+        Route::get('/documents', [AdminDocumentController::class, 'index'])->name('documents.index');
+        Route::get('/documents/create', [AdminDocumentController::class, 'create'])->name('documents.create');
+        Route::post('/documents', [AdminDocumentController::class, 'store'])->name('documents.store');
+        Route::get('/documents/{issuedDocument}/edit', [AdminDocumentController::class, 'edit'])->name('documents.edit');
+        Route::put('/documents/{issuedDocument}', [AdminDocumentController::class, 'update'])->name('documents.update');
+        Route::post('/documents/{issuedDocument}/issue', [AdminDocumentController::class, 'issue'])->name('documents.issue');
+        Route::patch('/documents/{issuedDocument}/schedule', [AdminDocumentController::class, 'schedule'])->name('documents.schedule');
+        Route::post('/documents/{issuedDocument}/revoke', [AdminDocumentController::class, 'revoke'])->name('documents.revoke');
+        Route::get('/documents/{issuedDocument}/preview', [AdminDocumentController::class, 'preview'])->name('documents.preview');
+        Route::get('/documents/{issuedDocument}/print', [AdminDocumentController::class, 'print'])->name('documents.print');
     });
 
     Route::middleware(['role:admin,operator', CacheAdminPages::class])->prefix('admin')->name('admin.')->group(function (): void {
-        Route::get('/application', fn() => redirect()->route('admin.applications.index'))
+        Route::get('/application', fn () => redirect()->route('admin.applications.index'))
             ->name('application.index');
         Route::get('/applications', [AdminApplicationController::class, 'index'])->name('applications.index');
         Route::get('/applications/{application}', [AdminApplicationController::class, 'show'])->name('applications.show');
@@ -241,15 +254,15 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
     });
 
     // URL dashboard pelamar lama diarahkan kembali ke halaman karir publik.
-    Route::get('/magang/dashboard', fn() => redirect()->route('karir'))
+    Route::get('/magang/dashboard', fn () => redirect()->route('karir'))
         ->middleware('role:magang')
         ->name('magang.dashboard');
 
-    Route::get('/karyawan/dashboard', fn() => redirect()->route('karir'))
+    Route::get('/karyawan/dashboard', fn () => redirect()->route('karir'))
         ->middleware('role:karyawan')
         ->name('karyawan.dashboard');
 
 });
 
 // require __DIR__ . '/auth.php';
-require __DIR__ . '/karir.php';
+require __DIR__.'/karir.php';
