@@ -19,6 +19,7 @@ use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\Auth\PasswordOtpController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Intern\DocumentController as InternDocumentController;
 use App\Http\Controllers\KarirController;
 use App\Http\Controllers\Operator\AuditTrailController;
 use App\Http\Controllers\Operator\DashboardController as OperatorDashboardController;
@@ -257,6 +258,12 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
     Route::get('/magang/dashboard', fn () => redirect()->route('karir'))
         ->middleware('role:magang')
         ->name('magang.dashboard');
+
+    // Dokumen Resmi Peserta Magang (berbasis kepemilikan intern_placements, tanpa middleware role:magang).
+    Route::prefix('magang')->name('magang.')->group(function (): void {
+        Route::get('/dokumen', [InternDocumentController::class, 'index'])->name('documents.index');
+        Route::get('/dokumen/{issuedDocument}', [InternDocumentController::class, 'show'])->name('documents.show');
+    });
 
     Route::get('/karyawan/dashboard', fn () => redirect()->route('karir'))
         ->middleware('role:karyawan')
