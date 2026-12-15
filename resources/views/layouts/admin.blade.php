@@ -85,11 +85,13 @@
                     'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.sertifikat.*'),
                     'text-gray-600 hover:text-ewf-orange' => ! request()->routeIs('admin.sertifikat.*'),
                 ])>Sertifikat</a>
-                <a href="{{ route('admin.pengaturan.index') }}" @class([
-                    'whitespace-nowrap rounded-full px-3.5 py-2 transition-colors',
-                    'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.pengaturan.*'),
-                    'text-gray-600 hover:text-ewf-orange' => ! request()->routeIs('admin.pengaturan.*'),
-                ])>Pengaturan</a>
+                @if (auth()->user()?->isAdmin())
+                    <a href="{{ route('admin.documents.index') }}" @class([
+                        'whitespace-nowrap rounded-full px-3.5 py-2 transition-colors',
+                        'bg-gradient-to-r from-ewf-orange to-ewf-amber font-semibold text-white shadow-sm' => request()->routeIs('admin.documents.*'),
+                        'text-gray-600 hover:text-ewf-orange' => ! request()->routeIs('admin.documents.*'),
+                    ])>Dokumen LoA</a>
+                @endif
                 <span class="mx-1 font-light text-gray-300">|</span>
                 <a href="{{ route('beranda') }}" class="flex whitespace-nowrap items-center gap-1 rounded-full px-3 py-2 text-xs text-gray-500 transition-colors hover:bg-white hover:text-gray-900">
                     <span>Beranda Web</span>
@@ -97,14 +99,54 @@
                 </a>
             </nav>
 
+            @php
+                $authUser = auth()->user();
+                $adminName = trim((string) ($authUser?->name ?? 'Admin'));
+                $adminInitials = collect(preg_split('/\s+/', $adminName) ?: [])
+                    ->filter()
+                    ->take(2)
+                    ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+                    ->implode('') ?: 'AD';
+            @endphp
+
             <div class="flex shrink-0 items-center gap-3 sm:gap-4">
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="flex items-center gap-1.5 rounded-full border border-red-200 px-3.5 py-1.5 text-xs font-semibold text-red-600 shadow-sm transition-colors hover:bg-red-50 sm:text-sm">
-                        <span class="material-symbols-outlined text-[17px]">logout</span>
-                        <span>Logout</span>
-                    </button>
-                </form>
+                <details class="group relative">
+                    <summary class="flex cursor-pointer list-none items-center gap-2.5 rounded-full border border-gray-200 bg-white py-1 pl-1.5 pr-3 shadow-sm transition-colors hover:border-ewf-orange/40 hover:bg-orange-50/40" aria-label="Menu profil admin">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-ewf-orange to-ewf-amber text-xs font-bold text-white shadow-sm">
+                            {{ $adminInitials }}
+                        </span>
+                        <span class="hidden flex-col text-left sm:flex">
+                            <span class="max-w-32 truncate text-xs font-semibold leading-tight text-gray-900">{{ $adminName }}</span>
+                            <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">{{ $authUser?->isOperator() ? 'Operator' : 'Admin' }}</span>
+                        </span>
+                        <span class="material-symbols-outlined text-[18px] text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+                    </summary>
+                    <div class="absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-gray-100 bg-white p-2 shadow-lg">
+                        <div class="border-b border-gray-100 px-3 py-2">
+                            <p class="truncate text-sm font-semibold text-gray-900">{{ $adminName }}</p>
+                            @if ($authUser?->email)
+                                <p class="truncate text-xs text-gray-500">{{ $authUser->email }}</p>
+                            @endif
+                        </div>
+                        <div class="mt-1 flex flex-col gap-1">
+                            <a href="{{ route('admin.pengaturan.index') }}" @class([
+                                'flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors',
+                                'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.pengaturan.*'),
+                                'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.pengaturan.*'),
+                            ])>
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+                                <span>Pengaturan</span>
+                            </a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 transition-colors hover:bg-red-50">
+                                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                                    <span>Logout</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </details>
                 <details class="relative 2xl:hidden">
                     <summary class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-gray-200 text-gray-700 hover:bg-gray-50" aria-label="Buka menu navigasi">
                         <span class="material-symbols-outlined">menu</span>
@@ -162,6 +204,13 @@
                             'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.sertifikat.*'),
                             'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.sertifikat.*'),
                         ])>Sertifikat</a>
+                        @if (auth()->user()?->isAdmin())
+                            <a href="{{ route('admin.documents.index') }}" @class([
+                                'rounded-lg px-3 py-2 text-sm',
+                                'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.documents.*'),
+                                'text-gray-700 hover:bg-orange-50 hover:text-ewf-orange' => ! request()->routeIs('admin.documents.*'),
+                            ])>Dokumen LoA</a>
+                        @endif
                         <a href="{{ route('admin.pengaturan.index') }}" @class([
                             'rounded-lg px-3 py-2 text-sm',
                             'bg-orange-50 font-semibold text-ewf-orange' => request()->routeIs('admin.pengaturan.*'),

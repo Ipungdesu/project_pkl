@@ -25,6 +25,12 @@
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-space-sm shrink-0">
+                    @if (auth()->user()?->isAdmin())
+                        <a href="{{ route('admin.documents.index') }}" class="no-underline inline-flex items-center gap-space-xs px-space-md h-11 rounded-lg bg-surface-container-lowest text-on-surface font-button-md text-button-md shadow-sm hover:bg-cream-light transition-all border border-gray-200">
+                            <span class="material-symbols-outlined text-[18px] text-link" aria-hidden="true">description</span>
+                            <span>Dokumen LoA</span>
+                        </a>
+                    @endif
                     <a href="{{ route('admin.sertifikat.export', ['tab' => $statusTab, 'search' => $search, 'duration' => $duration]) }}" class="no-underline inline-flex items-center gap-space-xs px-space-md h-11 rounded-lg bg-surface-container-lowest text-on-surface font-button-md text-button-md shadow-sm hover:bg-cream-light transition-all">
                         <span class="material-symbols-outlined text-[18px] text-stone">download</span>
                         <span>Unduh Rekap (CSV)</span>
