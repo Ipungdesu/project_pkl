@@ -8,6 +8,8 @@
         pengalaman: { title: 'Riwayat Kerja', internTitle: 'Pengalaman', description: 'Opsional. Pengalaman kerja, magang, atau proyek.', icon: 'M3 7h18M5 7V5a2 2 0 012-2h10a2 2 0 012 2v2m-14 0v12h14V7' },
         sosial: { title: 'Media Sosial', description: 'Opsional. Tautan profil media sosialmu.', icon: 'M7 8a3 3 0 100-6 3 3 0 000 6zm10 14a3 3 0 100-6 3 3 0 000 6zM5 7l12 10' },
         dokumen: { title: 'Dokumen', description: 'Berkas yang akan digunakan untuk melamar.', icon: 'M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2zm7 0v6h5' },
+        loa: { title: 'LoA', description: 'Surat penerimaan magang yang diterbitkan setelah lamaranmu diterima.', icon: 'M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2zm7 0v6h5m-5 6h6m-6 3h6' },
+        sertifikat: { title: 'Sertifikat', description: 'Sertifikat magang yang diterbitkan setelah masa magang selesai.', icon: 'M12 3l3 2 4-1v5c0 4-2.5 7-7 9-4.5-2-7-5-7-9V4l4 1 3-2zm-3 8l2 2 4-4' },
     };
 
     var LEGACY_MENU = {
@@ -24,8 +26,8 @@
         sosial: 'sosial',
         docs: 'dokumen',
         dokumen: 'dokumen',
-        loa: 'biodata',
-        sertifikat: 'biodata'
+        loa: 'loa',
+        sertifikat: 'sertifikat'
     };
 
     function escapeHtml(value) {
@@ -114,7 +116,9 @@
             editing: false,
             draft: null,
             itemForm: null,
-            avatarError: ''
+            avatarError: '',
+            issuedDocuments: null,
+            issuedDocumentsLoading: false
         };
 
         function currentProfile() {
@@ -123,6 +127,9 @@
 
         function normalizeMenu(value, track) {
             var menu = LEGACY_MENU[value] || 'biodata';
+            if ((menu === 'loa' || menu === 'sertifikat') && track !== 'magang') {
+                return 'biodata';
+            }
             if (menu === 'pengalaman' && track === 'magang') {
                 return 'pengalaman';
             }
@@ -407,6 +414,152 @@
                 '</div>';
         }
 
+        function loadIssuedDocuments() {
+            if (currentProfile().track !== 'magang' || state.issuedDocumentsLoading || state.issuedDocuments !== null) {
+                return;
+            }
+
+            state.issuedDocumentsLoading = true;
+            var urls = global.EWF_CAREER_URLS || {};
+            if (!urls.issuedDocumentsRead) {
+                state.issuedDocumentsLoading = false;
+                return;
+            }
+
+            global.fetch(urls.issuedDocumentsRead, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' }
+            }).then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Data LoA dan Sertifikat gagal dimuat.');
+                }
+                return response.json();
+            }).then(function (data) {
+                state.issuedDocuments = {
+                    loa: Array.isArray(data.loa) ? data.loa : [],
+                    sertifikat: Array.isArray(data.sertifikat) ? data.sertifikat : []
+                };
+                state.issuedDocumentsLoading = false;
+                if (state.menu === 'loa' || state.menu === 'sertifikat') {
+                    render();
+                }
+            }).catch(function () {
+                state.issuedDocuments = { loa: [], sertifikat: [] };
+                state.issuedDocumentsLoading = false;
+                if (state.menu === 'loa' || state.menu === 'sertifikat') {
+                    render();
+                }
+            });
+        }
+
+        function renderIssuedDocumentPreview(document) {
+            var isLoa = document.type === 'loa';
+            var title = isLoa ? 'LETTER OF ACCEPTANCE' : 'SERTIFIKAT MAGANG';
+            var subtitle = isLoa ? 'Surat Penerimaan Magang' : 'Sertifikat Penyelesaian Magang';
+            var period = document.period || 'Periode magang belum ditentukan';
+            var recipient = document.recipientName || 'Peserta Magang';
+            var position = document.position || 'Posisi Magang';
+
+            return '<div class="mx-auto max-w-3xl rounded-xl border-4 border-double border-orange-200 bg-white p-5 sm:p-8 text-center shadow-sm">' +
+                '<div class="text-xs font-extrabold tracking-[0.28em] text-orange-600">PT EQUITYWORLD FUTURES</div>' +
+                '<div class="mx-auto mt-3 h-px w-24 bg-orange-300"></div>' +
+                '<h2 class="mt-5 font-serif text-xl font-black tracking-wide text-gray-900 sm:text-3xl">' + escapeHtml(title) + '</h2>' +
+                '<p class="mt-1 text-xs font-bold uppercase tracking-widest text-gray-500">' + escapeHtml(subtitle) + '</p>' +
+                '<div class="mx-auto mt-6 max-w-xl text-sm leading-7 text-gray-700">' +
+                (isLoa
+                    ? '<p>Dengan ini menyatakan bahwa</p>'
+                    : '<p>Diberikan kepada</p>') +
+                '<p class="mt-2 text-xl font-extrabold text-gray-900 sm:text-2xl">' + escapeHtml(recipient) + '</p>' +
+                '<p class="mt-3">' + (isLoa ? 'diterima untuk mengikuti program magang pada posisi' : 'atas penyelesaian program magang pada posisi') + '</p>' +
+                '<p class="mt-1 text-base font-extrabold text-orange-700">' + escapeHtml(position) + '</p>' +
+                '<p class="mt-3 text-xs text-gray-600">Periode: ' + escapeHtml(period) + '</p>' +
+                '<p class="mt-2 text-xs text-gray-600">Nomor: ' + escapeHtml(document.docNumber || '-') + '</p>' +
+                '</div>' +
+                '<div class="mt-8 flex items-end justify-between gap-4 border-t border-gray-100 pt-5 text-left">' +
+                '<div><p class="text-[10px] font-bold uppercase text-gray-400">Diterbitkan</p><p class="mt-1 text-xs font-semibold text-gray-700">' + escapeHtml(document.issuedAtFormatted || '-') + '</p></div>' +
+                '<div class="text-right"><div class="mx-auto h-10 w-28 border-b border-gray-400"></div><p class="mt-2 text-[10px] font-bold uppercase text-gray-500">PT Equityworld Futures</p></div>' +
+                '</div></div>';
+        }
+
+        function openIssuedDocument(document) {
+            if (!document || !document.previewUrl) {
+                ui.toast('Dokumen tidak dapat dibuka.');
+                return;
+            }
+
+            global.fetch(document.previewUrl, {
+                credentials: 'same-origin',
+                headers: { Accept: 'application/json' }
+            }).then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Pratinjau tidak dapat dibuka.');
+                }
+                return response.json();
+            }).then(function (payload) {
+                var actions = payload.fileAvailable
+                    ? [{
+                        label: 'Unduh',
+                        variant: 'primary',
+                        href: payload.downloadUrl
+                    }]
+                    : [{
+                        label: 'Unduh',
+                        variant: 'primary',
+                        onClick: function () {
+                            ui.toast('File resmi belum tersedia.');
+                            return false;
+                        }
+                    }];
+
+                ui.modal({
+                    lg: true,
+                    title: payload.type === 'loa' ? 'Pratinjau LoA' : 'Pratinjau Sertifikat',
+                    body: renderIssuedDocumentPreview(payload),
+                    actions: actions
+                });
+            }).catch(function (error) {
+                ui.toast(error.message || 'Pratinjau tidak dapat dibuka.');
+            });
+        }
+
+        function renderIssuedDocuments(type) {
+            if (state.issuedDocumentsLoading || state.issuedDocuments === null) {
+                return '<div class="space-y-3" aria-busy="true">' +
+                    '<div class="h-28 animate-pulse rounded-2xl bg-gray-100"></div>' +
+                    '<div class="h-28 animate-pulse rounded-2xl bg-gray-100"></div>' +
+                    '</div>';
+            }
+
+            var documents = state.issuedDocuments[type] || [];
+            if (!documents.length) {
+                return '<div class="rounded-2xl border border-dashed border-gray-300 bg-gray-50/70 px-5 py-10 text-center">' +
+                    '<p class="text-sm font-bold text-gray-700">' + escapeHtml(type === 'loa'
+                        ? 'Belum ada LoA. LoA diterbitkan setelah lamaran magangmu diterima.'
+                        : 'Sertifikat tersedia setelah masa magangmu selesai.') + '</p>' +
+                    '</div>';
+            }
+
+            return '<div class="space-y-3">' + documents.map(function (document, index) {
+                var period = document.period || '-';
+                var statusLabel = type === 'loa' ? 'LoA diterbitkan' : 'Sertifikat diterbitkan';
+                return '<article class="rounded-2xl border border-gray-100 bg-white p-4 sm:p-5">' +
+                    '<div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">' +
+                    '<div class="min-w-0"><div class="flex flex-wrap items-center gap-2">' +
+                    '<h3 class="font-extrabold text-gray-900">' + escapeHtml(document.position || 'Posisi Magang') + '</h3>' +
+                    '<span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700 ring-1 ring-emerald-100">' + escapeHtml(statusLabel) + '</span>' +
+                    '</div><dl class="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">' +
+                    '<div><dt class="text-gray-500">' + (type === 'loa' ? 'Nomor surat' : 'Nomor sertifikat') + '</dt><dd class="mt-0.5 font-semibold text-gray-900">' + escapeHtml(document.docNumber || '-') + '</dd></div>' +
+                    '<div><dt class="text-gray-500">Tanggal terbit</dt><dd class="mt-0.5 font-semibold text-gray-900">' + escapeHtml(document.issuedAtFormatted || '-') + '</dd></div>' +
+                    '<div class="sm:col-span-2"><dt class="text-gray-500">Periode magang</dt><dd class="mt-0.5 font-semibold text-gray-900">' + escapeHtml(period) + '</dd></div>' +
+                    '</dl></div>' +
+                    '<div class="flex shrink-0 gap-2"><button type="button" data-issued-preview="' + type + ':' + index + '" class="' + ui.buttonClass('ghost') + '">Lihat</button>' +
+                    (document.fileAvailable
+                        ? '<a href="' + escapeHtml(document.downloadUrl) + '" class="' + ui.buttonClass('primary') + '">Unduh</a>'
+                        : '<button type="button" data-issued-download-empty="' + type + ':' + index + '" class="' + ui.buttonClass('primary') + '">Unduh</button>') +
+                    '</div></div></article>';
+            }).join('') + '</div>';
+        }
+
         function renderMenuContent() {
             switch (state.menu) {
             case 'biodata':
@@ -421,6 +574,9 @@
                 return renderSocial();
             case 'dokumen':
                 return renderDocuments();
+            case 'loa':
+            case 'sertifikat':
+                return renderIssuedDocuments(state.menu);
             default:
                 return '';
             }
@@ -457,6 +613,9 @@
                 ? '<img src="' + escapeHtml(user.foto) + '" alt="Foto profil ' + escapeHtml(user.nama) + '" class="h-full w-full object-cover">'
                 : '<span class="text-2xl font-extrabold text-orange-600" aria-hidden="true">' + escapeHtml(user.inisial || 'P') + '</span>';
             var menus = ['biodata', 'pendidikan', 'keahlian', 'pengalaman', 'sosial', 'dokumen'];
+            if (profile.track === 'magang') {
+                menus.push('loa', 'sertifikat');
+            }
             var menuLinks = menus.map(function (key) {
                 var config = MENU[key];
                 var title = key === 'pengalaman' && profile.track === 'magang' ? config.internTitle : config.title;
@@ -466,7 +625,8 @@
                     ' lg:w-full"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="' + config.icon + '"/></svg><span>' + escapeHtml(title) + '</span></a>';
             }).join('');
             var menu = MENU[state.menu];
-            var editButton = !state.editing
+            var canEdit = state.menu !== 'loa' && state.menu !== 'sertifikat';
+            var editButton = canEdit && !state.editing
                 ? '<button type="button" data-profile-edit class="' + ui.buttonClass('ghost') + '">Ubah Data</button>'
                 : '';
             var menuContent = renderMenuContent();
@@ -667,6 +827,19 @@
                 return;
             }
 
+            var previewButton = event.target.closest('[data-issued-preview]');
+            if (previewButton) {
+                var previewParts = previewButton.getAttribute('data-issued-preview').split(':');
+                var previewDocuments = state.issuedDocuments ? (state.issuedDocuments[previewParts[0]] || []) : [];
+                openIssuedDocument(previewDocuments[Number(previewParts[1])]);
+                return;
+            }
+
+            if (event.target.closest('[data-issued-download-empty]')) {
+                ui.toast('File resmi belum tersedia.');
+                return;
+            }
+
             if (event.target.closest('[data-profile-edit]')) {
                 beginEditing();
                 return;
@@ -838,6 +1011,7 @@
 
         parseAddress(true);
         render();
+        loadIssuedDocuments();
     }
 
     doc.addEventListener('DOMContentLoaded', initProfilePage);

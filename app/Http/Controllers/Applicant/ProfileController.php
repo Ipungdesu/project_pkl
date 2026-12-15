@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Applicant;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\IssuedDocument;
 use App\Models\Profile;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\StreamedResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -60,6 +63,100 @@ class ProfileController extends Controller
         return response()->json([
             'profile' => $this->careerProfileFor($user),
         ]);
+    }
+
+    public function issuedDocuments(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User && $user->isMagang(), 403);
+
+        $documents = IssuedDocument::query()
+            ->where('status', 'issued')
+            ->whereHas('placement.application', function ($query) use ($user): void {
+                $query
+                    ->where('applicant_id', $user->getKey())
+                    ->where('status', 'accepted')
+                    ->whereHas('jobOpening', fn ($jobQuery) => $jobQuery->where('type', 'magang'));
+            })
+            ->with([
+                'placement.application.applicant.profile',
+                'placement.application.jobOpening:id,title,type',
+                'issuer:id,name',
+            ])
+            ->latest('issued_at')
+            ->latest('id')
+            ->get();
+
+        $loa = $documents
+            ->where('type', 'loa')
+            ->map(fn (IssuedDocument $document): array => $this->issuedDocumentPayload($document))
+            ->values();
+
+        $sertifikat = $documents
+            ->where('type', 'sertifikat')
+            ->filter(fn (IssuedDocument $document): bool => $document->placement?->status === 'completed')
+            ->map(fn (IssuedDocument $document): array => $this->issuedDocumentPayload($document))
+            ->values();
+
+        return response()->json([
+            'loa' => $loa,
+            'sertifikat' => $sertifikat,
+        ]);
+    }
+
+    public function previewIssuedDocument(IssuedDocument $issuedDocument): JsonResponse
+    {
+        Gate::authorize('view', $issuedDocument);
+        abort_unless(in_array($issuedDocument->type, ['loa', 'sertifikat'], true), 404);
+        abort_unless($issuedDocument->status === 'issued', 404);
+        $issuedDocument->loadMissing([
+            'placement.application.applicant.profile',
+            'placement.application.jobOpening:id,title,type',
+            'issuer:id,name',
+        ]);
+        $application = $issuedDocument->placement?->application;
+        abort_unless(
+            $application?->status === 'accepted'
+                && $application->jobOpening?->type === 'magang',
+            404,
+        );
+        if ($issuedDocument->type === 'sertifikat') {
+            abort_unless($issuedDocument->placement?->status === 'completed', 404);
+        }
+
+        return response()->json($this->issuedDocumentPayload($issuedDocument));
+    }
+
+    public function downloadIssuedDocument(IssuedDocument $issuedDocument): StreamedResponse
+    {
+        Gate::authorize('view', $issuedDocument);
+        abort_unless(in_array($issuedDocument->type, ['loa', 'sertifikat'], true), 404);
+        abort_unless($issuedDocument->status === 'issued', 404);
+        $issuedDocument->loadMissing(['placement.application.jobOpening']);
+        $application = $issuedDocument->placement?->application;
+        abort_unless(
+            $application?->status === 'accepted'
+                && $application->jobOpening?->type === 'magang',
+            404,
+        );
+        if ($issuedDocument->type === 'sertifikat') {
+            abort_unless($issuedDocument->placement?->status === 'completed', 404);
+        }
+        abort_unless(is_string($issuedDocument->file_path) && trim($issuedDocument->file_path) !== '', 404);
+
+        $disk = Storage::disk('local');
+        if (! $disk->exists($issuedDocument->file_path)) {
+            $disk = Storage::disk('public');
+        }
+        abort_unless($disk->exists($issuedDocument->file_path), 404);
+
+        $extension = pathinfo($issuedDocument->file_path, PATHINFO_EXTENSION);
+        $label = $issuedDocument->type === 'loa' ? 'LoA' : 'Sertifikat';
+        $filename = trim((string) $issuedDocument->doc_number) !== ''
+            ? $label.'-'.$issuedDocument->doc_number.'.'.$extension
+            : $label.'.'.$extension;
+
+        return $disk->download($issuedDocument->file_path, $filename);
     }
 
     public function edit(Request $request): RedirectResponse
@@ -476,6 +573,56 @@ class ProfileController extends Controller
         return redirect()
             ->route('profil')
             ->with('status', 'Profil berhasil diperbarui.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function issuedDocumentPayload(IssuedDocument $issuedDocument): array
+    {
+        $placement = $issuedDocument->placement;
+        $application = $placement?->application;
+        $applicant = $application?->applicant;
+        $profile = $applicant?->profile;
+
+        $fileAvailable = false;
+        if (is_string($issuedDocument->file_path) && trim($issuedDocument->file_path) !== '') {
+            $fileAvailable = Storage::disk('local')->exists($issuedDocument->file_path)
+                || Storage::disk('public')->exists($issuedDocument->file_path);
+        }
+
+        $period = null;
+        if ($placement?->start_date && $placement?->end_date) {
+            $period = $placement->start_date->locale('id')->translatedFormat('d F Y')
+                .' - '
+                .$placement->end_date->locale('id')->translatedFormat('d F Y');
+        }
+
+        return [
+            'id' => $issuedDocument->getKey(),
+            'type' => $issuedDocument->type,
+            'status' => $issuedDocument->status,
+            'docNumber' => $issuedDocument->doc_number,
+            'position' => $application?->jobOpening?->title,
+            'recipientName' => $profile?->full_name ?? $applicant?->name,
+            'period' => $period,
+            'division' => $placement?->division,
+            'mentorName' => $placement?->mentor_name,
+            'startDate' => $placement?->start_date?->toDateString(),
+            'endDate' => $placement?->end_date?->toDateString(),
+            'issuedAt' => $issuedDocument->issued_at?->toISOString(),
+            'issuedAtFormatted' => $issuedDocument->issued_at
+                ? $issuedDocument->issued_at->locale('id')->translatedFormat('d F Y')
+                : null,
+            'issuerName' => $issuedDocument->issuer?->name,
+            'fileAvailable' => $fileAvailable,
+            'previewUrl' => route('applicant.issued-documents.preview', [
+                'issuedDocument' => $issuedDocument->getKey(),
+            ]),
+            'downloadUrl' => route('applicant.issued-documents.download', [
+                'issuedDocument' => $issuedDocument->getKey(),
+            ]),
+        ];
     }
 
     /**

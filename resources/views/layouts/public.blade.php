@@ -426,6 +426,7 @@
             profileRead: "{{ route('applicant.profile.career-data.read') }}",
             profileSave: "{{ route('applicant.profile.career-data.update') }}",
             profileDocumentsSave: "{{ route('applicant.profile.documents.store') }}",
+            issuedDocumentsRead: "{{ route('applicant.issued-documents.index') }}",
             adminPanel: "{{ route('admin.dashboard') }}",
             operatorPanel: "{{ route('operator.dashboard') }}",
             login: "{{ route('login') }}",
