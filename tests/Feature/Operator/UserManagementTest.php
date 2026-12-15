@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
 class UserManagementTest extends OperatorPortalTestCase
 {
@@ -36,6 +37,36 @@ class UserManagementTest extends OperatorPortalTestCase
         $this->assertTrue(Hash::check($temporaryPassword, $admin->password));
         $this->assertSame(['role' => 'admin'], $log->metadata);
         $this->assertStringNotContainsString($temporaryPassword, json_encode($log->metadata));
+    }
+
+    public function test_operator_created_admin_can_sign_in_with_temporary_password_without_email_verification(): void
+    {
+        config(['otp.login_enabled' => false, 'otp.login_roles' => []]);
+        Mail::fake();
+        $operator = $this->createUser('operator');
+
+        $response = $this->actingAs($operator)->post(route('operator.users.admins.store'), [
+            '_form' => 'create-admin',
+            'name' => 'Created Admin',
+            'email' => 'onboarded-admin@example.test',
+        ]);
+        $response->assertRedirect(route('operator.users.index'))
+            ->assertSessionHas('temporary_password');
+
+        $admin = User::query()->where('email', 'onboarded-admin@example.test')->firstOrFail();
+        $temporaryPassword = (string) session('temporary_password');
+
+        $this->assertNotNull($admin->email_verified_at);
+
+        $this->post(route('logout'))
+            ->assertRedirect('/');
+        $this->post(route('login'), [
+            'email' => $admin->email,
+            'password' => $temporaryPassword,
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
+        Mail::assertNothingSent();
     }
 
     public function test_duplicate_admin_email_reopens_the_creation_modal_with_validation_errors(): void
