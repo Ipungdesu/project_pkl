@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Support\FileStorage;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -105,6 +106,11 @@ class User extends Authenticatable
     public function isKaryawan(): bool
     {
         return $this->role === 'karyawan';
+    }
+
+    public function avatarUrl(): ?string
+    {
+        return FileStorage::publicUrl($this->avatar_path);
     }
 
     public function hasCompleteApplicantProfile(): bool

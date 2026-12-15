@@ -102,6 +102,7 @@
             @php
                 $authUser = auth()->user();
                 $adminName = trim((string) ($authUser?->name ?? 'Admin'));
+                $adminAvatarUrl = $authUser?->avatarUrl();
                 $adminInitials = collect(preg_split('/\s+/', $adminName) ?: [])
                     ->filter()
                     ->take(2)
@@ -112,9 +113,13 @@
             <div class="flex shrink-0 items-center gap-3 sm:gap-4">
                 <details class="group relative">
                     <summary class="flex cursor-pointer list-none items-center gap-2.5 rounded-full border border-gray-200 bg-white py-1 pl-1.5 pr-3 shadow-sm transition-colors hover:border-ewf-orange/40 hover:bg-orange-50/40" aria-label="Menu profil admin">
-                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-ewf-orange to-ewf-amber text-xs font-bold text-white shadow-sm">
-                            {{ $adminInitials }}
-                        </span>
+                        @if ($adminAvatarUrl)
+                            <img src="{{ $adminAvatarUrl }}" alt="Foto profil {{ $adminName }}" class="h-8 w-8 rounded-full object-cover shadow-sm">
+                        @else
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-tr from-ewf-orange to-ewf-amber text-xs font-bold text-white shadow-sm">
+                                {{ $adminInitials }}
+                            </span>
+                        @endif
                         <span class="hidden flex-col text-left sm:flex">
                             <span class="max-w-32 truncate text-xs font-semibold leading-tight text-gray-900">{{ $adminName }}</span>
                             <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">{{ $authUser?->isOperator() ? 'Operator' : 'Admin' }}</span>
