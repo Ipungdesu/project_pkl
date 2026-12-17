@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class FileStorage
 {
@@ -35,6 +36,39 @@ class FileStorage
         $disk = Storage::disk(self::privateDiskName());
 
         return $disk;
+    }
+
+    public static function resolvePrivateDisk(?string $path): ?FilesystemAdapter
+    {
+        if (! is_string($path) || trim($path) === '') {
+            return null;
+        }
+
+        $normalized = ltrim(trim($path), '/');
+
+        if ($normalized === '') {
+            return null;
+        }
+
+        $diskNames = array_values(array_unique([
+            self::privateDiskName(),
+            'local',
+        ]));
+
+        foreach ($diskNames as $diskName) {
+            try {
+                /** @var FilesystemAdapter $disk */
+                $disk = Storage::disk($diskName);
+
+                if ($disk->fileExists($normalized)) {
+                    return $disk;
+                }
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return null;
     }
 
     public static function publicUrl(?string $path): ?string

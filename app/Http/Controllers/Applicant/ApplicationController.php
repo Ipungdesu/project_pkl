@@ -8,6 +8,7 @@ use App\Models\Application;
 use App\Models\ApplicationDocument;
 use App\Models\User;
 use App\Support\FileStorage;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,12 +30,33 @@ class ApplicationController extends Controller
     {
         Gate::authorize('view', $application);
 
-        $application->load(['jobOpening', 'documents', 'statusHistory']);
+        $application->load(['jobOpening', 'documents', 'statusHistory', 'applicant.profile']);
+
+        $applicant = $application->applicant;
+        $requiredDocuments = $this->requiredDocuments($applicant);
+        $availableDocuments = $this->availableDocuments($applicant);
+        $profileDocuments = $application->status === 'draft'
+            ? $this->availableProfileDocuments($applicant, $availableDocuments)
+            : [];
+
+        $missingRequiredCount = 0;
+
+        foreach ($requiredDocuments as $docType) {
+            $attached = $application->documents->firstWhere('doc_type', $docType);
+            $hasAttached = $attached !== null && FileStorage::resolvePrivateDisk($attached->file_path) !== null;
+            $hasProfile = array_key_exists($docType, $profileDocuments);
+
+            if (! $hasAttached && ! $hasProfile) {
+                $missingRequiredCount++;
+            }
+        }
 
         return view('applicant.applications.show', [
             'application' => $application,
-            'requiredDocuments' => $this->requiredDocuments($application->applicant),
-            'availableDocuments' => $this->availableDocuments($application->applicant),
+            'requiredDocuments' => $requiredDocuments,
+            'availableDocuments' => $availableDocuments,
+            'profileDocuments' => $profileDocuments,
+            'missingRequiredCount' => $missingRequiredCount,
         ]);
     }
 
@@ -59,7 +81,7 @@ class ApplicationController extends Controller
                 foreach ($requiredDocuments as $requiredDocument) {
                     $document = $uploadedDocuments->firstWhere('doc_type', $requiredDocument);
 
-                    if ($document === null || ! FileStorage::privateDisk()->exists($document->file_path)) {
+                    if ($document === null || FileStorage::resolvePrivateDisk($document->file_path) === null) {
                         return false;
                     }
                 }
@@ -97,18 +119,43 @@ class ApplicationController extends Controller
             ->with('status', 'Lamaran berhasil dikirim.');
     }
 
-    public function download(ApplicationDocument $document): StreamedResponse
+    public function download(Request $request, ApplicationDocument $document): StreamedResponse
     {
-        $document->loadMissing('application');
-        Gate::authorize('view', $document->application);
+        Gate::authorize('download', $document);
 
-        $disk = FileStorage::privateDisk();
-        abort_unless($disk->exists($document->file_path), 404);
+        $filePath = ltrim(trim((string) $document->file_path), '/');
+        $disk = FileStorage::resolvePrivateDisk($filePath);
+        abort_unless($disk !== null && $filePath !== '', 404, 'Berkas dokumen tidak ditemukan di penyimpanan.');
 
-        return $disk->download(
-            $document->file_path,
-            $document->original_name ?? basename($document->file_path),
-        );
+        $rawName = basename((string) ($document->original_name ?: $filePath));
+        $downloadName = preg_replace('/[\r\n"\\\\\/]+/', '_', $rawName);
+
+        if (! is_string($downloadName) || trim($downloadName) === '') {
+            $downloadName = basename($filePath);
+        }
+
+        $user = $request->user();
+
+        if ($user instanceof User) {
+            ActivityLog::create([
+                'user_id' => $user->getKey(),
+                'category' => 'document',
+                'action' => 'application_document_downloaded',
+                'entity_type' => 'application_documents',
+                'entity_id' => $document->getKey(),
+                'ip_address' => $request->ip(),
+                'metadata' => [
+                    'application_id' => $document->application_id,
+                    'doc_type' => $document->doc_type,
+                ],
+            ]);
+        }
+
+        return $disk->download($filePath, $downloadName, [
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+            'Pragma' => 'no-cache',
+        ]);
     }
 
     /**
@@ -132,7 +179,36 @@ class ApplicationController extends Controller
     }
 
     /**
-     * @param  array<int, string>  $copiedPaths
+     * @param  array<int, string>  $documentTypes
+     * @return array<string, array{file_path: string, original_name: string}>
+     */
+    private function availableProfileDocuments(User $applicant, array $documentTypes): array
+    {
+        $profileDocuments = $applicant->profile?->careerProfileData()['docs'] ?? [];
+        $resolved = [];
+
+        foreach ($documentTypes as $documentType) {
+            $candidate = $profileDocuments[$documentType] ?? null;
+            $sourcePath = $candidate['file_path'] ?? null;
+
+            if (! is_string($sourcePath) || FileStorage::resolvePrivateDisk($sourcePath) === null) {
+                continue;
+            }
+
+            $originalName = $candidate['original_name'] ?? null;
+            $resolved[$documentType] = [
+                'file_path' => $sourcePath,
+                'original_name' => is_string($originalName) && trim($originalName) !== ''
+                    ? $originalName
+                    : basename($sourcePath),
+            ];
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * @param  array<int, array{disk: FilesystemAdapter, path: string}>  $copiedPaths
      */
     private function attachMissingProfileDocuments(Application $application, User $applicant, array &$copiedPaths): void
     {
@@ -146,19 +222,20 @@ class ApplicationController extends Controller
 
             $candidateDocument = $profileDocuments[$documentType] ?? null;
             $sourcePath = $candidateDocument['file_path'] ?? null;
+            $sourceDisk = FileStorage::resolvePrivateDisk(is_string($sourcePath) ? $sourcePath : null);
 
-            if (! is_string($sourcePath) || ! FileStorage::privateDisk()->exists($sourcePath)) {
+            if (! is_string($sourcePath) || $sourceDisk === null) {
                 continue;
             }
 
             $extension = pathinfo($sourcePath, PATHINFO_EXTENSION);
             $destinationPath = 'applications/'.$application->getKey().'/'.Str::uuid()->toString().'.'.$extension;
 
-            if (! FileStorage::privateDisk()->copy($sourcePath, $destinationPath)) {
+            if (! $sourceDisk->copy($sourcePath, $destinationPath)) {
                 throw new RuntimeException('Dokumen profil tidak dapat dilampirkan ke lamaran.');
             }
 
-            $copiedPaths[] = $destinationPath;
+            $copiedPaths[] = ['disk' => $sourceDisk, 'path' => $destinationPath];
             $application->documents()->create([
                 'doc_type' => $documentType,
                 'file_path' => $destinationPath,
@@ -168,12 +245,12 @@ class ApplicationController extends Controller
     }
 
     /**
-     * @param  array<int, string>  $paths
+     * @param  array<int, array{disk: FilesystemAdapter, path: string}>  $paths
      */
     private function deleteCopiedDocuments(array $paths): void
     {
-        foreach ($paths as $path) {
-            if (! FileStorage::privateDisk()->delete($path)) {
+        foreach ($paths as $entry) {
+            if (! $entry['disk']->delete($entry['path'])) {
                 report(new RuntimeException('Dokumen lamaran sementara tidak dapat dibersihkan.'));
             }
         }

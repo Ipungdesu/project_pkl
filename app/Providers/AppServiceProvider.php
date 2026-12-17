@@ -3,7 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Application;
+use App\Models\ApplicationDocument;
 use App\Models\IssuedDocument;
+use App\Policies\ApplicationDocumentPolicy;
 use App\Policies\ApplicationPolicy;
 use App\Policies\IssuedDocumentPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Application::class, ApplicationPolicy::class);
+        Gate::policy(ApplicationDocument::class, ApplicationDocumentPolicy::class);
         Gate::policy(IssuedDocument::class, IssuedDocumentPolicy::class);
 
         RateLimiter::for('password-otp', function (Request $request): Limit {
