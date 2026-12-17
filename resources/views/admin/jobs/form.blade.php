@@ -20,8 +20,8 @@
     </div>
     <div class="sm:col-span-2">
         <label class="mb-1.5 block text-sm font-semibold text-gray-700" for="image">Gambar lowongan</label>
-        @if ($jobOpening->image_path)
-            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($jobOpening->image_path) }}" alt="Gambar saat ini untuk {{ $jobOpening->title }}" class="mb-3 h-44 w-full rounded-xl object-cover sm:w-80">
+        @if ($jobOpening->image_url)
+            <img src="{{ $jobOpening->image_url }}" alt="Gambar saat ini untuk {{ $jobOpening->title }}" class="mb-3 h-44 w-full rounded-xl object-cover sm:w-80">
         @endif
         <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" {{ $jobOpening->exists ? '' : 'required' }} class="block w-full rounded-xl border border-gray-200 text-sm text-gray-600 file:mr-4 file:rounded-lg file:border-0 file:bg-orange-50 file:px-4 file:py-2.5 file:font-semibold file:text-ewf-orange hover:file:bg-orange-100">
         <p class="mt-1.5 text-xs text-gray-500">Format JPG, PNG, atau WEBP; maksimal 5 MB. Gambar baru wajib saat membuat lowongan.</p>

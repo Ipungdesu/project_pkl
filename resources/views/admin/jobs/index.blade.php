@@ -29,8 +29,8 @@
             @forelse ($jobOpenings as $jobOpening)
                 <article class="group overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                     <div class="relative aspect-[16/9] overflow-hidden bg-orange-50">
-                        @if ($jobOpening->image_path)
-                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($jobOpening->image_path) }}" alt="Gambar {{ $jobOpening->title }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]">
+                        @if ($jobOpening->image_url)
+                            <img src="{{ $jobOpening->image_url }}" alt="Gambar {{ $jobOpening->title }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]">
                         @else
                             <div class="flex h-full items-center justify-center text-ewf-orange">
                                 <span class="material-symbols-outlined text-5xl">work</span>
