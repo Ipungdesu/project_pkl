@@ -8,7 +8,7 @@
     <span class="inline-block text-[10.5px] font-bold uppercase tracking-wider text-orange-600 mb-0.5">Buat Akun</span>
     <h1 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight mb-1">Daftar Akun</h1>
     <p class="text-xs text-gray-500 mb-2 leading-snug">
-        Pilih jalur karir terlebih dahulu, lalu lengkapi profil dan dokumen untuk jalur tersebut.
+        Buat akun untuk verifikasi email, lalu pilih jalur karir dan lengkapi profil Anda.
     </p>
 
     <!-- Form Registrasi -->
@@ -16,16 +16,6 @@
         @csrf
 
         <div class="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
-            <label class="f @error('track') bad @enderror sm:col-span-2">
-                <b>Jalur Karir <em>*</em></b>
-                <select name="track" required>
-                    <option value="">Pilih jalur karir</option>
-                    <option value="magang" @selected(old('track') === 'magang')>Magang</option>
-                    <option value="kerja" @selected(old('track') === 'kerja')>Karyawan / Full-time</option>
-                </select>
-                <span class="err">@error('track'){{ $message }}@enderror</span>
-            </label>
-
             <label class="f @error('name') bad @enderror">
                 <b>Nama Lengkap <em>*</em></b>
                 <input name="name" type="text" autocomplete="name" maxlength="255" value="{{ old('name') }}" placeholder="Nama lengkap Anda">

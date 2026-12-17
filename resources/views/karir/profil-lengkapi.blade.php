@@ -14,7 +14,7 @@
                     Profil <span class="text-orange-500">Pelamar</span>
                 </h1>
                 <p class="text-sm sm:text-base text-gray-500 mt-2">
-                    Lengkapi data diri, riwayat pendukung, dan dokumen untuk jalur karir yang sudah dipilih.
+                    Pilih jalur karir Anda, lalu lengkapi data diri, riwayat pendukung, dan dokumen wajib.
                 </p>
             </div>
 

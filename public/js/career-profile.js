@@ -695,7 +695,6 @@
                 }
                 if (menu === 'biodata') {
                     patch.bio = data;
-                    patch.avatar = state.draft.avatar || null;
                 } else {
                     patch.social = data;
                 }
@@ -872,9 +871,15 @@
 
             if (event.target.closest('[data-profile-avatar-remove]')) {
                 captureBiodataDraft(root.querySelector('[data-profile-form="biodata"]'));
-                state.draft.avatar = null;
-                state.avatarError = '';
-                render();
+                wizard.deleteAvatarFile().then(function () {
+                    state.draft.avatar = null;
+                    state.avatarError = '';
+                    render();
+                    ui.toast('Foto profil berhasil dihapus.');
+                }).catch(function (error) {
+                    state.avatarError = error.message || 'Foto profil gagal dihapus.';
+                    render();
+                });
                 return;
             }
 
@@ -932,23 +937,15 @@
                     render();
                     return;
                 }
-                var avatarReader = new FileReader();
-                avatarReader.onload = function () {
-                    var image = new Image();
-                    image.onload = function () {
-                        var canvas = doc.createElement('canvas');
-                        var scale = Math.min(1, 240 / Math.max(image.width, image.height));
-                        canvas.width = Math.round(image.width * scale);
-                        canvas.height = Math.round(image.height * scale);
-                        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-                        state.draft.avatar = canvas.toDataURL('image/jpeg', 0.82);
-                        state.avatarError = '';
-                        captureBiodataDraft(root.querySelector('[data-profile-form="biodata"]'));
-                        render();
-                    };
-                    image.src = avatarReader.result;
-                };
-                avatarReader.readAsDataURL(avatarFile);
+                wizard.uploadAvatarFile(avatarFile).then(function (photoUrl) {
+                    state.draft.avatar = photoUrl;
+                    state.avatarError = '';
+                    render();
+                    ui.toast('Foto profil berhasil disimpan.');
+                }).catch(function (error) {
+                    state.avatarError = error.message || 'Foto profil gagal diunggah.';
+                    render();
+                });
                 return;
             }
 

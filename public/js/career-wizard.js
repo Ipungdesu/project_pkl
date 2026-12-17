@@ -93,6 +93,51 @@
         return !!doc.getElementById('ewfCareerFlow');
     }
 
+    function syncAuthUserState(profile) {
+        if (!profile || !global.EWF_CAREER_AUTH_USER) {
+            return;
+        }
+
+        if (Object.prototype.hasOwnProperty.call(profile, 'avatar')) {
+            global.EWF_CAREER_AUTH_USER.foto = profile.avatar || null;
+        }
+
+        if (profile.track === 'magang' || profile.track === 'kerja') {
+            global.EWF_CAREER_AUTH_USER.role = profile.track === 'magang' ? 'magang' : 'karyawan';
+        }
+
+        var ui = getUI();
+        if (ui && ui.initNavbar) {
+            ui.initNavbar();
+        }
+    }
+
+    function parseJsonResponse(response, fallbackMessage) {
+        return response.json().catch(function () {
+            return {};
+        }).then(function (data) {
+            if (response.redirected) {
+                throw new Error('Sesi login berakhir. Masuk kembali, lalu coba lagi.');
+            }
+
+            if (!response.ok) {
+                var errors = data.errors || {};
+                var errorKeys = Object.keys(errors);
+                var firstError = errorKeys.length ? errors[errorKeys[0]][0] : null;
+                var statusMessage = response.status === 413
+                    ? 'Ukuran berkas melebihi batas server.'
+                    : response.status === 419
+                        ? 'Sesi halaman berakhir. Muat ulang halaman, lalu coba lagi.'
+                        : response.status >= 500
+                            ? 'Server gagal memproses berkas (HTTP ' + response.status + '). Coba lagi nanti.'
+                            : fallbackMessage;
+                throw new Error(firstError || data.message || statusMessage);
+            }
+
+            return data;
+        });
+    }
+
     function loadCareerProfile() {
         var urls = getUrls();
         if (!urls.profileRead) {
@@ -114,7 +159,61 @@
             }
 
             global.EWF_CAREER_PROFILE = data.profile;
+            syncAuthUserState(data.profile);
             return data.profile;
+        });
+    }
+
+    function uploadAvatarFile(file) {
+        var urls = getUrls();
+        var csrf = doc.querySelector('meta[name="csrf-token"]');
+        if (!file || !urls.profilePhotoSave || !csrf) {
+            return Promise.reject(new Error('Foto profil belum dapat diunggah. Muat ulang halaman dan coba kembali.'));
+        }
+
+        var formData = new FormData();
+        formData.append('photo', file);
+
+        return global.fetch(urls.profilePhotoSave, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrf.content
+            },
+            body: formData
+        }).then(function (response) {
+            return parseJsonResponse(response, 'Foto profil gagal diunggah.');
+        }).then(function (data) {
+            var photoUrl = data.photoUrl || null;
+            var current = Object.assign({}, global.EWF_CAREER_PROFILE || {}, { avatar: photoUrl });
+            global.EWF_CAREER_PROFILE = current;
+            syncAuthUserState(current);
+            return photoUrl;
+        });
+    }
+
+    function deleteAvatarFile() {
+        var urls = getUrls();
+        var csrf = doc.querySelector('meta[name="csrf-token"]');
+        if (!urls.profilePhotoDelete || !csrf) {
+            return Promise.reject(new Error('Foto profil belum dapat dihapus. Muat ulang halaman dan coba kembali.'));
+        }
+
+        return global.fetch(urls.profilePhotoDelete, {
+            method: 'DELETE',
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': csrf.content
+            }
+        }).then(function (response) {
+            return parseJsonResponse(response, 'Foto profil gagal dihapus.');
+        }).then(function () {
+            var current = Object.assign({}, global.EWF_CAREER_PROFILE || {}, { avatar: null });
+            global.EWF_CAREER_PROFILE = current;
+            syncAuthUserState(current);
+            return null;
         });
     }
 
@@ -375,8 +474,8 @@
     }
 
     function validateAvatarFile(file) {
-        if (!file || !/^image\/(jpeg|png)$/.test(file.type) || file.size > 2097152) {
-            return 'Foto profil harus berformat JPG/PNG dan maksimal 2MB.';
+        if (!file || !/^image\/(jpeg|jpg|png)$/.test(file.type) || file.size > 2097152) {
+            return 'Foto profil harus berformat JPG/JPEG/PNG dan maksimal 2MB.';
         }
         return '';
     }
@@ -399,6 +498,8 @@
         validateEducationPeriod: validateEducationPeriod,
         validateWorkPeriod: validateWorkPeriod,
         validateAvatarFile: validateAvatarFile,
+        uploadAvatarFile: uploadAvatarFile,
+        deleteAvatarFile: deleteAvatarFile,
         skillListError: skillListError,
         loadCareerProfile: loadCareerProfile,
         openEmbeddedFlow: openEmbeddedCareerFlow
@@ -428,8 +529,8 @@
         box = freshBox;
 
         var allKeys = profile.track
-            ? ['bio', 'edu', 'skill', 'work', 'social', 'docs']
-            : ['track', 'bio', 'edu', 'skill', 'work', 'social', 'docs'];
+            ? ['bio', 'edu', 'skill', 'work', 'social', 'docs', 'review']
+            : ['track', 'bio', 'edu', 'skill', 'work', 'social', 'docs', 'review'];
         var params = new URLSearchParams(global.location.search);
         var editOnly = params.get('edit');
         var profileMenuByStep = {
@@ -449,9 +550,13 @@
         }
         var keys = editOnly && editOnly !== 'review' && allKeys.indexOf(editOnly) > -1 ? [editOnly] : allKeys;
 
+        var initialStep = editOnly === 'review'
+            ? Math.max(0, keys.indexOf('review'))
+            : (editOnly || !profile.track ? 0 : Math.min(profile.step || 0, keys.length - 1));
         var state = {
-            stepIndex: editOnly || !profile.track ? 0 : Math.min(profile.step || 0, keys.length - 1),
-            itemForm: null
+            stepIndex: initialStep,
+            itemForm: null,
+            avatarUploading: false
         };
         var documentsHydrated = false;
         var documentsHydrationLoading = false;
@@ -600,6 +705,21 @@
             );
         }
 
+        function trackDocumentChecklist(track) {
+            if (track === 'magang') {
+                return [
+                    { type: 'cv', title: 'CV', required: true },
+                    { type: 'proposal_magang', title: 'Proposal Magang', required: true },
+                    { type: 'ktp', title: 'KTP', required: true },
+                    { type: 'surat_pengantar', title: 'Surat Pengantar Kampus', required: false }
+                ];
+            }
+            return [
+                { type: 'cv', title: 'CV', required: true },
+                { type: 'ktp', title: 'KTP', required: true }
+            ];
+        }
+
         function renderReviewHtml() {
             var b = profile.bio || {};
             var s = profile.social || {};
@@ -607,17 +727,22 @@
                 ? '<img src="' + esc(profile.avatar) + '" alt="Foto Profil" class="w-full h-full object-cover">'
                 : '<svg class="w-12 h-12 text-gray-300" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
 
+            var trackLabel = profile.track === 'magang'
+                ? 'Pemagang (Magang)'
+                : (profile.track === 'kerja' ? 'Pekerja (Karyawan / Full-time)' : '-');
+
             var bioRows = [
+                ['Jalur Karir', trackLabel],
                 ['Email', user.email],
                 ['Nama Lengkap', b.nama],
-                ['NIK', maskNik(b.nik)],
+                ['NIK', b.nik ? maskNik(b.nik) : (profile.maskedNik || '-')],
                 ['Jenis Kelamin', b.jk],
                 ['Tempat Lahir', b.tempatLahir],
                 ['Tanggal Lahir', formatDate(b.lahir)],
-                ['Nomor HP', b.hp],
+                ['Nomor HP', b.hp || profile.maskedPhone || '-'],
                 ['Alamat Lengkap', b.alamat],
                 ['Domisili', b.kota],
-                ['Kontak Darurat', b.daruratNama ? b.daruratNama + ' (' + b.darurat + ')' : '-']
+                ['Kontak Darurat', b.daruratNama ? b.daruratNama + ' (' + (b.darurat || '-') + ')' : '-']
             ].map(function (r) {
                 return '<div class="grid grid-cols-1 sm:grid-cols-3 gap-1 py-1.5 border-b border-gray-50 text-sm">' +
                     '<dt class="text-gray-500 font-medium">' + r[0] + '</dt>' +
@@ -651,15 +776,13 @@
                     : '<p class="text-xs text-gray-500">Organisasi: tidak ada data.</p>')
             );
 
-            if (profile.track === 'kerja') {
-                html += renderReviewSection('Riwayat Kerja', '', 'work',
-                    profile.noWork
-                        ? '<p class="text-sm text-gray-600 font-medium">Belum ada pengalaman kerja.</p>'
-                        : ((profile.work || []).map(function (w) {
-                            return '<div class="py-2 border-b border-gray-50 last:border-0"><p class="font-bold text-gray-900 text-sm">' + esc(w.usaha) + '</p><p class="text-xs text-gray-600">' + LIST_CONFIG.work.meta(w) + '</p></div>';
-                        }).join('') || '<p class="text-xs text-gray-500">Belum ada data pekerjaan.</p>')
-                );
-            }
+            html += renderReviewSection('Riwayat Kerja', profile.track === 'magang' ? '(Opsional)' : '', 'work',
+                profile.noWork
+                    ? '<p class="text-sm text-gray-600 font-medium">Belum ada pengalaman kerja.</p>'
+                    : ((profile.work || []).map(function (w) {
+                        return '<div class="py-2 border-b border-gray-50 last:border-0"><p class="font-bold text-gray-900 text-sm">' + esc(w.usaha) + '</p><p class="text-xs text-gray-600">' + LIST_CONFIG.work.meta(w) + '</p></div>';
+                    }).join('') || '<p class="text-xs text-gray-500">Belum ada data pekerjaan.</p>')
+            );
 
             var socialRows = [
                 ['Instagram', s.ig],
@@ -674,26 +797,94 @@
             }).join('');
             html += renderReviewSection('Media Sosial', '(Opsional)', 'social', '<dl>' + socialRows + '</dl>');
 
+            var savedDocs = profile.documents || {};
+            var docRows = trackDocumentChecklist(profile.track).map(function (item) {
+                var savedDoc = savedDocs[item.type] || {};
+                var uploaded = savedDoc.uploaded === true;
+                var badgeClass = uploaded
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : (item.required ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-gray-100 text-gray-600 border border-gray-200');
+                var badgeText = uploaded ? 'Sudah diunggah' : (item.required ? 'Wajib belum diunggah' : 'Opsional');
+                return '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-2.5 border-b border-gray-50 last:border-0">' +
+                    '<div class="min-w-0">' +
+                    '  <p class="text-sm font-bold text-gray-900">' + esc(item.title) +
+                    '    <span class="ml-1 text-[11px] font-medium text-gray-500">(' + (item.required ? 'Wajib' : 'Opsional') + ')</span></p>' +
+                    '  <p class="text-xs text-gray-500 truncate mt-0.5">' + esc(uploaded ? (savedDoc.original_name || 'Berkas tersimpan') : 'Belum ada berkas') + '</p>' +
+                    '</div>' +
+                    '<span class="inline-flex items-center self-start sm:self-center rounded-full px-2.5 py-1 text-[11px] font-bold ' + badgeClass + '">' + badgeText + '</span>' +
+                    '</div>';
+            }).join('');
+            html += renderReviewSection('Dokumen Pendukung', '', 'docs', '<div>' + docRows + '</div>');
+
             return html;
         }
 
         var STEPS = {
             track: {
                 html: function () {
-                    return '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">' +
-                        [
-                            { value: 'magang', title: 'Magang', description: 'Saya mendaftar untuk program magang mahasiswa.' },
-                            { value: 'kerja', title: 'Karyawan / Full-time', description: 'Saya mendaftar untuk posisi karyawan penuh waktu.' }
-                        ].map(function (option) {
+                    var options = [
+                        {
+                            value: 'magang',
+                            title: 'Pemagang (Magang)',
+                            description: 'Untuk mahasiswa atau pelajar aktif yang mendaftar program magang.',
+                            requiredDocs: ['CV', 'Proposal Magang', 'KTP'],
+                            optionalDocs: ['Surat Pengantar Kampus']
+                        },
+                        {
+                            value: 'kerja',
+                            title: 'Pekerja (Karyawan / Full-time)',
+                            description: 'Untuk lulusan atau profesional yang mendaftar posisi penuh waktu.',
+                            requiredDocs: ['CV', 'KTP'],
+                            optionalDocs: []
+                        }
+                    ];
+                    var lockedTrack = profile.track === 'magang' || profile.track === 'kerja';
+
+                    return '<div class="space-y-4">' +
+                        '<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">' +
+                        options.map(function (option) {
                             var selected = profile.track === option.value;
-                            return '<label class="flex cursor-pointer items-start gap-3 rounded-2xl border p-5 transition ' +
-                                (selected ? 'border-orange-400 bg-orange-50 ring-2 ring-orange-100' : 'border-gray-200 bg-white hover:border-orange-200') + '">' +
-                                '<input class="mt-1 h-4 w-4 accent-orange-500" type="radio" name="careerTrack" value="' + option.value + '"' +
-                                (selected ? ' checked' : '') + '>' +
-                                '<span><span class="block font-extrabold text-gray-900">' + option.title + '</span>' +
-                                '<span class="mt-1 block text-sm leading-6 text-gray-500">' + option.description + '</span></span></label>';
+                            var disabled = lockedTrack && !selected;
+                            return '<label class="flex flex-col justify-between gap-3 rounded-2xl border p-5 transition ' +
+                                (selected ? 'border-orange-400 bg-orange-50/70 ring-2 ring-orange-100 ' : 'border-gray-200 bg-white ') +
+                                (disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-orange-200') + '">' +
+                                '  <div class="flex items-start gap-3">' +
+                                '    <input class="mt-1 h-4 w-4 accent-orange-500 shrink-0" type="radio" name="careerTrack" value="' + option.value + '"' +
+                                (selected ? ' checked' : '') + (disabled ? ' disabled' : '') + '>' +
+                                '    <div>' +
+                                '      <span class="block font-extrabold text-gray-900">' + option.title + '</span>' +
+                                '      <span class="mt-1 block text-xs sm:text-sm leading-5 text-gray-500">' + option.description + '</span>' +
+                                '    </div>' +
+                                '  </div>' +
+                                '  <div class="rounded-xl border border-gray-100 bg-gray-50/90 p-3.5 text-xs space-y-2">' +
+                                '    <div>' +
+                                '      <p class="font-bold text-gray-800">Dokumen Wajib:</p>' +
+                                '      <ul class="mt-1 list-disc list-inside text-gray-600 space-y-0.5">' +
+                                option.requiredDocs.map(function (docName) {
+                                    return '<li>' + esc(docName) + '</li>';
+                                }).join('') +
+                                '      </ul>' +
+                                '    </div>' +
+                                (option.optionalDocs.length
+                                    ? '<div>' +
+                                      '  <p class="font-bold text-gray-700">Dokumen Opsional:</p>' +
+                                      '  <ul class="mt-1 list-disc list-inside text-gray-500 space-y-0.5">' +
+                                      option.optionalDocs.map(function (docName) {
+                                          return '<li>' + esc(docName) + '</li>';
+                                      }).join('') +
+                                      '  </ul>' +
+                                      '</div>'
+                                    : '') +
+                                '  </div>' +
+                                '</label>';
                         }).join('') +
-                        '<p class="sm:col-span-2 text-xs font-medium text-amber-700">Jalur ini tidak dapat diubah setelah disimpan.</p></div>';
+                        '</div>' +
+                        '<div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs leading-5 text-amber-900 space-y-1">' +
+                        '  <p class="font-bold">Ketentuan Berkas &amp; Jalur Karir</p>' +
+                        '  <p>Format berkas yang diterima: <strong>PDF, JPG, JPEG, atau PNG</strong> dengan ukuran maksimal <strong>2 MB</strong> per berkas.</p>' +
+                        '  <p>' + (lockedTrack ? 'Jalur karir sudah tersimpan dan tidak dapat diubah.' : 'Jalur karir akan dikunci setelah Anda melanjutkan ke langkah berikutnya.') + '</p>' +
+                        '</div>' +
+                        '</div>';
                 },
                 save: function (body) {
                     var selectedTrack = body.querySelector('[name="careerTrack"]:checked');
@@ -708,6 +899,7 @@
                     }
 
                     saveDraft({ track: selectedTrack.value });
+                    syncAuthUserState(profile);
                     return true;
                 }
             },
@@ -875,7 +1067,7 @@
                             (savedDocument.uploaded ? 'bg-emerald-50 text-emerald-700' : (document.required ? 'bg-amber-50 text-amber-700' : 'bg-gray-100 text-gray-600')) + '">' +
                             (savedDocument.uploaded ? 'Sudah diunggah' : (document.required ? 'Wajib' : 'Opsional')) + '</span></div>' +
                             '<p class="mt-1 truncate text-xs text-gray-500" data-career-doc-name="' + document.type + '">' +
-                            esc(savedDocument.original_name || 'PDF, JPG, atau PNG · Maks. 2 MB') + '</p></div>' +
+                            esc(savedDocument.original_name || 'PDF, JPG, JPEG, atau PNG · Maks. 2 MB') + '</p></div>' +
                             '<label class="' + ui.buttonClass('ghost') + ' shrink-0 cursor-pointer !px-4 !py-2 !text-xs">' +
                             (savedDocument.uploaded ? 'Ganti Berkas' : 'Pilih Berkas') +
                             '<input class="sr-only" type="file" accept=".pdf,.jpg,.jpeg,.png" data-career-doc-type="' + document.type + '">' +
@@ -1355,9 +1547,32 @@
             }
 
             if (target.closest('#ewfAvatarRemove')) {
-                saveDraft({ avatar: null });
-                ui.initNavbar();
-                renderStepBodyOnly();
+                if (state.avatarUploading) return;
+                state.avatarUploading = true;
+                var removeBtn = target.closest('#ewfAvatarRemove');
+                if (removeBtn) {
+                    removeBtn.disabled = true;
+                    removeBtn.textContent = 'Menghapus...';
+                }
+                deleteAvatarFile().then(function () {
+                    profile.avatar = null;
+                    renderStepBodyOnly();
+                    ui.toast('Foto profil berhasil dihapus.');
+                }).catch(function (error) {
+                    console.error('Avatar delete failed.', error);
+                    var errEl = doc.getElementById('ewfAvatarErr');
+                    if (errEl) {
+                        errEl.textContent = error.message || 'Foto profil gagal dihapus.';
+                        errEl.classList.remove('hidden');
+                    }
+                    ui.toast(error.message || 'Foto profil gagal dihapus.');
+                }).finally(function () {
+                    state.avatarUploading = false;
+                    if (removeBtn && removeBtn.isConnected) {
+                        removeBtn.disabled = false;
+                        removeBtn.textContent = 'Hapus';
+                    }
+                });
                 return;
             }
 
@@ -1401,35 +1616,42 @@
             if (t.id === 'ewfAvatarInput') {
                 var file = t.files && t.files[0];
                 var errEl = doc.getElementById('ewfAvatarErr');
-                if (!file) return;
+                if (!file || state.avatarUploading) return;
                 var avatarError = validateAvatarFile(file);
                 if (avatarError) {
                     if (errEl) {
-                errEl.textContent = avatarError;
+                        errEl.textContent = avatarError;
                         errEl.classList.remove('hidden');
                     }
-            ui.toast(avatarError);
+                    ui.toast(avatarError);
                     t.value = '';
                     return;
                 }
                 if (errEl) errEl.classList.add('hidden');
-                var reader = new FileReader();
-                reader.onload = function () {
-                    var img = new Image();
-                    img.onload = function () {
-                        var canvas = doc.createElement('canvas');
-                        var scale = Math.min(1, 240 / Math.max(img.width, img.height));
-                        canvas.width = Math.round(img.width * scale);
-                        canvas.height = Math.round(img.height * scale);
-                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                        var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-                        saveDraft({ avatar: dataUrl });
-                        ui.initNavbar();
-                        renderStepBodyOnly();
-                    };
-                    img.src = reader.result;
-                };
-                reader.readAsDataURL(file);
+                state.avatarUploading = true;
+                var avatarLabel = box.querySelector('label[for="ewfAvatarInput"]');
+                if (avatarLabel) {
+                    avatarLabel.textContent = 'Mengunggah...';
+                }
+                uploadAvatarFile(file).then(function (photoUrl) {
+                    profile.avatar = photoUrl;
+                    renderStepBodyOnly();
+                    ui.toast('Foto profil berhasil disimpan.');
+                }).catch(function (error) {
+                    console.error('Avatar upload failed.', error);
+                    var message = error.message || 'Foto profil gagal diunggah.';
+                    if (errEl) {
+                        errEl.textContent = message;
+                        errEl.classList.remove('hidden');
+                    }
+                    ui.toast(message);
+                }).finally(function () {
+                    state.avatarUploading = false;
+                    t.value = '';
+                    if (avatarLabel && avatarLabel.isConnected) {
+                        avatarLabel.textContent = 'Pilih Foto';
+                    }
+                });
                 return;
             }
 
