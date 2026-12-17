@@ -20,6 +20,15 @@ class KarirController extends Controller
 {
     private const PAGE_SIZE = 6;
 
+    private const CACHE_VERSION_KEY = 'career.cache.version';
+
+    public static function clearCache(): void
+    {
+        $store = Cache::store('file');
+        $current = (int) $store->get(self::CACHE_VERSION_KEY, 1);
+        $store->forever(self::CACHE_VERSION_KEY, $current + 1);
+    }
+
     private const JOB_COLUMNS = [
         'id',
         'title',
@@ -42,6 +51,8 @@ class KarirController extends Controller
         $type = $filters['tipe'] ?? '';
         $page = max(1, (int) $request->query('page', 1));
         $cacheKey = 'career.catalog.v1.'.hash('sha256', json_encode([
+            'v' => $this->cacheVersion(),
+            'disk' => FileStorage::publicDiskName(),
             'host' => $request->getSchemeAndHttpHost(),
             'q' => $search,
             'type' => $type,
@@ -77,6 +88,8 @@ class KarirController extends Controller
     public function show(Request $request, int $id): View|Response
     {
         $cacheKey = 'career.job.v1.'.hash('sha256', json_encode([
+            'v' => $this->cacheVersion(),
+            'disk' => FileStorage::publicDiskName(),
             'host' => $request->getSchemeAndHttpHost(),
             'id' => $id,
         ], JSON_THROW_ON_ERROR));
@@ -160,7 +173,7 @@ class KarirController extends Controller
     public function activeJobIds(): JsonResponse
     {
         $ids = $this->rememberCareerValue(
-            'career.active-job-ids.v1',
+            'career.active-job-ids.v1.'.$this->cacheVersion(),
             fn (): array => JobOpening::open()
                 ->orderBy('id')
                 ->pluck('id')
@@ -215,5 +228,10 @@ class KarirController extends Controller
         }
 
         return Cache::store('file')->remember($key, $ttl, $callback);
+    }
+
+    private function cacheVersion(): int
+    {
+        return (int) Cache::store('file')->get(self::CACHE_VERSION_KEY, 1);
     }
 }

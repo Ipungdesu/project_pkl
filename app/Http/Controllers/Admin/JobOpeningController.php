@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\KarirController;
 use App\Http\Requests\Admin\StoreJobOpeningRequest;
 use App\Http\Requests\Admin\UpdateJobOpeningRequest;
 use App\Models\ActivityLog;
@@ -85,6 +86,8 @@ class JobOpeningController extends Controller
             throw $exception;
         }
 
+        KarirController::clearCache();
+
         return redirect()->route('admin.jobs.index')->with('status', 'Lowongan berhasil dibuat.');
     }
 
@@ -132,9 +135,11 @@ class JobOpeningController extends Controller
             throw $exception;
         }
 
-        if ($newImagePath !== null && $oldImagePath !== null) {
+        if ($newImagePath !== null && $oldImagePath !== null && $oldImagePath !== $newImagePath) {
             $this->deleteStoredImage($oldImagePath);
         }
+
+        KarirController::clearCache();
 
         return redirect()->route('admin.jobs.index')->with('status', 'Lowongan berhasil diperbarui.');
     }
@@ -154,6 +159,8 @@ class JobOpeningController extends Controller
             'ip_address' => $request->ip(),
             'metadata' => ['is_active' => $jobOpening->is_active],
         ]);
+
+        KarirController::clearCache();
 
         return redirect()->route('admin.jobs.index')->with('status', 'Status aktif lowongan berhasil diubah.');
     }
@@ -189,8 +196,15 @@ class JobOpeningController extends Controller
 
     private function deleteStoredImage(string $path): void
     {
-        if (! FileStorage::publicDisk()->delete($path)) {
-            Log::warning('Gambar lowongan gagal dihapus dari storage.', ['path' => $path]);
+        try {
+            if (! FileStorage::publicDisk()->delete($path)) {
+                Log::warning('Gambar lowongan gagal dihapus dari storage.', ['path' => $path]);
+            }
+        } catch (Throwable $exception) {
+            Log::warning('Gambar lowongan gagal dihapus dari storage.', [
+                'path' => $path,
+                'error' => $exception->getMessage(),
+            ]);
         }
     }
 }
