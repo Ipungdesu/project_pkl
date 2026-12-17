@@ -72,18 +72,20 @@
 
     $templateConfig = $certificate->template?->config() ?? [];
     $bgUrl = ! empty($templateConfig['background_path'])
-        ? \Illuminate\Support\Facades\Storage::disk('public')->url($templateConfig['background_path'])
+        ? (\App\Support\FileStorage::publicUrl($templateConfig['background_path']) ?? asset('assets/Template Sertifikat.jpeg'))
         : asset('assets/Template Sertifikat.jpeg');
     $ttdUrl = ! empty($templateConfig['signature_path'])
-        ? \Illuminate\Support\Facades\Storage::disk('public')->url($templateConfig['signature_path'])
+        ? (\App\Support\FileStorage::publicUrl($templateConfig['signature_path']) ?? asset('assets/ttd.png'))
         : asset('assets/ttd.png');
     $city = $templateConfig['city'] ?? 'Surabaya';
+    $resolvedBackUrl = $backUrl ?? route('admin.sertifikat.index');
+    $resolvedBackLabel = $backLabel ?? 'Kembali ke Daftar Sertifikat';
 @endphp
 <body class="min-h-screen bg-slate-100 py-6 px-4 flex flex-col items-center justify-center gap-5">
     <!-- Toolbar Aksi (Disembunyikan saat cetak / simpan PDF) -->
     <div class="no-print flex flex-wrap items-center justify-between gap-3 w-full max-w-[1050px] bg-white px-5 py-3 rounded-xl shadow-sm border border-gray-200">
         <div class="flex items-center gap-3">
-            <a href="{{ route('admin.sertifikat.index') }}" class="text-sm font-semibold text-gray-600 hover:text-orange-600 no-underline">&larr; Kembali ke Daftar Sertifikat</a>
+            <a href="{{ $resolvedBackUrl }}" class="text-sm font-semibold text-gray-600 hover:text-orange-600 no-underline">&larr; {{ $resolvedBackLabel }}</a>
             <span class="text-gray-300">|</span>
             <span class="text-xs font-semibold px-2.5 py-1 rounded-full {{ $certificate->status === 'issued' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
                 {{ $certificate->status === 'issued' ? 'Resmi Diterbitkan ('.$certificate->doc_number.')' : 'Pratinjau Draft' }}
@@ -146,5 +148,13 @@
                  style="top: 79.5%; height: 18%; mix-blend-mode: multiply;">
         </div>
     </div>
+
+    @if ($certificate->status === 'issued' && request()->boolean('autoprint'))
+        <script>
+            window.addEventListener('load', function () {
+                window.print();
+            });
+        </script>
+    @endif
 </body>
 </html>

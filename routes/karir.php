@@ -38,6 +38,8 @@ Route::middleware(['auth', 'email.verified', 'role:magang'])
             ->name('index');
         Route::get('/{issuedDocument}/pratinjau', [ProfileController::class, 'previewIssuedDocument'])
             ->name('preview');
+        Route::get('/{issuedDocument}/cetak', [ProfileController::class, 'printIssuedDocument'])
+            ->name('print');
         Route::get('/{issuedDocument}/unduh', [ProfileController::class, 'downloadIssuedDocument'])
             ->name('download');
     });

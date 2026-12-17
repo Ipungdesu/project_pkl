@@ -7,12 +7,17 @@ use App\Models\ActivityLog;
 use App\Models\IssuedDocument;
 use App\Models\Profile;
 use App\Models\User;
+use App\Services\DocumentService;
+use App\Support\CompanyProfile;
+use App\Support\FileStorage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\StreamedResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -21,7 +26,9 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class ProfileController extends Controller
@@ -71,21 +78,38 @@ class ProfileController extends Controller
         abort_unless($user instanceof User && $user->isMagang(), 403);
 
         $documents = IssuedDocument::query()
-            ->where('status', 'issued')
-            ->whereHas('placement.application', function ($query) use ($user): void {
-                $query
-                    ->where('applicant_id', $user->getKey())
-                    ->where('status', 'accepted')
-                    ->whereHas('jobOpening', fn ($jobQuery) => $jobQuery->where('type', 'magang'));
+            ->whereIn('type', ['loa', 'sertifikat'])
+            ->visibleToIntern()
+            ->whereHas('placement.application', function (Builder $query) use ($user): void {
+                $query->where('applicant_id', $user->getKey());
             })
             ->with([
                 'placement.application.applicant.profile',
                 'placement.application.jobOpening:id,title,type',
                 'issuer:id,name',
+                'template:id,name',
             ])
             ->latest('issued_at')
             ->latest('id')
             ->get();
+
+        $pendingTypes = IssuedDocument::query()
+            ->whereIn('type', ['loa', 'sertifikat'])
+            ->whereNull('revoked_at')
+            ->where(function (Builder $query): void {
+                $query->where('status', 'requested')
+                    ->orWhere(function (Builder $scheduled): void {
+                        $scheduled->where('status', 'issued')
+                            ->whereNotNull('release_at')
+                            ->where('release_at', '>', now());
+                    });
+            })
+            ->whereHas('placement.application', function (Builder $query) use ($user): void {
+                $query->where('applicant_id', $user->getKey());
+            })
+            ->distinct()
+            ->pluck('type')
+            ->all();
 
         $loa = $documents
             ->where('type', 'loa')
@@ -94,13 +118,20 @@ class ProfileController extends Controller
 
         $sertifikat = $documents
             ->where('type', 'sertifikat')
-            ->filter(fn (IssuedDocument $document): bool => $document->placement?->status === 'completed')
             ->map(fn (IssuedDocument $document): array => $this->issuedDocumentPayload($document))
             ->values();
 
         return response()->json([
             'loa' => $loa,
             'sertifikat' => $sertifikat,
+            'status' => [
+                'loa' => $loa->isNotEmpty()
+                    ? 'issued'
+                    : (in_array('loa', $pendingTypes, true) ? 'pending' : 'none'),
+                'sertifikat' => $sertifikat->isNotEmpty()
+                    ? 'issued'
+                    : (in_array('sertifikat', $pendingTypes, true) ? 'pending' : 'none'),
+            ],
         ]);
     }
 
@@ -108,52 +139,66 @@ class ProfileController extends Controller
     {
         Gate::authorize('view', $issuedDocument);
         abort_unless(in_array($issuedDocument->type, ['loa', 'sertifikat'], true), 404);
-        abort_unless($issuedDocument->status === 'issued', 404);
+
         $issuedDocument->loadMissing([
             'placement.application.applicant.profile',
             'placement.application.jobOpening:id,title,type',
             'issuer:id,name',
+            'template:id,name',
         ]);
-        $application = $issuedDocument->placement?->application;
-        abort_unless(
-            $application?->status === 'accepted'
-                && $application->jobOpening?->type === 'magang',
-            404,
-        );
-        if ($issuedDocument->type === 'sertifikat') {
-            abort_unless($issuedDocument->placement?->status === 'completed', 404);
-        }
 
         return response()->json($this->issuedDocumentPayload($issuedDocument));
+    }
+
+    public function printIssuedDocument(
+        Request $request,
+        IssuedDocument $issuedDocument,
+        DocumentService $documentService,
+    ): View {
+        Gate::authorize('view', $issuedDocument);
+        abort_unless(in_array($issuedDocument->type, ['loa', 'sertifikat'], true), 404);
+
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+
+        $documentService->recordViewed($issuedDocument, $user, $request->ip());
+
+        if ($issuedDocument->type === 'loa') {
+            return view($documentService->templateViewFor('loa'), [
+                'document' => $issuedDocument,
+                'company' => CompanyProfile::all(),
+                'isPreview' => false,
+                'backUrl' => route('profil', ['menu' => 'loa']),
+            ]);
+        }
+
+        $issuedDocument->loadMissing([
+            'placement.application.applicant.profile',
+            'placement.application.applicant.internDetail',
+            'issuer:id,name',
+            'template',
+        ]);
+
+        return view('admin.sertifikat-print', [
+            'certificate' => $issuedDocument,
+            'backUrl' => route('profil', ['menu' => 'sertifikat']),
+            'backLabel' => 'Kembali ke Profil',
+        ]);
     }
 
     public function downloadIssuedDocument(IssuedDocument $issuedDocument): StreamedResponse
     {
         Gate::authorize('view', $issuedDocument);
         abort_unless(in_array($issuedDocument->type, ['loa', 'sertifikat'], true), 404);
-        abort_unless($issuedDocument->status === 'issued', 404);
-        $issuedDocument->loadMissing(['placement.application.jobOpening']);
-        $application = $issuedDocument->placement?->application;
-        abort_unless(
-            $application?->status === 'accepted'
-                && $application->jobOpening?->type === 'magang',
-            404,
-        );
-        if ($issuedDocument->type === 'sertifikat') {
-            abort_unless($issuedDocument->placement?->status === 'completed', 404);
-        }
-        abort_unless(is_string($issuedDocument->file_path) && trim($issuedDocument->file_path) !== '', 404);
 
-        $disk = Storage::disk('local');
-        if (! $disk->exists($issuedDocument->file_path)) {
-            $disk = Storage::disk('public');
-        }
-        abort_unless($disk->exists($issuedDocument->file_path), 404);
+        $disk = $this->resolveDocumentDisk($issuedDocument->file_path, checkRemote: true);
+        abort_unless($disk !== null && is_string($issuedDocument->file_path), 404);
 
-        $extension = pathinfo($issuedDocument->file_path, PATHINFO_EXTENSION);
+        $extension = pathinfo($issuedDocument->file_path, PATHINFO_EXTENSION) ?: 'pdf';
         $label = $issuedDocument->type === 'loa' ? 'LoA' : 'Sertifikat';
-        $filename = trim((string) $issuedDocument->doc_number) !== ''
-            ? $label.'-'.$issuedDocument->doc_number.'.'.$extension
+        $safeNumber = preg_replace('/[^A-Za-z0-9._-]+/', '-', trim((string) $issuedDocument->doc_number));
+        $filename = is_string($safeNumber) && trim($safeNumber, '-') !== ''
+            ? $label.'-'.trim($safeNumber, '-').'.'.$extension
             : $label.'.'.$extension;
 
         return $disk->download($issuedDocument->file_path, $filename);
@@ -584,32 +629,45 @@ class ProfileController extends Controller
         $application = $placement?->application;
         $applicant = $application?->applicant;
         $profile = $applicant?->profile;
+        $snapshot = is_array($issuedDocument->data_snapshot) ? $issuedDocument->data_snapshot : [];
 
-        $fileAvailable = false;
-        if (is_string($issuedDocument->file_path) && trim($issuedDocument->file_path) !== '') {
-            $fileAvailable = Storage::disk('local')->exists($issuedDocument->file_path)
-                || Storage::disk('public')->exists($issuedDocument->file_path);
-        }
+        $fileAvailable = $this->resolveDocumentDisk($issuedDocument->file_path, checkRemote: false) !== null;
+
+        $startDate = $this->parseDateValue($snapshot['tanggal_mulai'] ?? null) ?? $placement?->start_date;
+        $endDate = $this->parseDateValue($snapshot['tanggal_selesai'] ?? null) ?? $placement?->end_date;
 
         $period = null;
-        if ($placement?->start_date && $placement?->end_date) {
-            $period = $placement->start_date->locale('id')->translatedFormat('d F Y')
+        if ($startDate !== null && $endDate !== null) {
+            $period = $startDate->locale('id')->translatedFormat('d F Y')
                 .' - '
-                .$placement->end_date->locale('id')->translatedFormat('d F Y');
+                .$endDate->locale('id')->translatedFormat('d F Y');
         }
+
+        $recipientName = filled($snapshot['nama_tampil'] ?? null)
+            ? (string) $snapshot['nama_tampil']
+            : ($profile?->full_name ?? $applicant?->name);
+
+        $division = filled($snapshot['divisi'] ?? null)
+            ? (string) $snapshot['divisi']
+            : $placement?->division;
+
+        $mentorName = filled($snapshot['mentor'] ?? null)
+            ? (string) $snapshot['mentor']
+            : $placement?->mentor_name;
 
         return [
             'id' => $issuedDocument->getKey(),
             'type' => $issuedDocument->type,
-            'status' => $issuedDocument->status,
+            'status' => $issuedDocument->display_status,
             'docNumber' => $issuedDocument->doc_number,
             'position' => $application?->jobOpening?->title,
-            'recipientName' => $profile?->full_name ?? $applicant?->name,
+            'recipientName' => $recipientName,
             'period' => $period,
-            'division' => $placement?->division,
-            'mentorName' => $placement?->mentor_name,
-            'startDate' => $placement?->start_date?->toDateString(),
-            'endDate' => $placement?->end_date?->toDateString(),
+            'division' => $division,
+            'mentorName' => $mentorName,
+            'templateName' => $issuedDocument->template?->name,
+            'startDate' => $startDate?->toDateString(),
+            'endDate' => $endDate?->toDateString(),
             'issuedAt' => $issuedDocument->issued_at?->toISOString(),
             'issuedAtFormatted' => $issuedDocument->issued_at
                 ? $issuedDocument->issued_at->locale('id')->translatedFormat('d F Y')
@@ -619,10 +677,59 @@ class ProfileController extends Controller
             'previewUrl' => route('applicant.issued-documents.preview', [
                 'issuedDocument' => $issuedDocument->getKey(),
             ]),
+            'printUrl' => route('applicant.issued-documents.print', [
+                'issuedDocument' => $issuedDocument->getKey(),
+            ]),
             'downloadUrl' => route('applicant.issued-documents.download', [
                 'issuedDocument' => $issuedDocument->getKey(),
             ]),
         ];
+    }
+
+    private function resolveDocumentDisk(?string $filePath, bool $checkRemote = false): ?FilesystemAdapter
+    {
+        if (! is_string($filePath) || trim($filePath) === '') {
+            return null;
+        }
+
+        $diskNames = array_values(array_unique([
+            FileStorage::privateDiskName(),
+            FileStorage::publicDiskName(),
+            'local',
+            'public',
+        ]));
+
+        foreach ($diskNames as $diskName) {
+            try {
+                /** @var FilesystemAdapter $disk */
+                $disk = Storage::disk($diskName);
+
+                if (! $checkRemote && ! ($disk->getAdapter() instanceof LocalFilesystemAdapter)) {
+                    continue;
+                }
+
+                if ($disk->fileExists($filePath)) {
+                    return $disk;
+                }
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return null;
+    }
+
+    private function parseDateValue(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**
