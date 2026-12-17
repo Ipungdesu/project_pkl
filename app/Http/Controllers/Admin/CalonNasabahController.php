@@ -83,7 +83,7 @@ class CalonNasabahController extends Controller
 
         ActivityLog::create([
             'user_id' => $request->user()?->getKey(),
-            'category' => 'compliance',
+            'category' => 'admin',
             'action' => 'calon_nasabah_created',
             'entity_type' => 'calon_nasabahs',
             'entity_id' => $nasabah->id,

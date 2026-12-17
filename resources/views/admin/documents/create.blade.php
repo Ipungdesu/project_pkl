@@ -39,7 +39,7 @@
                         $campus = $applicant?->internDetail?->university ?? '-';
                     @endphp
                     <option value="{{ $placement->id }}" @selected((string) old('placement_id') === (string) $placement->id)>
-                        {{ $name }} — {{ $campus }} ({{ $placement->division ?? 'Divisi belum diisi' }})
+                        {{ $name }} — {{ $campus }} ({{ $placement->division ?: ($placement->application?->jobOpening?->title ?: 'Divisi belum diisi') }})
                     </option>
                 @endforeach
             </select>
