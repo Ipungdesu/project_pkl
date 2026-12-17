@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JobOpening;
 use App\Models\User;
+use App\Support\FileStorage;
 use App\Support\KarirJobPresenter;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -103,11 +104,56 @@ class KarirController extends Controller
         $user = $request->user();
         abort_unless($user instanceof User, 403);
 
+        $user->loadMissing('profile');
+
+        $applications = $user->applications()
+            ->with(['jobOpening', 'documents'])
+            ->latest('id')
+            ->get();
+
+        $requiredDocuments = $user->isMagang()
+            ? ['cv', 'proposal_magang', 'ktp']
+            : ['cv', 'ktp'];
+        $profileDocs = $user->profile?->careerProfileData()['docs'] ?? [];
+        $availableProfileTypes = [];
+
+        foreach ($requiredDocuments as $docType) {
+            $path = $profileDocs[$docType]['file_path'] ?? null;
+
+            if (is_string($path) && FileStorage::resolvePrivateDisk($path) !== null) {
+                $availableProfileTypes[$docType] = true;
+            }
+        }
+
+        $draftReadiness = [];
+
+        foreach ($applications as $application) {
+            if ($application->status !== 'draft') {
+                continue;
+            }
+
+            $readyCount = 0;
+
+            foreach ($requiredDocuments as $docType) {
+                $attached = $application->documents->firstWhere('doc_type', $docType);
+                $hasAttached = $attached !== null && FileStorage::resolvePrivateDisk($attached->file_path) !== null;
+
+                if ($hasAttached || isset($availableProfileTypes[$docType])) {
+                    $readyCount++;
+                }
+            }
+
+            $requiredCount = count($requiredDocuments);
+            $draftReadiness[$application->getKey()] = [
+                'ready' => $readyCount >= $requiredCount,
+                'ready_count' => $readyCount,
+                'required_count' => $requiredCount,
+            ];
+        }
+
         return view('karir.riwayat-lamaran', [
-            'applications' => $user->applications()
-                ->with('jobOpening')
-                ->latest('id')
-                ->get(),
+            'applications' => $applications,
+            'draftReadiness' => $draftReadiness,
         ]);
     }
 

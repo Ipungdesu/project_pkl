@@ -168,6 +168,8 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
     });
 
     Route::get('/dokumen-lamaran/{document}', [ApplicationController::class, 'download'])
+        ->whereNumber('document')
+        ->middleware('throttle:60,1')
         ->name('application-documents.download');
 
     // ================= MODUL PORTAL ADMIN =================
