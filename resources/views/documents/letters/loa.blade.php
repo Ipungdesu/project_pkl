@@ -361,5 +361,13 @@
             <p class="signature-title">{{ $signatoryTitle ?: '[Jabatan Penandatangan]' }}</p>
         </section>
     </article>
+
+    @if (! $isPreview && request()->boolean('autoprint'))
+        <script>
+            window.addEventListener('load', function () {
+                window.print();
+            });
+        </script>
+    @endif
 </body>
 </html>
