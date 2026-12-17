@@ -87,6 +87,7 @@ class CertificateController extends Controller
             ->with([
                 'placement.application.applicant.profile',
                 'placement.application.applicant.internDetail',
+                'placement.application.jobOpening:id,title',
                 'issuer:id,name',
                 'template:id,name',
             ])
@@ -98,6 +99,7 @@ class CertificateController extends Controller
             ->with([
                 'application.applicant.profile',
                 'application.applicant.internDetail',
+                'application.jobOpening:id,title',
             ])
             ->whereIn('status', ['active', 'completed'])
             ->whereDoesntHave('issuedDocuments', function (Builder $query): void {
@@ -175,7 +177,7 @@ class CertificateController extends Controller
 
             ActivityLog::create([
                 'user_id' => $request->user()?->getKey(),
-                'category' => 'compliance',
+                'category' => 'document',
                 'action' => $issueNow ? 'certificate_issued' : 'certificate_requested',
                 'entity_type' => 'issued_documents',
                 'entity_id' => $doc->getKey(),
@@ -245,7 +247,7 @@ class CertificateController extends Controller
 
                 ActivityLog::create([
                     'user_id' => $request->user()?->getKey(),
-                    'category' => 'compliance',
+                    'category' => 'document',
                     'action' => 'certificate_template_created',
                     'entity_type' => 'document_templates',
                     'entity_id' => $template->getKey(),
@@ -299,7 +301,7 @@ class CertificateController extends Controller
 
             ActivityLog::create([
                 'user_id' => $request->user()?->getKey(),
-                'category' => 'compliance',
+                'category' => 'document',
                 'action' => 'certificate_template_deleted',
                 'entity_type' => 'document_templates',
                 'entity_id' => $template->getKey(),
@@ -347,7 +349,7 @@ class CertificateController extends Controller
 
             ActivityLog::create([
                 'user_id' => $request->user()?->getKey(),
-                'category' => 'compliance',
+                'category' => 'document',
                 'action' => 'certificate_issued',
                 'entity_type' => 'issued_documents',
                 'entity_id' => $locked->getKey(),
@@ -387,7 +389,7 @@ class CertificateController extends Controller
 
                 ActivityLog::create([
                     'user_id' => $request->user()?->getKey(),
-                    'category' => 'compliance',
+                    'category' => 'document',
                     'action' => 'certificate_issued',
                     'entity_type' => 'issued_documents',
                     'entity_id' => $doc->getKey(),
@@ -441,6 +443,7 @@ class CertificateController extends Controller
             ->with([
                 'placement.application.applicant.profile',
                 'placement.application.applicant.internDetail',
+                'placement.application.jobOpening:id,title',
                 'issuer:id,name',
             ])
             ->latest('id')
@@ -479,7 +482,7 @@ class CertificateController extends Controller
                     $profile?->full_name ?? $applicant?->name ?? 'Peserta Magang',
                     $internDetail?->student_id_number ?? '-',
                     $internDetail?->university ?? '-',
-                    $doc->placement?->division ?? '-',
+                    $doc->placement?->division ?: ($doc->placement?->application?->jobOpening?->title ?: '-'),
                     $doc->placement?->mentor_name ?? '-',
                     $doc->placement?->start_date?->format('Y-m-d') ?? '-',
                     $doc->placement?->end_date?->format('Y-m-d') ?? '-',

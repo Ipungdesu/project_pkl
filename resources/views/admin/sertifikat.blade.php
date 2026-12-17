@@ -233,7 +233,7 @@
                                         ->implode('') ?: 'PM';
                                     $nim = $internDetail?->student_id_number ?? '-';
                                     $university = $internDetail?->university ?? '-';
-                                    $division = $placement?->division ?? 'Belum ditentukan';
+                                    $division = $placement?->division ?: ($placement?->application?->jobOpening?->title ?: 'Belum ditentukan');
                                     $mentor = $placement?->mentor_name ?? 'Belum ditentukan';
                                     $startDate = $placement?->start_date;
                                     $endDate = $placement?->end_date;
@@ -425,7 +425,7 @@
                                 $pApplicant = $placement->application?->applicant;
                                 $pName = $pApplicant?->profile?->full_name ?? $pApplicant?->name ?? 'Peserta #'.$placement->id;
                                 $pNim = $pApplicant?->internDetail?->student_id_number;
-                                $pDiv = $placement->division ?? 'Umum';
+                                $pDiv = $placement->division ?: ($placement->application?->jobOpening?->title ?: 'Umum');
                             @endphp
                             <option value="{{ $placement->id }}">
                                 {{ $pName }}{{ $pNim ? ' ('.$pNim.')' : '' }} — {{ $pDiv }}

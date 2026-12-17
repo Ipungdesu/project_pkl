@@ -95,6 +95,7 @@ class ApplicationTest extends PostgresFeatureTestCase
         $this->assertSame((int) $admin->id, (int) $history->changed_by);
         $this->assertSame('Accepted for internship', $history->note);
         $this->assertSame('active', $placement->status);
+        $this->assertSame('Internship', $placement->division);
     }
 
     public function test_non_admin_user_cannot_accept_an_application(): void

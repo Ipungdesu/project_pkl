@@ -42,7 +42,7 @@
                                 </td>
                                 <td class="px-4 py-3 text-gray-700">
                                     @if ($placement)
-                                        <div><span class="text-gray-500">Divisi:</span> {{ $placement->division ?? '-' }}</div>
+                                        <div><span class="text-gray-500">Divisi:</span> {{ $placement->division ?: ($latestApplication?->jobOpening?->title ?: '-') }}</div>
                                         <div><span class="text-gray-500">Mentor:</span> {{ $placement->mentor_name ?? '-' }}</div>
                                         <div><span class="text-gray-500">Periode:</span> {{ $placement->start_date?->format('d-m-Y') ?? '-' }} s/d {{ $placement->end_date?->format('d-m-Y') ?? '-' }}</div>
                                         <div class="mt-1"><span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-orange-100 text-orange-700">{{ $placement->status }}</span></div>
