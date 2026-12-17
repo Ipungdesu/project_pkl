@@ -19,6 +19,7 @@
         var urls = global.EWF_CAREER_URLS || {};
         var token = global.document.querySelector('meta[name="csrf-token"]');
         var payload = Object.assign({}, profile);
+        delete payload.avatar;
         delete payload.documents;
         delete payload.documentsComplete;
         delete payload.nikPersisted;

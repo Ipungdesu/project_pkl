@@ -405,10 +405,11 @@
     <!-- Konfigurasi dan modul karir -->
     @php
         $careerAuthUser = auth()->user();
+        $careerAuthUser?->loadMissing('profile');
         $careerAuthData = $careerAuthUser === null ? null : [
             'nama' => $careerAuthUser->name,
             'email' => $careerAuthUser->email,
-            'foto' => null,
+            'foto' => $careerAuthUser->profile?->photoUrl ?? $careerAuthUser->avatarUrl(),
             'role' => $careerAuthUser->role,
         ];
     @endphp
@@ -426,6 +427,8 @@
             profileRead: "{{ route('applicant.profile.career-data.read') }}",
             profileSave: "{{ route('applicant.profile.career-data.update') }}",
             profileDocumentsSave: "{{ route('applicant.profile.documents.store') }}",
+            profilePhotoSave: "{{ route('applicant.profile.photo.update') }}",
+            profilePhotoDelete: "{{ route('applicant.profile.photo.destroy') }}",
             issuedDocumentsRead: "{{ route('applicant.issued-documents.index') }}",
             adminPanel: "{{ route('admin.dashboard') }}",
             operatorPanel: "{{ route('operator.dashboard') }}",
@@ -436,7 +439,7 @@
     <form id="ewfLogoutForm" method="POST" action="{{ route('logout') }}" class="hidden">
         @csrf
     </form>
-    <script defer src="{{ asset('js/career-mock.js') }}"></script>
+    <script defer src="{{ asset('js/career-mock.js') }}?v={{ filemtime(public_path('js/career-mock.js')) }}"></script>
     <script defer src="{{ asset('js/career-auth-bridge.js') }}"></script>
     <script defer src="{{ asset('js/career-ui.js') }}?v={{ filemtime(public_path('js/career-ui.js')) }}"></script>
     @if (request()->routeIs('karir'))

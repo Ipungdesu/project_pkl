@@ -148,6 +148,10 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         ->name('applicant.profile.career-data.update');
     Route::post('/pelamar/profil/dokumen', [ProfileController::class, 'storeCareerDocument'])
         ->name('applicant.profile.documents.store');
+    Route::post('/pelamar/profil/foto', [ProfileController::class, 'updatePhoto'])
+        ->name('applicant.profile.photo.update');
+    Route::delete('/pelamar/profil/foto', [ProfileController::class, 'destroyPhoto'])
+        ->name('applicant.profile.photo.destroy');
     Route::post('/pelamar/lowongan/{jobOpening}/lamar', [JobOpeningController::class, 'apply'])
         ->name('applicant.jobs.apply');
 

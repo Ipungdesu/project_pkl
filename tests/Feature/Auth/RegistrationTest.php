@@ -15,8 +15,7 @@ class RegistrationTest extends PostgresFeatureTestCase
             ->assertOk()
             ->assertViewIs('auth.register')
             ->assertSee('Buat Akun')
-            ->assertSee('Jalur Karir')
-            ->assertSee('name="track"', false)
+            ->assertDontSee('name="track"', false)
             ->assertSee('data-r="len"', false)
             ->assertSee('data-r="up"', false)
             ->assertSee('data-r="num"', false)
@@ -25,13 +24,12 @@ class RegistrationTest extends PostgresFeatureTestCase
             ->assertDontSee('Demo');
     }
 
-    public function test_registration_assigns_the_selected_applicant_track(): void
+    public function test_registration_creates_an_unverified_account_without_assigning_track(): void
     {
         Mail::fake();
         $response = $this->post(route('register'), [
             'name' => 'New Intern',
             'email' => 'new-intern@example.test',
-            'track' => 'magang',
             'agree' => '1',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
@@ -40,14 +38,14 @@ class RegistrationTest extends PostgresFeatureTestCase
         $user = User::query()->where('email', 'new-intern@example.test')->firstOrFail();
 
         $response->assertRedirect(route('verifikasi'));
-        $this->assertSame('magang', $user->role);
+        $this->assertNull($user->role);
         $this->assertSame('New Intern', $user->profile->full_name);
         $this->assertNull($user->profile->nik_encrypted);
         $this->assertNull($user->email_verified_at);
         $this->assertGuest();
     }
 
-    public function test_registration_ignores_a_client_supplied_role(): void
+    public function test_registration_ignores_a_client_supplied_role_or_track(): void
     {
         Mail::fake();
         $response = $this->post(route('register'), [
@@ -62,7 +60,7 @@ class RegistrationTest extends PostgresFeatureTestCase
 
         $response->assertRedirect(route('verifikasi'));
         $user = User::query()->where('email', 'forged-role@example.test')->firstOrFail();
-        $this->assertSame('karyawan', $user->role);
+        $this->assertNull($user->role);
         $this->assertGuest();
     }
 
@@ -72,7 +70,6 @@ class RegistrationTest extends PostgresFeatureTestCase
         $this->post(route('register'), [
             'name' => 'Password Test',
             'email' => 'password-test@example.test',
-            'track' => 'kerja',
             'agree' => '1',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
@@ -96,7 +93,6 @@ class RegistrationTest extends PostgresFeatureTestCase
         $this->post(route('register'), [
             'name' => 'Pending Applicant',
             'email' => $user->email,
-            'track' => 'magang',
             'password' => 'another-strong-password',
             'password_confirmation' => 'another-strong-password',
         ])
@@ -105,6 +101,29 @@ class RegistrationTest extends PostgresFeatureTestCase
             ->assertSessionHas('email_verification_user_id', $user->getKey());
 
         $this->assertSame($originalPassword, $user->fresh()->password);
+        $this->assertNull($user->fresh()->role);
+        Mail::assertNothingSent();
+    }
+
+    public function test_registration_preserves_existing_role_on_legacy_unverified_applicant(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create([
+            'email' => 'legacy-pending@example.test',
+            'email_verified_at' => null,
+            'role' => 'magang',
+            'status' => 'active',
+        ]);
+
+        $this->post(route('register'), [
+            'name' => 'Legacy Pending',
+            'email' => $user->email,
+            'password' => 'another-strong-password',
+            'password_confirmation' => 'another-strong-password',
+        ])
+            ->assertRedirect(route('verifikasi'))
+            ->assertSessionHas('email_verification_user_id', $user->getKey());
+
         $this->assertSame('magang', $user->fresh()->role);
         Mail::assertNothingSent();
     }
@@ -121,26 +140,10 @@ class RegistrationTest extends PostgresFeatureTestCase
         $this->post(route('register'), [
             'name' => 'Duplicate Applicant',
             'email' => 'verified-registration@example.test',
-            'track' => 'kerja',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
         ])->assertSessionHasErrors('email');
 
-        Mail::assertNothingSent();
-    }
-
-    public function test_registration_requires_an_applicant_track(): void
-    {
-        Mail::fake();
-
-        $this->post(route('register'), [
-            'name' => 'No Track',
-            'email' => 'no-track@example.test',
-            'password' => 'strong-password',
-            'password_confirmation' => 'strong-password',
-        ])->assertSessionHasErrors('track');
-
-        $this->assertDatabaseMissing('users', ['email' => 'no-track@example.test']);
         Mail::assertNothingSent();
     }
 }

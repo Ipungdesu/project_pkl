@@ -16,11 +16,13 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -404,6 +406,7 @@ class ProfileController extends Controller
                     'track',
                     'selesai',
                     'docs',
+                    'avatar',
                 ]));
 
                 if (array_key_exists('bio', $profileData)) {
@@ -530,6 +533,111 @@ class ProfileController extends Controller
             'status' => 'uploaded',
             'documents' => $documents,
             'documentsComplete' => $user->hasRequiredApplicantDocuments(),
+        ]);
+    }
+
+    public function updatePhoto(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User && in_array($user->role, [null, 'magang', 'karyawan'], true),
+            403,
+        );
+
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'extensions:jpg,jpeg,png', 'max:2048'],
+        ], [
+            'photo.required' => 'Pilih foto profil terlebih dahulu.',
+            'photo.image' => 'Berkas yang diunggah harus berupa gambar.',
+            'photo.mimes' => 'Format foto harus JPG, JPEG, atau PNG.',
+            'photo.extensions' => 'Format foto harus JPG, JPEG, atau PNG.',
+            'photo.max' => 'Ukuran foto profil maksimal 2 MB.',
+        ]);
+
+        $photo = $validated['photo'];
+        if (! $photo instanceof UploadedFile) {
+            throw new RuntimeException('Foto profil tidak valid.');
+        }
+
+        $profile = $user->profile()->firstOrNew([], ['full_name' => $user->name]);
+        $oldPath = $profile->photo_path;
+        $newPath = $photo->storePublicly('avatars', FileStorage::publicDiskName());
+
+        if (! is_string($newPath)) {
+            throw new RuntimeException('Foto profil gagal disimpan ke storage.');
+        }
+
+        try {
+            DB::transaction(function () use ($request, $user, $profile, $newPath): void {
+                $profile->forceFill([
+                    'photo_path' => $newPath,
+                ])->save();
+
+                ActivityLog::create([
+                    'user_id' => $user->getKey(),
+                    'category' => 'application',
+                    'action' => 'profile_photo_updated',
+                    'entity_type' => 'profiles',
+                    'entity_id' => $profile->getKey(),
+                    'ip_address' => $request->ip(),
+                ]);
+            });
+        } catch (Throwable $exception) {
+            $this->deleteStoredPublicFile($newPath);
+
+            throw $exception;
+        }
+
+        if ($oldPath !== null && $oldPath !== $newPath) {
+            $this->deleteStoredPublicFile($oldPath);
+        }
+
+        $profile->refresh();
+
+        return response()->json([
+            'status' => 'uploaded',
+            'photoUrl' => $profile->photoUrl,
+        ]);
+    }
+
+    public function destroyPhoto(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user instanceof User && in_array($user->role, [null, 'magang', 'karyawan'], true),
+            403,
+        );
+
+        $profile = $user->profile()->first();
+        $oldPath = $profile?->photo_path;
+
+        if ($profile === null || $oldPath === null) {
+            return response()->json([
+                'status' => 'deleted',
+                'photoUrl' => null,
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $user, $profile): void {
+            $profile->forceFill([
+                'photo_path' => null,
+            ])->save();
+
+            ActivityLog::create([
+                'user_id' => $user->getKey(),
+                'category' => 'application',
+                'action' => 'profile_photo_removed',
+                'entity_type' => 'profiles',
+                'entity_id' => $profile->getKey(),
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        $this->deleteStoredPublicFile($oldPath);
+
+        return response()->json([
+            'status' => 'deleted',
+            'photoUrl' => null,
         ]);
     }
 
@@ -764,6 +872,7 @@ class ProfileController extends Controller
         $careerData['phonePersisted'] = filled($profile?->phone_encrypted);
         $careerData['maskedNik'] = $profile?->maskedNik();
         $careerData['maskedPhone'] = $profile?->maskedPhone();
+        $careerData['avatar'] = $profile?->photoUrl;
         $careerData['selesai'] = (bool) ($careerData['selesai'] ?? false)
             && $user->hasCompleteApplicantProfile()
             && $user->hasRequiredApplicantDocuments();
@@ -813,5 +922,12 @@ class ProfileController extends Controller
         }
 
         return $documents;
+    }
+
+    private function deleteStoredPublicFile(string $path): void
+    {
+        if (! FileStorage::publicDisk()->delete($path)) {
+            Log::warning('Foto profil pelamar gagal dihapus dari storage.', ['path' => $path]);
+        }
     }
 }

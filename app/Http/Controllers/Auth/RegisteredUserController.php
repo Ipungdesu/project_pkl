@@ -12,7 +12,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
@@ -31,7 +30,6 @@ class RegisteredUserController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
-            'track' => ['required', 'string', 'in:magang,kerja'],
         ]);
 
         $existingUser = User::query()->where('email', $validated['email'])->first();
@@ -42,18 +40,6 @@ class RegisteredUserController extends Controller
             && $existingUser->status === 'active'
             && $existingUser->email_verified_at === null
         ) {
-            $selectedRole = $validated['track'] === 'magang' ? 'magang' : 'karyawan';
-
-            if ($existingUser->role !== null && $existingUser->role !== $selectedRole) {
-                throw ValidationException::withMessages([
-                    'track' => 'Jalur akun yang belum diverifikasi tidak dapat diubah.',
-                ]);
-            }
-
-            if ($existingUser->role === null) {
-                $existingUser->forceFill(['role' => $selectedRole])->save();
-            }
-
             $request->session()->regenerate();
             $request->session()->put('email_verification_user_id', $existingUser->getKey());
 
@@ -72,7 +58,7 @@ class RegisteredUserController extends Controller
                 'name' => $validated['name'],
                 'email' => $validated['email'],
                 'password' => $validated['password'],
-                'role' => $validated['track'] === 'magang' ? 'magang' : 'karyawan',
+                'role' => null,
                 'status' => 'active',
             ]);
             $user->save();

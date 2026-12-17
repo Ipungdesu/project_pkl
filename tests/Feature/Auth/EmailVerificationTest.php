@@ -16,7 +16,6 @@ class EmailVerificationTest extends PostgresFeatureTestCase
         $this->post(route('register.store'), [
             'name' => 'New Intern',
             'email' => 'consent-registration@example.test',
-            'track' => 'magang',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
         ])->assertSessionHasErrors('agree');
@@ -33,7 +32,6 @@ class EmailVerificationTest extends PostgresFeatureTestCase
         $response = $this->post(route('register.store'), [
             'name' => 'New Intern',
             'email' => 'verification-registration@example.test',
-            'track' => 'magang',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
             'agree' => '1',
@@ -43,7 +41,7 @@ class EmailVerificationTest extends PostgresFeatureTestCase
         $code = '';
 
         $response->assertRedirect(route('verifikasi'));
-        $this->assertSame('magang', $user->role);
+        $this->assertNull($user->role);
         $this->assertNull($user->email_verified_at);
         $this->assertGuest();
         $this->assertSame(0, $otp->attempts);
@@ -73,7 +71,6 @@ class EmailVerificationTest extends PostgresFeatureTestCase
         $this->post(route('register.store'), [
             'name' => 'Verified Intern',
             'email' => 'verification-success@example.test',
-            'track' => 'magang',
             'password' => 'strong-password',
             'password_confirmation' => 'strong-password',
             'agree' => '1',
@@ -87,7 +84,7 @@ class EmailVerificationTest extends PostgresFeatureTestCase
 
         $this->assertNotNull($user->fresh()->email_verified_at);
         $this->assertAuthenticatedAs($user);
-        $this->assertSame('magang', $user->fresh()->role);
+        $this->assertNull($user->fresh()->role);
         $this->get(route('beranda'))
             ->assertOk()
             ->assertSee($user->name, false)
