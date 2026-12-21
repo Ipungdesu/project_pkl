@@ -260,10 +260,10 @@ Route::middleware(['auth', 'email.verified'])->group(function (): void {
         Route::put('/pengaturan/password', [SettingController::class, 'updatePassword'])->name('pengaturan.password');
 
         // 6. Karyawan
-        Route::get('/karyawan', [EmployeeController::class, 'index'])->name('employees.index');
+        Route::get('/karyawan', [EmployeeController::class, 'index'])->name('employees.karyawan');
 
         // 7. Magang (Intern Placements)
-        Route::get('/magang', [InternController::class, 'index'])->name('interns.index');
+        Route::get('/magang', [InternController::class, 'index'])->name('interns.magang');
         Route::get('/magang/{placement}/edit', [InternController::class, 'edit'])->name('interns.edit');
         Route::put('/magang/{placement}', [InternController::class, 'update'])->name('interns.update');
     });

@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1320" viewBox="0 0 1920 1320" role="img" aria-labelledby="title description">
+  <title id="title">Migration, Model, dan Relasi Database EWF Career</title>
+  <desc id="description">Diagram tabel inti karir EWF dan relasi Eloquent yang dibentuk dari foreign key pada migration.</desc>
+  <defs>
+    <linearGradient id="header" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#102b46"/>
+      <stop offset="1" stop-color="#174c67"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#4086a3"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 42px; font-weight: 700; fill: #ffffff; }
+      .subtitle { font-size: 21px; fill: #d7e8f1; }
+      .section { font-size: 17px; font-weight: 700; letter-spacing: 1.4px; fill: #668093; }
+      .card { fill: #ffffff; stroke: #cbd9e2; stroke-width: 2; }
+      .cardhead { fill: #eaf3f7; }
+      .tbl { font-family: Consolas, "Courier New", monospace; font-size: 19px; font-weight: 700; fill: #164b69; }
+      .model { font-size: 16px; font-weight: 700; fill: #446476; }
+      .field { font-family: Consolas, "Courier New", monospace; font-size: 16px; fill: #344f60; }
+      .detail { font-size: 15px; fill: #647d8b; }
+      .relation { fill: none; stroke: #4086a3; stroke-width: 3; marker-end: url(#arrow); }
+      .relpill { fill: #ffffff; stroke: #b7cfdb; stroke-width: 1.5; }
+      .reltxt { font-size: 14px; font-weight: 700; fill: #27647f; }
+      .badge { fill: #edf6ef; }
+      .badgetxt { font-size: 13px; font-weight: 700; fill: #36734b; }
+      .legend { font-size: 15px; fill: #526d7d; }
+    </style>
+  </defs>
+
+  <rect width="1920" height="1320" fill="#f3f7fa"/>
+  <rect width="1920" height="180" fill="url(#header)"/>
+  <text class="title" x="64" y="77">Migration, Model &amp; Relasi Database EWF Career</text>
+  <text class="subtitle" x="66" y="119">Ringkasan skema inti rekrutmen: struktur tabel dari migration, relasi Eloquent, dan arah foreign key</text>
+  <rect x="64" y="143" width="188" height="25" rx="12" fill="#d6edf5"/>
+  <text x="78" y="161" font-size="13" font-weight="700" fill="#1d5c74">7 TABEL INTI</text>
+  <text x="276" y="161" font-size="14" fill="#d7e8f1">User • Profil • Lowongan • Lamaran • Dokumen • Riwayat status • Penempatan</text>
+
+  <text class="section" x="64" y="225">SKEMA + RELASI MODEL LARAVEL</text>
+
+  <!-- Relationship connectors are behind the table cards. -->
+  <path class="relation" d="M255 530 L255 460"/>
+  <path class="relation" d="M255 850 L255 940"/>
+  <path class="relation" d="M460 680 C560 680 640 680 760 680"/>
+  <path class="relation" d="M1450 420 C1370 420 1330 490 1240 540"/>
+  <path class="relation" d="M1240 690 C1330 690 1360 690 1450 690"/>
+  <path class="relation" d="M1000 850 L1000 940"/>
+  <path class="relation" d="M1240 810 C1330 850 1360 1015 1450 1045"/>
+
+  <!-- Profiles -->
+  <g>
+    <rect class="card" x="60" y="270" width="400" height="190" rx="16"/>
+    <path class="cardhead" d="M76 270 H444 Q460 270 460 286 V320 H60 V286 Q60 270 76 270 Z"/>
+    <text class="tbl" x="84" y="304">profiles</text>
+    <text class="model" x="84" y="346">Model: Profile</text>
+    <text class="field" x="84" y="375">id • user_id (UNIQUE, FK)</text>
+    <text class="field" x="84" y="401">full_name • nik_hash (UNIQUE)</text>
+    <text class="field" x="84" y="427">phone_encrypted • birth_date</text>
+    <text class="detail" x="84" y="449">Relasi: user() → belongsTo(User)</text>
+  </g>
+
+  <!-- User -->
+  <g>
+    <rect class="card" x="60" y="530" width="400" height="320" rx="16"/>
+    <path class="cardhead" d="M76 530 H444 Q460 530 460 546 V580 H60 V546 Q60 530 76 530 Z"/>
+    <text class="tbl" x="84" y="564">users</text>
+    <text class="model" x="84" y="608">Model: User</text>
+    <text class="field" x="84" y="637">id • name • email (UNIQUE)</text>
+    <text class="field" x="84" y="663">role • status • created_by (FK)</text>
+    <text class="field" x="84" y="689">email_verified_at • timestamps</text>
+    <line x1="84" y1="710" x2="436" y2="710" stroke="#e0e9ee"/>
+    <text class="detail" x="84" y="738">profile() → hasOne(Profile)</text>
+    <text class="detail" x="84" y="762">internDetail() → hasOne(InternDetail)</text>
+    <text class="detail" x="84" y="786">applications() → hasMany(Application)</text>
+    <text class="detail" x="84" y="810">reviewedApplications() → hasMany(Application)</text>
+    <text class="detail" x="84" y="834">createdJobOpenings() → hasMany(JobOpening)</text>
+  </g>
+
+  <!-- Intern details -->
+  <g>
+    <rect class="card" x="60" y="940" width="400" height="210" rx="16"/>
+    <path class="cardhead" d="M76 940 H444 Q460 940 460 956 V990 H60 V956 Q60 940 76 940 Z"/>
+    <text class="tbl" x="84" y="974">intern_details</text>
+    <text class="model" x="84" y="1015">Model: InternDetail</text>
+    <text class="field" x="84" y="1044">id • user_id (UNIQUE, FK)</text>
+    <text class="field" x="84" y="1070">university • major • semester</text>
+    <text class="detail" x="84" y="1102">Relasi: user() → belongsTo(User)</text>
+    <text class="detail" x="84" y="1127">1 user memiliki maksimal 1 detail magang</text>
+  </g>
+
+  <!-- Applications -->
+  <g>
+    <rect class="card" x="760" y="470" width="480" height="380" rx="16"/>
+    <path class="cardhead" d="M776 470 H1224 Q1240 470 1240 486 V520 H760 V486 Q760 470 776 470 Z"/>
+    <text class="tbl" x="784" y="504">applications</text>
+    <text class="model" x="784" y="548">Model: Application</text>
+    <text class="field" x="784" y="577">id • applicant_id (FK → users)</text>
+    <text class="field" x="784" y="603">job_opening_id (FK → job_openings)</text>
+    <text class="field" x="784" y="629">reviewed_by (FK → users, nullable)</text>
+    <text class="field" x="784" y="655">status • submitted_at • reviewed_at</text>
+    <rect class="badge" x="784" y="674" width="271" height="27" rx="13"/>
+    <text class="badgetxt" x="798" y="693">UNIQUE (applicant_id, job_opening_id)</text>
+    <line x1="784" y1="716" x2="1216" y2="716" stroke="#e0e9ee"/>
+    <text class="detail" x="784" y="744">applicant(), reviewer(), jobOpening() → belongsTo</text>
+    <text class="detail" x="784" y="770">documents(), statusHistory() → hasMany</text>
+    <text class="detail" x="784" y="796">internPlacement() → hasOne</text>
+    <text class="detail" x="784" y="828">Trigger PostgreSQL mencatat perubahan status.</text>
+  </g>
+
+  <!-- Job openings -->
+  <g>
+    <rect class="card" x="1450" y="270" width="410" height="260" rx="16"/>
+    <path class="cardhead" d="M1466 270 H1844 Q1860 270 1860 286 V320 H1450 V286 Q1450 270 1466 270 Z"/>
+    <text class="tbl" x="1474" y="304">job_openings</text>
+    <text class="model" x="1474" y="348">Model: JobOpening</text>
+    <text class="field" x="1474" y="377">id • created_by (FK → users)</text>
+    <text class="field" x="1474" y="403">title • type (magang / kerja)</text>
+    <text class="field" x="1474" y="429">is_active • deadline</text>
+    <line x1="1474" y1="448" x2="1836" y2="448" stroke="#e0e9ee"/>
+    <text class="detail" x="1474" y="478">applications() → hasMany(Application)</text>
+    <text class="detail" x="1474" y="505">creator() → belongsTo(User)</text>
+  </g>
+
+  <!-- Application documents -->
+  <g>
+    <rect class="card" x="1450" y="610" width="410" height="225" rx="16"/>
+    <path class="cardhead" d="M1466 610 H1844 Q1860 610 1860 626 V660 H1450 V626 Q1450 610 1466 610 Z"/>
+    <text class="tbl" x="1474" y="644">application_documents</text>
+    <text class="model" x="1474" y="688">Model: ApplicationDocument</text>
+    <text class="field" x="1474" y="717">id • application_id (FK)</text>
+    <text class="field" x="1474" y="743">doc_type • file_path</text>
+    <rect class="badge" x="1474" y="760" width="252" height="26" rx="13"/>
+    <text class="badgetxt" x="1488" y="779">UNIQUE (application_id, doc_type)</text>
+    <text class="detail" x="1474" y="814">application() → belongsTo(Application)</text>
+  </g>
+
+  <!-- Status history -->
+  <g>
+    <rect class="card" x="760" y="940" width="480" height="210" rx="16"/>
+    <path class="cardhead" d="M776 940 H1224 Q1240 940 1240 956 V990 H760 V956 Q760 940 776 940 Z"/>
+    <text class="tbl" x="784" y="974">application_status_history</text>
+    <text class="model" x="784" y="1015">Model: ApplicationStatusHistory</text>
+    <text class="field" x="784" y="1044">application_id (FK) • changed_by (FK)</text>
+    <text class="field" x="784" y="1070">from_status • to_status • note</text>
+    <text class="detail" x="784" y="1102">application() &amp; changedBy() → belongsTo</text>
+    <text class="detail" x="784" y="1127">Dihapus bersama lamaran (cascade)</text>
+  </g>
+
+  <!-- Intern placement -->
+  <g>
+    <rect class="card" x="1450" y="940" width="410" height="210" rx="16"/>
+    <path class="cardhead" d="M1466 940 H1844 Q1860 940 1860 956 V990 H1450 V956 Q1450 940 1466 940 Z"/>
+    <text class="tbl" x="1474" y="974">intern_placements</text>
+    <text class="model" x="1474" y="1015">Model: InternPlacement</text>
+    <text class="field" x="1474" y="1044">application_id (FK, UNIQUE)</text>
+    <text class="field" x="1474" y="1070">division • mentor_name • status</text>
+    <text class="detail" x="1474" y="1102">application() → belongsTo(Application)</text>
+    <text class="detail" x="1474" y="1127">1 lamaran memiliki maksimal 1 penempatan</text>
+  </g>
+
+  <!-- Relationship labels -->
+  <g>
+    <rect class="relpill" x="267" y="482" width="105" height="26" rx="13"/>
+    <text class="reltxt" x="280" y="500">1 : 0..1</text>
+    <rect class="relpill" x="267" y="887" width="105" height="26" rx="13"/>
+    <text class="reltxt" x="280" y="905">1 : 0..1</text>
+    <rect class="relpill" x="554" y="648" width="143" height="26" rx="13"/>
+    <text class="reltxt" x="568" y="666">1 : banyak lamaran</text>
+    <rect class="relpill" x="1282" y="433" width="145" height="26" rx="13"/>
+    <text class="reltxt" x="1295" y="451">1 : banyak lamaran</text>
+    <rect class="relpill" x="1282" y="658" width="142" height="26" rx="13"/>
+    <text class="reltxt" x="1295" y="676">1 : banyak dokumen</text>
+    <rect class="relpill" x="1013" y="884" width="105" height="26" rx="13"/>
+    <text class="reltxt" x="1026" y="902">1 : banyak</text>
+    <rect class="relpill" x="1280" y="885" width="145" height="26" rx="13"/>
+    <text class="reltxt" x="1293" y="903">1 : 0..1</text>
+  </g>
+
+  <line x1="64" y1="1200" x2="1856" y2="1200" stroke="#d4e0e7" stroke-width="2"/>
+  <circle cx="78" cy="1233" r="7" fill="#4086a3"/>
+  <text class="legend" x="96" y="1238">Garis menunjukkan foreign key dan kardinalitas relasi utama.</text>
+  <text class="legend" x="650" y="1238">Cascade pada penghapusan: users → profil/detail/lamaran; applications → dokumen/riwayat/penempatan.</text>
+  <text x="64" y="1285" font-size="13" fill="#8095a1">Sumber: migration dan model Eloquent pada modul karir EWF.</text>
+</svg>

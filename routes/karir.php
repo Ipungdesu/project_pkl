@@ -4,13 +4,6 @@ use App\Http\Controllers\Applicant\ProfileController;
 use App\Http\Controllers\KarirController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Route fitur karir
-|--------------------------------------------------------------------------
-| Dipisahkan dari routes/web.php untuk rute publik karir dan profil pelamar.
-*/
-
 Route::get('/lowongan/{id}', [KarirController::class, 'show'])
     ->whereNumber('id')
     ->name('lowongan.detail');

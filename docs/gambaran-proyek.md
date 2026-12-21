@@ -827,8 +827,8 @@ miring awal untuk keterbacaan.
 | 21 | `admin.jobs.destroy` | DELETE | `/admin/jobs/{jobOpening}` | `Admin\JobOpeningController@destroy` |
 | 22 | `admin.jobs.edit` | GET/HEAD | `/admin/jobs/{jobOpening}/edit` | `Admin\JobOpeningController@edit` |
 | 23 | `admin.jobs.toggle` | PATCH | `/admin/jobs/{jobOpening}/toggle` | `Admin\JobOpeningController@toggle` |
-| 24 | `admin.employees.index` | GET/HEAD | `/admin/karyawan` | `Admin\EmployeeController@index` |
-| 25 | `admin.interns.index` | GET/HEAD | `/admin/magang` | `Admin\InternController@index` |
+| 24 | `admin.employees.karyawan` | GET/HEAD | `/admin/karyawan` | `Admin\EmployeeController@index` |
+| 25 | `admin.interns.magang` | GET/HEAD | `/admin/magang` | `Admin\InternController@index` |
 | 26 | `admin.interns.update` | PUT | `/admin/magang/{placement}` | `Admin\InternController@update` |
 | 27 | `admin.interns.edit` | GET/HEAD | `/admin/magang/{placement}/edit` | `Admin\InternController@edit` |
 | 28 | `admin.pendaftar.index` | GET/HEAD | `/admin/pendaftar` | `Admin\ApplicantManagementController@index` |
