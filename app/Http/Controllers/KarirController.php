@@ -84,7 +84,6 @@ class KarirController extends Controller
             ->header('Vary', 'X-Career-Fragment');
     }
 
-    // SAAT MERGE: penolakan lamaran lintas jalur WAJIB juga dilakukan di server (tipe lowongan harus sama dengan auth()->user()->role). Pop up ini hanya UI, bukan pengaman.
     public function show(Request $request, int $id): View|Response
     {
         $cacheKey = 'career.job.v1.'.hash('sha256', json_encode([

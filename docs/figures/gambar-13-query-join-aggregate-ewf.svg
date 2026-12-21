@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1200" viewBox="0 0 1920 1200" role="img" aria-labelledby="title description">
+  <title id="title">Query JOIN dan Aggregate pada EWF Career</title>
+  <desc id="description">Visualisasi PostgreSQL view v_job_applicant_counts yang menggabungkan lowongan dan lamaran, menghitung jumlah pelamar, menghitung lamaran diterima, memberi peringkat, dan menampilkan hasil query aktual.</desc>
+  <defs>
+    <linearGradient id="header" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#102b46"/>
+      <stop offset="1" stop-color="#174c67"/>
+    </linearGradient>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; }
+      .title { font-size: 42px; font-weight: 700; fill: #ffffff; }
+      .subtitle { font-size: 20px; fill: #d7e8f1; }
+      .panel { fill: #ffffff; stroke: #d0dde5; stroke-width: 2; }
+      .panelhead { font-size: 18px; font-weight: 700; letter-spacing: 1px; fill: #245c76; }
+      .mono { font-family: Consolas, "Courier New", monospace; font-size: 18px; fill: #e6f0f5; }
+      .muted { font-size: 14px; fill: #718794; }
+      .th { font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .td { font-size: 14px; fill: #274355; }
+      .tdmono { font-family: Consolas, "Courier New", monospace; font-size: 14px; fill: #315267; }
+      .callout-title { font-size: 16px; font-weight: 700; fill: #164b69; }
+      .callout { font-size: 15px; fill: #526d7d; }
+      .pill { font-size: 13px; font-weight: 700; fill: #27647f; }
+      .rowalt { fill: #f3f8fa; }
+    </style>
+  </defs>
+
+  <rect width="1920" height="1200" fill="#f3f7fa"/>
+  <rect width="1920" height="160" fill="url(#header)"/>
+  <text class="title" x="64" y="72">Query JOIN &amp; Aggregate pada EWF Career</text>
+  <text class="subtitle" x="66" y="115">Menghitung pelamar per lowongan, jumlah diterima, dan peringkat dalam setiap tipe lowongan</text>
+
+  <rect x="52" y="190" width="1010" height="780" rx="18" class="panel"/>
+  <text class="panelhead" x="84" y="232">VIEW POSTGRESQL • v_job_applicant_counts</text>
+  <rect x="80" y="256" width="954" height="680" rx="12" fill="#142b3c"/>
+  <rect x="80" y="256" width="954" height="45" rx="12" fill="#1d3c51"/>
+  <circle cx="103" cy="279" r="6" fill="#ff7a70"/>
+  <circle cx="123" cy="279" r="6" fill="#ffc65d"/>
+  <circle cx="143" cy="279" r="6" fill="#61c58b"/>
+  <text x="166" y="284" font-size="14" fill="#b9d1de" font-family="Consolas, 'Courier New', monospace">database/migrations/2026_11_16_100015_create_postgres_objects.php</text>
+
+  <text class="mono" x="104" y="338">CREATE OR REPLACE VIEW v_job_applicant_counts AS</text>
+  <text class="mono" x="104" y="372">SELECT j.id AS job_opening_id,</text>
+  <text class="mono" x="104" y="406">       j.title, j.type, j.is_active,</text>
+  <text class="mono" x="104" y="440">       COUNT(a.id) AS total_applicants,</text>
+  <text class="mono" x="104" y="474">       COUNT(a.id) FILTER (WHERE a.status = 'accepted') AS accepted,</text>
+  <text class="mono" x="104" y="508">       RANK() OVER (</text>
+  <text class="mono" x="104" y="542">           PARTITION BY j.type</text>
+  <text class="mono" x="104" y="576">           ORDER BY COUNT(a.id) DESC</text>
+  <text class="mono" x="104" y="610">       ) AS rank_in_type</text>
+  <text class="mono" x="104" y="644">FROM job_openings j</text>
+  <text class="mono" x="104" y="678">LEFT JOIN applications a</text>
+  <text class="mono" x="104" y="712">       ON a.job_opening_id = j.id</text>
+  <text class="mono" x="104" y="746">      AND a.status &lt;&gt; 'draft'</text>
+  <text class="mono" x="104" y="780">GROUP BY j.id, j.title, j.type, j.is_active;</text>
+
+  <rect x="100" y="824" width="910" height="83" rx="10" fill="#eaf3f7"/>
+  <text class="callout-title" x="122" y="853">Cara membaca query</text>
+  <text class="callout" x="122" y="879">LEFT JOIN mempertahankan lowongan meski belum ada pelamar; draft tidak dihitung.</text>
+  <text class="callout" x="122" y="899">FILTER menghitung status accepted, sementara RANK memberi peringkat per tipe.</text>
+
+  <rect x="1090" y="190" width="778" height="780" rx="18" class="panel"/>
+  <text class="panelhead" x="1120" y="232">HASIL QUERY • DATABASE PROYEK</text>
+  <rect x="1120" y="256" width="718" height="43" rx="8" fill="#1d536d"/>
+  <text class="th" x="1135" y="283">ID</text>
+  <text class="th" x="1174" y="283">JUDUL LOWONGAN</text>
+  <text class="th" x="1438" y="283">TIPE</text>
+  <text class="th" x="1500" y="283">AKTIF</text>
+  <text class="th" x="1560" y="283">PELAMAR</text>
+  <text class="th" x="1642" y="283">DITERIMA</text>
+  <text class="th" x="1730" y="283">RANK</text>
+
+  <rect class="rowalt" x="1120" y="299" width="718" height="58"/>
+  <text class="tdmono" x="1135" y="334">7</text><text class="td" x="1174" y="334">Marketing Executive</text><text class="td" x="1438" y="334">kerja</text><text class="td" x="1500" y="334">Ya</text><text class="tdmono" x="1582" y="334">6</text><text class="tdmono" x="1672" y="334">2</text><text class="tdmono" x="1740" y="334">1</text>
+  <rect x="1120" y="357" width="718" height="58" fill="#ffffff"/>
+  <text class="tdmono" x="1135" y="392">6</text><text class="td" x="1174" y="392">Staff Back Office</text><text class="td" x="1438" y="392">kerja</text><text class="td" x="1500" y="392">Ya</text><text class="tdmono" x="1582" y="392">3</text><text class="tdmono" x="1672" y="392">0</text><text class="tdmono" x="1740" y="392">2</text>
+  <rect class="rowalt" x="1120" y="415" width="718" height="58"/>
+  <text class="tdmono" x="1135" y="450">5</text><text class="td" x="1174" y="450">Staff Customer Service</text><text class="td" x="1438" y="450">kerja</text><text class="td" x="1500" y="450">Ya</text><text class="tdmono" x="1582" y="450">3</text><text class="tdmono" x="1672" y="450">1</text><text class="tdmono" x="1740" y="450">2</text>
+  <rect x="1120" y="473" width="718" height="58" fill="#ffffff"/>
+  <text class="tdmono" x="1135" y="508">4</text><text class="td" x="1174" y="508">Magang Data Entry (sudah ditutup)</text><text class="td" x="1438" y="508">magang</text><text class="td" x="1500" y="508">Tidak</text><text class="tdmono" x="1582" y="508">8</text><text class="tdmono" x="1672" y="508">4</text><text class="tdmono" x="1740" y="508">1</text>
+  <rect class="rowalt" x="1120" y="531" width="718" height="58"/>
+  <text class="tdmono" x="1135" y="566">1</text><text class="td" x="1174" y="566">Magang Staff Administrasi</text><text class="td" x="1438" y="566">magang</text><text class="td" x="1500" y="566">Tidak</text><text class="tdmono" x="1582" y="566">6</text><text class="tdmono" x="1672" y="566">0</text><text class="tdmono" x="1740" y="566">2</text>
+  <rect x="1120" y="589" width="718" height="58" fill="#ffffff"/>
+  <text class="tdmono" x="1135" y="624">3</text><text class="td" x="1174" y="624">Magang Customer Service</text><text class="td" x="1438" y="624">magang</text><text class="td" x="1500" y="624">Ya</text><text class="tdmono" x="1582" y="624">2</text><text class="tdmono" x="1672" y="624">2</text><text class="tdmono" x="1740" y="624">3</text>
+  <rect class="rowalt" x="1120" y="647" width="718" height="58"/>
+  <text class="tdmono" x="1135" y="682">2</text><text class="td" x="1174" y="682">Magang Digital Marketing</text><text class="td" x="1438" y="682">magang</text><text class="td" x="1500" y="682">Ya</text><text class="tdmono" x="1582" y="682">1</text><text class="tdmono" x="1672" y="682">1</text><text class="tdmono" x="1740" y="682">4</text>
+  <line x1="1120" y1="705" x2="1838" y2="705" stroke="#d9e3e9"/>
+
+  <rect x="1120" y="738" width="718" height="170" rx="12" fill="#edf6f1"/>
+  <text class="callout-title" x="1144" y="772">Inti hasil</text>
+  <text class="callout" x="1144" y="804">• 7 lowongan pada hasil saat ini (kerja dan magang).</text>
+  <text class="callout" x="1144" y="832">• Rank 2 untuk dua lowongan kerja karena jumlah pelamar seri.</text>
+  <text class="callout" x="1144" y="860">• Lowongan tertutup tetap dihitung; query tidak memfilter is_active.</text>
+  <text class="callout" x="1144" y="888">• Kolom accepted adalah subset dari total_applicants.</text>
+
+  <rect x="52" y="1000" width="1816" height="132" rx="16" fill="#eaf1f5"/>
+  <text class="callout-title" x="80" y="1041">Sumber &amp; cara menjalankan</text>
+  <text class="callout" x="80" y="1072">Definisi view berasal dari migration PostgreSQL. Hasil ditarik secara baca-saja dari v_job_applicant_counts, diurutkan per tipe, peringkat, lalu judul.</text>
+  <text class="callout" x="80" y="1100">Contoh pemeriksaan: SELECT * FROM v_job_applicant_counts ORDER BY type, rank_in_type, title; — tabel memperlihatkan semua 7 baris yang tersedia.</text>
+  <text class="muted" x="52" y="1168">Gambar 13 • Query JOIN dan Aggregate pada EWF Career</text>
+</svg>
