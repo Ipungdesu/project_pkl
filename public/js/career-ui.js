@@ -297,8 +297,12 @@
             }
 
             profileRequest.then(function () {
-                if (!mock.profile.isComplete()) {
-                    EwfCareerUI.promptCompleteProfile({ required: true });
+                var hasBasic = mock.profile.hasBasicProfile
+                    ? mock.profile.hasBasicProfile()
+                    : mock.profile.isComplete();
+
+                if (!hasBasic) {
+                    EwfCareerUI.promptCompleteProfile({ required: normalizedPath === '/peluang-karir' });
                 }
             }).catch(function (error) {
                 console.error('Career profile load failed.', error);

@@ -873,11 +873,14 @@ class ProfileController extends Controller
         $careerData['maskedNik'] = $profile?->maskedNik();
         $careerData['maskedPhone'] = $profile?->maskedPhone();
         $careerData['avatar'] = $profile?->photoUrl;
-        $careerData['selesai'] = (bool) ($careerData['selesai'] ?? false)
-            && $user->hasCompleteApplicantProfile()
-            && $user->hasRequiredApplicantDocuments();
+        $hasCompleteProfile = $user->hasCompleteApplicantProfile();
+        $hasRequiredDocuments = $user->hasRequiredApplicantDocuments();
+
+        $careerData['profileComplete'] = $hasCompleteProfile;
+        $careerData['selesai'] = $hasCompleteProfile
+            && ($hasRequiredDocuments || (bool) ($careerData['selesai'] ?? false));
         $careerData['documents'] = $this->documentsFor($user);
-        $careerData['documentsComplete'] = $user->hasRequiredApplicantDocuments();
+        $careerData['documentsComplete'] = $hasRequiredDocuments;
         unset($careerData['docs']);
 
         if ($user->isMagang() && $user->internDetail !== null && ! isset($careerData['edu'])) {

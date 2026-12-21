@@ -111,8 +111,19 @@
                 });
             },
 
+            hasBasicProfile: function (email) {
+                var profile = EwfCareerMock.profile.get(email);
+
+                return profile.profileComplete === true
+                    || (profile.selesai === true && profile.nikPersisted === true);
+            },
+
             isComplete: function (email) {
                 var profile = EwfCareerMock.profile.get(email);
+
+                if (profile.profileComplete === true && profile.documentsComplete === true) {
+                    return true;
+                }
 
                 return profile.selesai === true
                     && profile.nikPersisted === true
